@@ -56,4 +56,13 @@ ok(run("(()=>{const p0=player.damage;applyUpgrade('dmg');return player.damage<=M
 run("meta.unlocked={sword:true};meta.embers=99999;bestWave=5;pickWeapon('greatsword')");ok(!run('meta.unlocked.greatsword'),'greatsword refused before wave 20');
 run("bestWave=20;meta.embers=100;pickWeapon('greatsword')");ok(!run('meta.unlocked.greatsword'),'greatsword refused without 900 embers');
 run("meta.embers=900;pickWeapon('greatsword')");ok(run('meta.unlocked.greatsword')&&run('meta.embers')===0,'greatsword unlocked at wave 20 for 900 embers');
+// combat tuning: spikes bite the hero, blood moon brutes and dragons hit harder
+run("state='play';$('upgrade-modal').style.display='none';enemies.length=0;waveQueue=[];hazards=[{x:player.x,y:player.y,r:34,timer:2.05}];player.invuln=0;player.shieldT=0;player.mount=null;player.hp=player.maxHp=500");
+step();ok(run('player.hp')<500,'spikes hurt the hero: -'+(500-run('player.hp')));run('hazards=[]');
+run("wave=7;bloodMoon=false;enemies.length=0;spawnEnemy('brute');spawnEnemy('grunt');spawnEnemy('shield')");const nb=JSON.parse(run('JSON.stringify(enemies.map(e=>[e.maxHp,e.damage,!!e.elite]))'));
+run("bloodMoon=true;enemies.length=0;spawnEnemy('brute')");const bb=JSON.parse(run('JSON.stringify(enemies.map(e=>[e.maxHp,e.damage,!!e.elite]))'));
+if(!nb[0][2]&&!bb[0][2])ok(bb[0][0]>=nb[0][0]*2&&bb[0][1]>=nb[0][1]*1.7,`blood moon champion ${bb[0]} vs brute ${nb[0]}`);
+if(!nb[1][2]&&!nb[2][2])ok(nb[1][1]<nb[2][1]/2,`grunt ${nb[1][1]} dmg vs shield ${nb[2][1]}`);
+run("bloodMoon=false;wave=9;enemies.length=0;spawnEnemy('dragon')");ok(run('enemies[0].damage')>=60,'wave 9 dragon hits for '+run('enemies[0].damage')+' with '+run('enemies[0].maxHp')+' HP');
+let lt=0;for(let i=0;i<2000;i++){run('wave=10');lt+=run('makeItem(0).rarity===3?1:0');}ok(lt<160,'legendaries from plain drops at wave 10: '+lt+'/2000');
 console.log(process.exitCode?'shop: FAILED':'shop: all checks passed');

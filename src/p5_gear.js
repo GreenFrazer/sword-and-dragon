@@ -80,7 +80,7 @@ const ITEM_PREFIX = ['Worn', 'Hardened', 'Gleaming', 'Runed', 'Dragonbone'];
 
 function rollRarity(boost) {
   const luck = gM().luck, b = boost || 0;
-  const pL = Math.min(0.14, 0.012 + wave * 0.004 + b * 0.1) * (1 + luck), pR = 0.1 + wave * 0.01 + b * 0.3, pM = 0.34 + b * 0.2, u = Math.random();
+  const pL = Math.min(0.07, 0.005 + wave * 0.002 + b * 0.05) * (1 + luck), pR = Math.min(0.25, 0.05 + wave * 0.005 + b * 0.18), pM = 0.26 + b * 0.15, u = Math.random();
   if (u < pL) return 3; if (u < pL + pR) return 2; if (u < pL + pR + pM) return 1; return 0;
 }
 function fmtAffix(a) { const d = AFFIX[a.k]; return d.pct ? `+${Math.round(a.v * 100)}% ${d.label}` : `+${a.v} ${d.label}`; }
@@ -90,8 +90,8 @@ function makeItem(boost) {
   const aff = []; let power = 0;
   for (let i = 0; i < n; i++) {
     const k = pool[i], A = AFFIX[k];
-    let v = A.base * (1 + wave * 0.07) * rand(0.75, 1.3) * (1 + 0.2 * rarity);
-    v = A.pct ? Math.round(v * 100) / 100 : (k === 'hp' ? Math.round(v) : Math.round(v * 10) / 10);
+    let v = A.base * 0.6 * (1 + wave * 0.04) * rand(0.75, 1.2) * (1 + 0.12 * rarity);
+    v = A.pct ? Math.max(0.01, Math.round(v * 100) / 100) : (k === 'hp' ? Math.max(1, Math.round(v)) : Math.max(0.1, Math.round(v * 10) / 10));
     aff.push({ k, v }); power += v / A.base;
   }
   const nm = ITEM_NAMES[slot][Math.floor(Math.random() * 5)];
@@ -116,7 +116,7 @@ function offerItem(it) {
 function recalcGear() {
   const g = zeroG();
   for (const s of SLOTS) { const it = gear[s]; if (!it) continue; for (const a of it.aff) g[a.k] += a.v; if (it.legend) g[it.legend.id] = true; }
-  g.dr = Math.min(0.35, g.dr); g.cdr = Math.min(0.4, g.cdr);
+  g.dr = Math.min(0.2, g.dr); g.cdr = Math.min(0.25, g.cdr);
   player.g = g;
   const delta = g.hp - player.gearHp; player.maxHp += delta;
   player.hp = Math.max(1, Math.min(player.maxHp, player.hp + Math.max(0, delta))); player.gearHp = g.hp;

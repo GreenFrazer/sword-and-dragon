@@ -179,7 +179,13 @@ function stepSimulation(dt) {
   // --- traps ---
   for (const h of hazards) {
     h.timer = (h.timer + dt) % 3.2;
-    if (h.timer > 2.0) forEachEnemy(e => { if (!e.flying && Math.hypot(e.x - h.x, e.y - h.y) < h.r + e.r * 0.5 && e.hitFlash <= 0) damageEnemy(e, 22, 0, 40, true); });
+    if (h.timer > 2.0) {
+      forEachEnemy(e => { if (!e.flying && Math.hypot(e.x - h.x, e.y - h.y) < h.r + e.r * 0.5 && e.hitFlash <= 0) damageEnemy(e, 22, 0, 40, true); });
+      // the spikes are no friend of the heroes either
+      const sd = Math.round(10 + wave * 1.5);
+      if (state === 'play' && Math.hypot(player.x - h.x, (player.y - h.y) / 0.72) < h.r + 6) damagePlayer(sd, h.x, h.y - 30);
+      for (const c of companions) if (!c.down && Math.hypot(c.x - h.x, (c.y - h.y) / 0.72) < h.r + 4) damageComp(c, Math.round(sd * 0.6), h.x, h.y - 30);
+    }
   }
 
   updateCompanions(dt); updateVillage(dt); updateVillagers(dt); updateCamp(dt);

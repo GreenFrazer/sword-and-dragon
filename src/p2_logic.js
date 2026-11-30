@@ -180,12 +180,14 @@ function spawnEnemy(type) {
     else { ex = WORLD_W - 90; ey = along(100, WORLD_H - 100, tw && tw.y); }
     if (Math.hypot(ex - player.x, ey - player.y) > 340) break;
   }
-  const sc = 1 + (wave - 1) * 0.14, ds = 1 + (wave - 1) * 0.05;
+  const sc = 1 + (wave - 1) * 0.14, ds = 1 + (wave - 1) * 0.08;
+  // under a blood moon everything is fiercer, and its brutes (the moon's champions) far more so
+  const bmH = bloodMoon ? (type === 'brute' ? 2.2 : 1.35) : 1, bmD = bloodMoon ? (type === 'brute' ? 1.8 : 1.3) : 1;
   const base = { raid, x: ex, y: ey, vx: 0, vy: 0, facing: 0, walkPhase: 0, hasShield: false, windup: 0, atkCd: 0, hitFlash: 0, stun: 0 };
   let en;
   if (type === 'dragon') {
-    const hp = Math.round(1300 * (1 + (wave / 3 - 1) * 0.7) * dragonPowerMul());
-    en = { ...base, type, hp, maxHp: hp, speed: 125, r: 52, damage: 30, aiState: 'chase', aiTimer: 2.2, targetX: player.x, targetY: player.y,
+    const hp = Math.round(1900 * (1 + (wave / 3 - 1) * 0.85) * dragonPowerMul());
+    en = { ...base, type, hp, maxHp: hp, speed: 125, r: 52, damage: Math.round(42 * ds), aiState: 'chase', aiTimer: 2.2, targetX: player.x, targetY: player.y,
       flying: false, wingPhase: 0, enraged: false, volley: 0, skin: DRAGON_SKINS[biomeIdx], tail: [] };
     for (let i = 0; i < 8; i++) en.tail.push({ x: ex - i * 15, y: ey });
     sfx('roar'); shake = 12; flash('#ff7a2a', 0.25);
@@ -193,20 +195,21 @@ function spawnEnemy(type) {
     en = makeRare(base, sc, ds);
   } else if (type === 'shield') {
     const hp = Math.round(135 * sc);
-    en = { ...base, type, hp, maxHp: hp, speed: 112, r: 22, damage: Math.round(15 * ds), hasShield: true, shieldHits: 0, maxShieldHits: 3 };
+    en = { ...base, type, hp, maxHp: hp, speed: 112, r: 22, damage: Math.round(24 * ds), hasShield: true, shieldHits: 0, maxShieldHits: 3 };
   } else if (type === 'brute') {
     const hp = Math.round(145 * sc);
-    en = { ...base, type, hp, maxHp: hp, speed: 105, r: 25, damage: Math.round(20 * ds) };
+    en = { ...base, type, hp, maxHp: hp, speed: 105, r: 25, damage: Math.round(28 * ds) };
   } else if (type === 'archer') {
     const hp = Math.round(70 * sc);
-    en = { ...base, type, hp, maxHp: hp, speed: 125, r: 18, damage: Math.round(11 * ds), aim: 0, aimAng: 0, dir: Math.random() < 0.5 ? 1 : -1, atkCd: rand(0.5, 1.6) };
+    en = { ...base, type, hp, maxHp: hp, speed: 125, r: 18, damage: Math.round(14 * ds), aim: 0, aimAng: 0, dir: Math.random() < 0.5 ? 1 : -1, atkCd: rand(0.5, 1.6) };
   } else if (type === 'bomber') {
     const hp = Math.round(55 * sc);
-    en = { ...base, type, hp, maxHp: hp, speed: 185, r: 17, damage: Math.round(28 * ds), fuse: 0, exploded: false };
+    en = { ...base, type, hp, maxHp: hp, speed: 185, r: 17, damage: Math.round(34 * ds), fuse: 0, exploded: false };
   } else {
     const hp = Math.round(85 * sc);
-    en = { ...base, type: 'grunt', hp, maxHp: hp, speed: 138, r: 20, damage: Math.round(13 * ds) };
+    en = { ...base, type: 'grunt', hp, maxHp: hp, speed: 138, r: 20, damage: Math.round(7 * ds) };
   }
+  if (bmH !== 1 && type !== 'dragon' && type !== 'rare') { en.hp = en.maxHp = Math.round(en.hp * bmH); en.damage = Math.round(en.damage * bmD); if (type === 'brute') { en.r = Math.round(en.r * 1.15); en.bmChamp = true; addFloatText(ex, ey - 80, 'BLOOD CHAMPION', '#ff1a2e', 16); } }
   if (runOmen) { if (runOmen.spd) en.speed *= runOmen.spd; const hm = type === 'dragon' ? (runOmen.drg || 1) : (runOmen.hp || 1); if (hm !== 1) { en.hp = Math.round(en.hp * hm); en.maxHp = en.hp; } }
   if (type !== 'dragon' && type !== 'rare' && wave >= 3 && Math.random() < (bloodMoon ? 0.22 : Math.min(0.2, 0.04 + wave * 0.012))) makeElite(en);
   if (type === 'dragon') introT = 2.8;
@@ -379,12 +382,12 @@ function killEnemy(e) {
   if (Math.random() < 0.25 || e.type === 'dragon') pickups.push({ x: e.x + 22, y: e.y, type: 'potion', bob: 1 });
   if (e.type !== 'dragon' && Math.random() < (e.elite ? 0.35 : 0.1)) pickups.push({ x: e.x, y: e.y + 20, type: 'shield', bob: 2 });
   if (e.elite) {
-    spawnLoot(e.x - 20, e.y + 8, 0.45); addFloatText(e.x, e.y - 70, e.eName + ' SLAIN', ELITE_AFFIX[e.eAff].col, 16);
+    if (Math.random() < 0.4 * (1 + gM().luck)) spawnLoot(e.x - 20, e.y + 8, 0.35); addFloatText(e.x, e.y - 70, e.eName + ' SLAIN', ELITE_AFFIX[e.eAff].col, 16);
     if (e.eAff === 'explosive' && !e.exploded) { e.exploded = true; explosionFx(e.x, e.y, 120, '#ff922b', false); if (Math.hypot(player.x - e.x, player.y - e.y) < 128) damagePlayer(e.damage, e.x, e.y); hurtAllies(e.x, e.y, 120, e.damage); }
-  } else if (e.type !== 'dragon' && Math.random() < 0.035 * (1 + gM().luck)) spawnLoot(e.x - 16, e.y + 8, 0);
+  } else if (e.type !== 'dragon' && Math.random() < 0.015 * (1 + gM().luck)) spawnLoot(e.x - 16, e.y + 8, 0);
   if (e.rare) rareSlain(e);
   if (player.evo && player.evo.aegis) { healPlayer(Math.round(player.maxHp * 0.06)); player.barrier = 1.5; }
-  if (e.type === 'dragon') { bossKills++; spawnLoot(e.x - 40, e.y + 14, 1); spawnLoot(e.x + 40, e.y + 14, 0.8); }
+  if (e.type === 'dragon') { bossKills++; spawnLoot(e.x, e.y + 14, 0.8); }
   if (e.type === 'bomber' && !e.exploded) {
     e.exploded = true; explosionFx(e.x, e.y, 110, '#ff922b', false);
     if (Math.hypot(player.x - e.x, player.y - e.y) < 118) damagePlayer(e.damage, e.x, e.y);

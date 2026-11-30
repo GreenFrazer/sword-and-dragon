@@ -109,7 +109,7 @@ function stepRare(dt) {
 }
 function rareSlain(e) {
   rareKills++;
-  spawnLoot(e.x - 30, e.y + 10, 0.9); spawnLoot(e.x + 30, e.y + 10, 0.6);
+  spawnLoot(e.x, e.y + 10, 0.7);
   const g = Math.round((60 + wave * 12) * goldMul());
   for (let i = 0; i < 5; i++) pickups.push({ x: e.x + rand(-40, 40), y: e.y + rand(-20, 30), type: 'gold', val: Math.round(g / 5), bob: i });
   pickups.push({ x: e.x, y: e.y - 20, type: 'potion', bob: 1 });

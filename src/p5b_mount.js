@@ -3,7 +3,9 @@
 // Walk with no foe nearby and the hero whistles up a warhorse (a short "cast bar" over their head).
 // Mounted: much faster, no auto-attacks. Gallop into a foe for a Cavalry Charge (big AoE hit, stun,
 // knockback, shield break); being hit or stopping beside a foe throws the hero off instead.
-const MOUNT_SAFE = 340, MOUNT_CAST = 1.0, MOUNT_SPD = 1.7, MOUNT_CD = 5;
+// Rein in (stop) beside a tree and the hero hops down with the axe; while they have been chopping
+// lately (player.axeT) the whistle stays quiet, so walking between trees in a grove keeps them on foot.
+const MOUNT_SAFE = 340, MOUNT_CAST = 1.0, MOUNT_SPD = 1.7, MOUNT_CD = 5, REIN_T = 0.35, AXE_HOLD = 2.5;
 var steeds = []; // riderless horses cantering away after a dismount
 
 function nearestFoeDist() {
@@ -23,6 +25,7 @@ function dismount(why) {
   const sx = Math.cos(player.facing) >= 0 ? 1 : -1;
   steeds.push({ x: player.x, y: player.y, sx: why === 'charge' ? -sx : sx, vx: (why === 'charge' ? -sx : sx) * 260, vy: rand(-60, 60), life: 1.6, ph: player.walkPhase || 0, fem: meta.hero === 'f' });
   player.mount = 0; player.mountCast = 0; player.mountCd = why === 'charge' ? MOUNT_CD : MOUNT_CD * 0.6;
+  if (why === 'tree') { player.mountCd = 0; player.axeT = AXE_HOLD; if (!player.treeTip) { player.treeTip = 1; addFloatText(player.x, player.y - 80, 'Down from the saddle: axe out!', '#d9b27c', 16); } }
   if (why === 'dazed') { addFloatText(player.x, player.y - 70, 'Dazed! Thrown from the saddle', '#ffa8a8', 16); sfx('neigh', player.x, player.y); }
   spawnSmoke(player.x, player.y, 5);
 }
@@ -53,8 +56,13 @@ function cavalryCharge(tgt) {
   player.atkCooldown = 0; dismount('charge');
 }
 // Called from stepSimulation before player movement.
+function nearTreeToChop() {
+  for (const t of trees) if (treeAlive(t) && Math.hypot(t.x - player.x, t.y - player.y) - 14 <= player.range * 0.9) return true;
+  return false;
+}
 function stepMount(dt, inp) {
   player.mountCd = Math.max(0, (player.mountCd || 0) - dt);
+  player.axeT = Math.max(0, (player.axeT || 0) - dt);
   for (let i = steeds.length - 1; i >= 0; i--) {
     const s = steeds[i]; s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.ph += dt * 20;
     if (s.life <= 0) steeds.splice(i, 1);
@@ -68,6 +76,11 @@ function stepMount(dt, inp) {
         if (Math.hypot(e.x - player.x, e.y - player.y) < e.r + 36) { cavalryCharge(e); return; }
       }
     } else if (nearestFoeDist() < player.range * 0.8) { dismount('hop'); return; } // reined in beside a foe: hop off and fight
+    // reined in to a halt beside a tree: hop off to chop (riding past never does this)
+    if (inp.mag < 0.15 && sp < player.speed * 0.6 && nearTreeToChop()) {
+      player.reinT = (player.reinT || 0) + dt;
+      if (player.reinT >= REIN_T) { player.reinT = 0; dismount('tree'); return; }
+    } else player.reinT = 0;
     // hooves: clop on each footfall, kick up turf
     const step = Math.floor((player.walkPhase || 0) / Math.PI);
     if (sp > 60 && step !== player.hoofStep) {
@@ -76,7 +89,7 @@ function stepMount(dt, inp) {
     }
     return;
   }
-  if (state === 'play' && inp.mag > 0.3 && player.mountCd <= 0 && player.dashTime <= 0 && player.spinTime <= 0 && nearestFoeDist() > MOUNT_SAFE) {
+  if (state === 'play' && inp.mag > 0.3 && player.mountCd <= 0 && !(player.axeT > 0) && player.dashTime <= 0 && player.spinTime <= 0 && nearestFoeDist() > MOUNT_SAFE) {
     if (!player.mountCast) sfx('whistle');
     player.mountCast = (player.mountCast || 0) + dt;
     if (player.mountCast >= MOUNT_CAST) mountUp();

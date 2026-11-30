@@ -6,7 +6,7 @@
 // and bridges Safari and a Home Screen app, which keep separate storage on iOS).
 var runId = '', runPaid = 0, sagaMem = null; // sagaMem: in-memory copy for viewers that block localStorage
 const SAGA_KEY = 'swordDragonSaga';
-const SAGA_SKIP = { x: 1, y: 1, vx: 1, vy: 1, mount: 1, mountCast: 1, mountIn: 1, mountT: 1, dashTime: 1, spinTime: 1, invuln: 1, hitFlash: 1, atkTimer: 1, shieldT: 1, barrier: 1, walkPhase: 1, down: 1, rev: 1, windup: 1, stun: 1, gx: 1, gy: 1 };
+const SAGA_SKIP = { x: 1, y: 1, vx: 1, vy: 1, mount: 1, mountCast: 1, mountIn: 1, mountT: 1, axeT: 1, reinT: 1, dashTime: 1, spinTime: 1, invuln: 1, hitFlash: 1, atkTimer: 1, shieldT: 1, barrier: 1, walkPhase: 1, down: 1, rev: 1, windup: 1, stun: 1, gx: 1, gy: 1 };
 function primsOf(o) { const r = {}; for (const k in o) { const v = o[k]; if (SAGA_SKIP[k]) continue; if ((typeof v === 'number' && Number.isFinite(v)) || typeof v === 'boolean' || (typeof v === 'string' && v.length < 60)) r[k] = v; } return r; }
 function newRunId() { return Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
 

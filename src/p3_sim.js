@@ -152,7 +152,7 @@ function stepSimulation(dt) {
       player.facing = Math.atan2(tt.y - player.y, tt.x - player.x);
       player.atkCooldown = player.atkRate / (1 + gM().atkspd); player.atkTimer = player.atkDuration; player.atkDir *= -1;
       slashes.push({ x: player.x, y: player.y - 20, ang: player.facing, dir: player.atkDir, life: 0.2, maxLife: 0.2, R: player.range * 0.95, color: '#d9b27c', thrust: player.cone > 0 });
-      chopTree(tt, atkDmg(), player.x);
+      chopTree(tt, atkDmg(), player.x); player.axeT = AXE_HOLD; // keep the warhorse away while working the grove
     }
   }
   // --- player tends the village with carried timber ---

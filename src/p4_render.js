@@ -30,6 +30,7 @@ function render() {
     ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r, s.r * 0.7, 0, 0, TAU); ctx.fill();
   }
   ctx.globalAlpha = 1;
+  drawLeaves(true);
 
   if (village) for (const tw of village.towns) {
     ctx.fillStyle = 'rgba(120,90,50,0.35)'; ctx.beginPath(); ctx.ellipse(tw.x, tw.y + 22, 170, 100, 0, 0, TAU); ctx.fill();
@@ -119,6 +120,7 @@ function render() {
   for (const p of projectiles) dr.push({ y: p.y, f: () => drawProjectile(p) });
   dr.sort((a, b) => a.y - b.y);
   for (const d of dr) d.f();
+  drawLeaves(false);
 
   // slash crescents
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -296,26 +298,7 @@ function drawTree(t) {
   drawTreeBody(t, sw);
   ctx.restore();
 }
-function drawTreeBody(t, sw) {
-  ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(t.x, t.y + 6, t.r * 1.1, t.r * 0.6, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = biome.trunk; ctx.fillRect(t.x - 7, t.y - 34, 14, 38);
-  if (biome.tree === 'pine') {
-    for (let i = 0; i < 3; i++) {
-      const y = t.y - 30 - i * 24, w = t.r * (1.25 - i * 0.28);
-      ctx.fillStyle = biome.leaf1; ctx.beginPath(); ctx.moveTo(t.x + sw * (i + 1) * 0.3, y - 34); ctx.lineTo(t.x - w, y + 6); ctx.lineTo(t.x + w, y + 6); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = biome.leaf2; ctx.beginPath(); ctx.moveTo(t.x + sw * (i + 1) * 0.3, y - 34); ctx.lineTo(t.x - w * 0.6, y - 10); ctx.lineTo(t.x + w * 0.6, y - 10); ctx.closePath(); ctx.fill();
-    }
-  } else if (biome.tree === 'dead') {
-    ctx.strokeStyle = biome.trunk; ctx.lineWidth = 5; ctx.lineCap = 'round';
-    const br = [[-1, -50, -26], [1, -62, 24], [-1, -76, -14], [1, -44, 20]];
-    for (const [d, y, x] of br) { ctx.beginPath(); ctx.moveTo(t.x, t.y - 34 + (y + 50) * 0.3); ctx.lineTo(t.x + x + sw * 0.4, t.y + y); ctx.stroke(); }
-    drawGlow(t.x, t.y - 20, 36, '#ff4d1a', 0.12);
-  } else {
-    ctx.fillStyle = biome.leaf1; ctx.beginPath(); ctx.arc(t.x + sw * 0.5, t.y - 48, t.r, 0, TAU); ctx.fill();
-    ctx.fillStyle = biome.leaf2; ctx.beginPath(); ctx.arc(t.x - 6 + sw, t.y - 54, t.r * 0.78, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(t.x - 10 + sw, t.y - 60, t.r * 0.4, 0, TAU); ctx.fill();
-  }
-}
+// drawTreeBody lives in p6c_canopy.js (painterly sprites that lean in the wind)
 // a lit barrel shows the full blast radius on the ground: a pulsing red ring with a core that fills as the fuse burns down
 function drawTntWarnings() {
   for (const p of props) {

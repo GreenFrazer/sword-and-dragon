@@ -38,28 +38,14 @@ function bakePonds(g) {
 }
 function buildGrass() {
   grassBlades = [];
-  for (let i = 0; i < 720; i++) {
+  for (let i = 0; i < 1050; i++) {
     const x = rand(30, WORLD_W - 30), y = rand(30, WORLD_H - 30);
     if (ponds.some(p => Math.hypot((x - p.x) / (p.rx + 10), (y - p.y) / (p.ry + 10)) < 1)) continue;
     if (Math.abs(y - WORLD_H * 0.47) < 55 || Math.abs(x - WORLD_W * 0.52) < 55) continue;
     grassBlades.push({ x, y, h: rand(9, 17), ph: rand(0, 6), c: Math.random() < 0.5 ? 0 : 1 });
   }
 }
-function drawGrass() {
-  const z = baseScale() * (1 + zoomKick), x0 = cam.x - 30, x1 = cam.x + W / z + 30, y0 = cam.y - 30, y1 = cam.y + H / z + 30;
-  ctx.lineWidth = 2; ctx.lineCap = 'round';
-  for (let pass = 0; pass < 2; pass++) {
-    ctx.strokeStyle = pass ? biome.t2 : biome.t1; ctx.beginPath();
-    for (const g of grassBlades) {
-      if (g.c !== pass || g.x < x0 || g.x > x1 || g.y < y0 || g.y > y1) continue;
-      let bend = Math.sin(time * 1.8 + g.x * 0.015 + g.ph) * 3;
-      const dx = g.x - player.x, dy = g.y - player.y;
-      if (Math.abs(dx) < 46 && Math.abs(dy) < 30) bend += (dx < 0 ? -1 : 1) * (46 - Math.abs(dx)) * 0.4;
-      ctx.moveTo(g.x, g.y); ctx.quadraticCurveTo(g.x + bend * 0.4, g.y - g.h * 0.6, g.x + bend, g.y - g.h);
-    }
-    ctx.stroke();
-  }
-}
+// drawGrass lives in p6c_canopy.js (driven by the wind field)
 function drawPonds() {
   for (const p of ponds) {
     for (let i = 0; i < 9; i++) {
@@ -156,6 +142,7 @@ function updateFx(dt) {
   for (const b of fogBlobs) { b.x += b.v * dt * (weather === 'blizzard' ? 5 : 1); if (b.x - b.r > W) b.x = -b.r; }
   for (const f of flies) { f.a += rand(-1, 1) * dt * 3; f.x += Math.cos(f.a) * 18 * dt; f.y += Math.sin(f.a) * 12 * dt; f.x = Math.max(40, Math.min(WORLD_W - 40, f.x)); f.y = Math.max(40, Math.min(WORLD_H - 40, f.y)); }
   lightFlash = Math.max(0, lightFlash - dt * 2.5);
+  stepWind(dt);
   if (weather === 'storm' && state === 'play') {
     nextBolt -= dt;
     if (nextBolt <= 0) { nextBolt = rand(4, 9); lightFlash = 0.9; flash('#dfe9ff', 0.5); setTimeout(() => sfx('thunder'), 350); }
@@ -578,7 +565,7 @@ function drawSunShadows() {
     const sw = Math.sin(time * 1.4 + t.sway) * 3;
     if (biome.tree === 'pine') { poly(t.x, t.y + 2, t.r * 0.9, 96, 3); }
     else if (biome.tree === 'dead') { poly(t.x, t.y + 2, 5, 80, 2); poly(t.x, t.y + 2, 3, 56, 8); }
-    else { poly(t.x, t.y + 2, 6, 38, 5); blob(t.x + dx * 56 + sw, t.y + dy * 56, t.r * 1.05, t.r * 0.62); }
+    else { const lk = t.r / CANOPY_R, ls = sw + treeLean(t) * 1.2; poly(t.x, t.y + 2, 6, 40 * lk, 5); blob(t.x + dx * 64 * lk + ls, t.y + dy * 64 * lk, t.r * 1.3, t.r * 0.78); }
   }
   for (const p of props) if (vis(p)) poly(p.x, p.y + 2, 16, 34, 13);
   const man = (e, sc) => { if (vis(e)) { poly(e.x, e.y + 2, 8 * sc, 40 * sc, 5 * sc); blob(e.x + dx * 46 * sc, e.y + dy * 46 * sc, 8 * sc, 5 * sc); } };

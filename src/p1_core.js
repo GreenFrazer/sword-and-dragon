@@ -181,8 +181,9 @@ function sfx(name, wx, wy) {
   sfxLast[name] = n;
   let pan = 0, att = 1;
   if (wx != null) {
-    pan = Math.max(-0.85, Math.min(0.85, (wx - cam.x - W / 2) / (W * 0.55)));
-    if (wy != null) { const d = Math.hypot(wx - cam.x - W / 2, wy - cam.y - H / 2); att = Math.max(0.35, 1 - d / 1400); }
+    const cx = cam.x + W / baseScale() / 2, cy = cam.y + H / baseScale() / 2;
+    pan = Math.max(-0.85, Math.min(0.85, (wx - cx) / (W * 0.55)));
+    if (wy != null) { const d = Math.hypot(wx - cx, wy - cy); att = Math.max(0.35, 1 - d / 1400); }
   }
   const pv = 1 + (Math.random() - 0.5) * 0.18, v = k => k * att, P = { pan, pv };
   switch (name) {

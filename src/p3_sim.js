@@ -1,7 +1,10 @@
 // ======================= CAMERA / AMBIENT =======================
 function baseScale() { return Math.max(0.65, Math.min(1, W / 1000)); }
+// world point at the centre of the screen (cam.x/cam.y is the top-left of the view at the base zoom)
+function camCX() { return cam.x + W / baseScale() / 2; }
+function camCY() { return cam.y + H / baseScale() / 2; }
 function updateCamera(dt, snap) {
-  const z = baseScale() * (1 + zoomKick), vw = W / z, vh = H / z;
+  const z = baseScale(), vw = W / z, vh = H / z;
   let tx = player.x + player.vx * 0.25 - vw / 2, ty = player.y + player.vy * 0.25 - vh / 2 - 20;
   if (introT > 0) { const bo = enemies.find(e => e.type === 'dragon'); if (bo) { tx = bo.x - vw / 2; ty = bo.y - vh / 2 - 40; } }
   tx = vw >= WORLD_W ? (WORLD_W - vw) / 2 : Math.max(0, Math.min(WORLD_W - vw, tx));

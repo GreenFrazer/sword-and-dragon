@@ -764,8 +764,9 @@ function sfx(name, wx, wy) {
   sfxLast[name] = n;
   let pan = 0, att = 1;
   if (wx != null) {
-    pan = Math.max(-0.85, Math.min(0.85, (wx - cam.x - W / 2) / (W * 0.55)));
-    if (wy != null) { const d = Math.hypot(wx - cam.x - W / 2, wy - cam.y - H / 2); att = Math.max(0.35, 1 - d / 1400); }
+    const cx = cam.x + W / baseScale() / 2, cy = cam.y + H / baseScale() / 2;
+    pan = Math.max(-0.85, Math.min(0.85, (wx - cx) / (W * 0.55)));
+    if (wy != null) { const d = Math.hypot(wx - cx, wy - cy); att = Math.max(0.35, 1 - d / 1400); }
   }
   const pv = 1 + (Math.random() - 0.5) * 0.18, v = k => k * att, P = { pan, pv };
   switch (name) {
@@ -2157,8 +2158,11 @@ function rebuildParty() {
 }
 // ======================= CAMERA / AMBIENT =======================
 function baseScale() { return Math.max(0.65, Math.min(1, W / 1000)); }
+// world point at the centre of the screen (cam.x/cam.y is the top-left of the view at the base zoom)
+function camCX() { return cam.x + W / baseScale() / 2; }
+function camCY() { return cam.y + H / baseScale() / 2; }
 function updateCamera(dt, snap) {
-  const z = baseScale() * (1 + zoomKick), vw = W / z, vh = H / z;
+  const z = baseScale(), vw = W / z, vh = H / z;
   let tx = player.x + player.vx * 0.25 - vw / 2, ty = player.y + player.vy * 0.25 - vh / 2 - 20;
   if (introT > 0) { const bo = enemies.find(e => e.type === 'dragon'); if (bo) { tx = bo.x - vw / 2; ty = bo.y - vh / 2 - 40; } }
   tx = vw >= WORLD_W ? (WORLD_W - vw) / 2 : Math.max(0, Math.min(WORLD_W - vw, tx));
@@ -2651,8 +2655,9 @@ function render() {
   ctx.clearRect(0, 0, W, H);
   ctx.save();
   const z = baseScale() * (1 + zoomKick);
-  ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
-  ctx.translate(-(cam.x + (Math.random() - 0.5) * shake), -(cam.y + (Math.random() - 0.5) * shake));
+  // cam is the top-left of the view at the base zoom; a zoom kick punches in about the view's centre
+  ctx.translate(W / 2, H / 2); ctx.scale(z, z);
+  ctx.translate(-(camCX() + (Math.random() - 0.5) * shake), -(camCY() + (Math.random() - 0.5) * shake));
   ctx.fillStyle = '#0b0a10'; ctx.fillRect(-1500, -1500, WORLD_W + 3000, WORLD_H + 3000);
   if (ground) ctx.drawImage(ground, 0, 0);
   drawPonds(); drawGrass();
@@ -3317,7 +3322,7 @@ function drawGrave(c) {
   if (Math.hypot(player.x - c.gx, player.y - c.gy) < 170) { ctx.fillStyle = '#d3f9d8'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`Stand near to revive ${c.name}`, 0, -42); }
   ctx.restore();
 }
-function worldToScreen(wx, wy) { const z = baseScale() * (1 + zoomKick); return { x: ((wx - cam.x) - W / 2) * z + W / 2, y: ((wy - cam.y) - H / 2) * z + H / 2 }; }
+function worldToScreen(wx, wy) { const z = baseScale() * (1 + zoomKick); return { x: (wx - camCX()) * z + W / 2, y: (wy - camCY()) * z + H / 2 }; }
 function drawVillageIndicator() {
   if (!village || housesAlive() === 0 || state === 'title') return;
   for (const tw of village.towns) {

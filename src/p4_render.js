@@ -16,8 +16,9 @@ function render() {
   ctx.clearRect(0, 0, W, H);
   ctx.save();
   const z = baseScale() * (1 + zoomKick);
-  ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
-  ctx.translate(-(cam.x + (Math.random() - 0.5) * shake), -(cam.y + (Math.random() - 0.5) * shake));
+  // cam is the top-left of the view at the base zoom; a zoom kick punches in about the view's centre
+  ctx.translate(W / 2, H / 2); ctx.scale(z, z);
+  ctx.translate(-(camCX() + (Math.random() - 0.5) * shake), -(camCY() + (Math.random() - 0.5) * shake));
   ctx.fillStyle = '#0b0a10'; ctx.fillRect(-1500, -1500, WORLD_W + 3000, WORLD_H + 3000);
   if (ground) ctx.drawImage(ground, 0, 0);
   drawPonds(); drawGrass();
@@ -682,7 +683,7 @@ function drawGrave(c) {
   if (Math.hypot(player.x - c.gx, player.y - c.gy) < 170) { ctx.fillStyle = '#d3f9d8'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`Stand near to revive ${c.name}`, 0, -42); }
   ctx.restore();
 }
-function worldToScreen(wx, wy) { const z = baseScale() * (1 + zoomKick); return { x: ((wx - cam.x) - W / 2) * z + W / 2, y: ((wy - cam.y) - H / 2) * z + H / 2 }; }
+function worldToScreen(wx, wy) { const z = baseScale() * (1 + zoomKick); return { x: (wx - camCX()) * z + W / 2, y: (wy - camCY()) * z + H / 2 }; }
 function drawVillageIndicator() {
   if (!village || housesAlive() === 0 || state === 'title') return;
   for (const tw of village.towns) {

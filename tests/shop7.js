@@ -65,4 +65,14 @@ if(!nb[0][2]&&!bb[0][2])ok(bb[0][0]>=nb[0][0]*2&&bb[0][1]>=nb[0][1]*1.7,`blood m
 if(!nb[1][2]&&!nb[2][2])ok(nb[1][1]<nb[2][1]/2,`grunt ${nb[1][1]} dmg vs shield ${nb[2][1]}`);
 run("bloodMoon=false;wave=9;enemies.length=0;spawnEnemy('dragon')");ok(run('enemies[0].damage')>=60,'wave 9 dragon hits for '+run('enemies[0].damage')+' with '+run('enemies[0].maxHp')+' HP');
 let lt=0;for(let i=0;i<2000;i++){run('wave=10');lt+=run('makeItem(0).rarity===3?1:0');}ok(lt<160,'legendaries from plain drops at wave 10: '+lt+'/2000');
+// TNT hurts the hero
+run("state='play';enemies.length=0;player.invuln=0;player.shieldT=0;player.hp=player.maxHp=500;props=[{x:player.x+60,y:player.y,type:'tnt',r:22}];destroyProp(0)");ok(run('player.hp')<500,'TNT hurts the hero: -'+(500-run('player.hp')));
+// brews last 1 or 2 waves
+const bws=new Set();for(let i=0;i<40;i++){run('rollShopOffer()');for(const v of Object.values(JSON.parse(run('JSON.stringify(shopOffer.bw)'))))bws.add(v);}ok(bws.has(1)&&bws.has(2)&&bws.size===2,'brews come as 1 or 2 waves');
+// ruined houses are billed
+run("wave=5;makeVillage();gold=1000;village.houses[0].dead=true;village.houses[1].dead=true;settleVillage()");ok(run('village.repairs')===2*(25+5*6),'two ruined houses cost '+run('village.repairs'));
+// rise again: pay gold, or rise weakened
+run("state='play';player.invuln=0;player.shieldT=0;player.windUsed=true;player.phoenixUsed=true;rises=0;gold=1000;damagePlayer(99999,0,0)");ok(run('state')==='gameover','hero falls');
+const w0=run('wave'),c0=run('riseCost()');run('riseAgain()');ok(run('state')==='play'&&run('wave')===w0&&run('gold')===1000-c0&&run('player.hp')>0,`rose in place on wave ${w0} for ${c0} gold`);
+run("player.invuln=0;gold=0;const d0=player.damage;globalThis.__d0=d0;damagePlayer(99999,0,0)");const d0=run('__d0');run('riseAgain()');ok(run('state')==='play'&&run('player.damage')<d0&&run('player.weak')===1,'broke hero rises weakened');
 console.log(process.exitCode?'shop: FAILED':'shop: all checks passed');

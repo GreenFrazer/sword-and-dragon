@@ -211,7 +211,7 @@ function render() {
   }
   if (flashA > 0) { ctx.globalAlpha = Math.min(0.8, flashA); ctx.fillStyle = flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   if (bannerT > 0 && state !== 'title') {
-    const a = Math.min(1, bannerT / 0.6, (3 - bannerT) / 0.4);
+    const a = Math.min(1, bannerT / 0.6, (Math.max(3, bannerMax) - bannerT) / 0.4);
     ctx.globalAlpha = Math.max(0, a); ctx.textAlign = 'center';
     const boss = bannerText.startsWith('BOSS');
     let bfs = Math.min(46, W / 14); ctx.font = `900 ${bfs}px 'Segoe UI', sans-serif`; const bw = ctx.measureText(bannerText).width; if (bw > W * 0.92) { bfs *= W * 0.92 / bw; ctx.font = `900 ${bfs}px 'Segoe UI', sans-serif`; } ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,0.8)';

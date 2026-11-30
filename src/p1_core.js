@@ -8,6 +8,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
 
 var storageOK = (function () { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return true; } catch (e) { return false; } })();
+var bannerMax = 3;
 var bloodMoon = false, bloodMoons = 0, bmT = 0;
 var camp = null, campStock = 0, CAMP_MAX = 24;
 var wood = 0, treesFelled = 0, WOOD_MAX = 12, treeFx = 0;
@@ -444,7 +445,7 @@ window.addEventListener('keydown', e => {
   if (e.repeat) return;
   keys[e.code] = true;
   if (state === 'title') { menuKey(e); return; }
-  if (e.code === 'Enter' && state === 'gameover') { restartGame(); return; }
+  if (e.code === 'Enter' && state === 'gameover') { riseAgain(); return; }
   if (state === 'upgrade' && /^(Digit|Numpad)[1-3]$/.test(e.code)) { const c = $('card-container').children[+e.code.slice(-1) - 1]; if (c && c.onclick) c.onclick(); return; }
   if (e.code === 'Space') triggerDash();
   if (e.code === 'KeyE') triggerSpin();
@@ -482,7 +483,8 @@ $('go-menu-btn').addEventListener('click', () => showTitle());
 $('mute').addEventListener('click', () => toggleMute());
 $('music-btn').addEventListener('click', () => { initAudio(); toggleMusic(); });
 $('start-btn').addEventListener('click', () => beginRun());
-$('again-btn').addEventListener('click', () => restartGame());
+$('again-btn').addEventListener('click', () => riseAgain());
+$('go-new').addEventListener('click', () => restartGame());
 $('resume-btn').addEventListener('click', () => togglePause());
 $('quit-btn').addEventListener('click', () => { $('pause-modal').style.display = 'none'; cashOutRun(); showTitle(); });
 $('pausebtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); togglePause(); });

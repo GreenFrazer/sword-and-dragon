@@ -76,7 +76,7 @@ function ambHeartbeat(k) { // k 0..1 danger; deep lub-dub through the sfx bus so
 function ambTick(dt) {
   if (!actx || muted) return;
   ambInit(); if (!amb) return;
-  const now = actx.currentTime, live = state === 'play' || state === 'upgrade' || state === 'title';
+  const now = actx.currentTime, live = state === 'play'; // menus (title, blessings, merchant, pause, game over) are silent
   const alive = state === 'play' && player && player.hp > 0;
   // --- danger: heartbeat + muffled music when low on health ---
   const frac = alive ? player.hp / Math.max(1, player.maxHp) : 1;

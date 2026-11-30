@@ -214,8 +214,9 @@ function openUpgradeModal() {
   $('up-build').innerHTML = bl ? '<span>YOUR BUILD</span>' + bl : '';
   const title = villageResult === 'saved' ? 'VILLAGE SAVED!' : (villageResult === 'lost' ? 'THE VILLAGE BURNED' : 'WAVE CLEARED!');
   $('up-title').textContent = title;
-  $('up-sub').textContent = villageResult === 'saved' ? `Grateful villagers reward you with ${village.bonus} gold.${pendingRecruit ? ' One of them offers to fight at your side!' : ''} Then choose a blessing, then visit the merchant.`
-    : (villageResult === 'lost' ? 'No one is left to thank you. Choose a blessing and press on.' : (evo ? 'Your build has reached its potential — an EVOLUTION awaits!' : 'Choose a blessing before the next battle'));
+  const rep = village && village.repairs ? ` You paid ${village.repairs} gold to rebuild the ruins.` : '';
+  $('up-sub').textContent = villageResult === 'saved' ? `Grateful villagers reward you with ${village.bonus} gold.${rep}${pendingRecruit ? ' One of them offers to fight at your side!' : ''} Then choose a blessing, then visit the merchant.`
+    : (villageResult === 'lost' ? `No one is left to thank you.${rep} Choose a blessing and press on.` : (evo ? 'Your build has reached its potential — an EVOLUTION awaits!' : 'Choose a blessing before the next battle'));
   const rb = $('recruit-box'); rb.innerHTML = '';
   if (pendingRecruit && companions.length < 3) {
     rb.style.display = 'block';

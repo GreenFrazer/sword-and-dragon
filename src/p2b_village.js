@@ -104,7 +104,13 @@ function damageHouse(h, dmg) {
 function settleVillage() {
   villageResult = null; pendingRecruit = false;
   if (!village) return;
-  const alive = housesAlive();
+  const alive = housesAlive(), ruined = village.houses.length - alive;
+  // the hero answers for every house left in ruins (rebuild them with timber before the wave ends to avoid it)
+  village.repairs = 0;
+  if (ruined > 0) {
+    const owe = ruined * (25 + wave * 6), pay = Math.min(gold, owe); gold -= pay; village.repairs = pay;
+    if (pay > 0) addFloatText(player.x, player.y - 120, `Repairs for ${ruined} ruined house${ruined > 1 ? 's' : ''}: -${pay}G`, '#ff8787', 18);
+  }
   if (alive > 0) {
     const bonus = alive * (35 + wave * 8); gold += bonus; villageResult = 'saved'; village.bonus = bonus;
     pendingRecruit = companions.length < 3;

@@ -117,7 +117,7 @@ function lightingPass() {
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(lightCv, 0, 0, W, H); ctx.restore();
 }
 function bloomPass() {
-  if (!bloomCv) return;
+  if (!bloomCv || !canvas.width || !canvas.height || !bloomCv.width || !bloomCv.height) return; // a zero-size canvas (mid-resize) would throw and stop the loop
   bloomCtx.globalCompositeOperation = 'copy'; bloomCtx.filter = 'contrast(1.7) brightness(0.9) saturate(1.25)';
   bloomCtx.drawImage(canvas, 0, 0, bloomCv.width, bloomCv.height); bloomCtx.filter = 'none';
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.34; ctx.imageSmoothingEnabled = true;

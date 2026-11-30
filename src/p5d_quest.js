@@ -34,6 +34,8 @@ function acceptQuest() {
   quest = { id: d.id, title: d.title, unit: d.unit, need: Math.max(1, d.need(wave)), prog: 0 };
   herald.st = 'active';
   addFloatText(herald.x, herald.y - 100, 'Quest accepted: ' + d.title, '#ffd43b', 17); sfx('scroll');
+  // a long banner so the goal can actually be read (the tracker keeps it afterwards)
+  bannerText = 'QUEST: ' + d.title.toUpperCase(); bannerSub = (d.id === 'combo' ? 'Reach a ' + quest.need + ' combo' : 'Goal: ' + quest.need + ' ' + quest.unit); bannerT = bannerMax = 6;
   addRing(herald.x, herald.y, 70, '#ffd43b', 0.4, 4);
 }
 // progress hooks, called from the game's own events

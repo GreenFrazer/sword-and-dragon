@@ -35,7 +35,7 @@ function newPlayer() {
 
 function resetGame() {
   ['gameover-modal', 'upgrade-modal', 'merchant-modal', 'pause-modal'].forEach(id => $(id).style.display = 'none');
-  activeBuffs = {}; renderBuffHud();
+  activeBuffs = {}; renderBuffHud(); rises = 0;
   bloodMoon = false; bloodMoons = 0; bmT = 0; wave = 1; gold = 0; kills = 0; combo = 0; comboT = 0; bestCombo = 0; frenzyT = frenzyCd = frenzyTick = frenzyCount = 0;
   shake = hitStop = slowT = zoomKick = flashA = slainT = impactT = impactCd = 0; clearTimer = null; ultReadyShown = false;
   player = initPlayerExtras(newPlayer());
@@ -55,6 +55,32 @@ function startGame() {
   initAudio(); $('title-modal').style.display = 'none'; state = 'play'; resetGame(); sfx('wave');
 }
 function restartGame() { initAudio(); resetGame(); state = 'play'; sfx('wave'); }
+// RISE AGAIN: get back up where you fell, mid-wave. It costs a share of your gold (dearer each time);
+// if you can't meet the price you rise anyway, penniless and permanently weakened for the rest of the run.
+var rises = 0;
+function riseCost() { const share = Math.min(0.85, 0.4 + 0.15 * rises); return Math.max(60 + wave * 20, Math.ceil(gold * share)); }
+function canPayRise() { return gold >= riseCost(); }
+function riseAgain() {
+  if (state !== 'gameover' || !player) return;
+  initAudio();
+  const paid = canPayRise();
+  if (paid) gold -= riseCost();
+  else { gold = 0; player.damage = Math.max(1, Math.round(player.damage * 0.85)); player.maxHp = Math.max(40, Math.round(player.maxHp * 0.85)); player.weak = (player.weak || 0) + 1; }
+  rises++;
+  $('gameover-modal').style.display = 'none';
+  player.hp = Math.round(player.maxHp * 0.5); player.invuln = 3; player.mount = null; player.vx = player.vy = 0;
+  projectiles = projectiles.filter(p => p.friendly);
+  forEachEnemy(e => { const a = Math.atan2(e.y - player.y, e.x - player.x), d = Math.hypot(e.x - player.x, e.y - player.y); if (d < 260) { e.vx += Math.cos(a) * 700; e.vy += Math.sin(a) * 700; e.stun = Math.max(e.stun || 0, 1); } });
+  state = 'play'; flash(paid ? '#ffd43b' : '#845ef7', 0.5); addRing(player.x, player.y, 220, paid ? '#ffd43b' : '#b197fc', 0.6, 8); sfx('upgrade');
+  addFloatText(player.x, player.y - 80, paid ? 'YOU RISE AGAIN!' : 'YOU RISE… WEAKENED', paid ? '#ffd43b' : '#b197fc', 24);
+  if (!paid) addFloatText(player.x, player.y - 104, '-15% damage & max HP for this run', '#d0bfff', 14);
+  inscribeSaga(wave); updateHUD();
+}
+function renderRiseBtn() {
+  const b = $('again-btn'); if (!b) return;
+  b.innerHTML = canPayRise() ? `RISE AGAIN · ${riseCost()} GOLD<span class="kb">ENTER</span>` : `RISE AGAIN · WEAKENED<span class="kb">ENTER</span>`;
+  const n = $('go-rise-note'); if (n) n.textContent = canPayRise() ? `Rise where you fell, mid-wave, at half health. You have ${gold} gold.` : `Not enough gold (${riseCost()} needed). Rise anyway with no gold and -15% damage and max HP for the rest of this run.`;
+}
 
 function generateEnvironment() {
   trees = [];
@@ -312,13 +338,17 @@ function destroyProp(idx) {
         e.hasShield = false; damageEnemy(e, 95, Math.atan2(e.y - p.y, e.x - p.x), 420, true);
       }
     });
+    // the blast does not care whose side you are on
+    const td = Math.round(30 + wave * 2.5);
+    if (state === 'play' && Math.hypot(player.x - p.x, player.y - p.y) <= 160) damagePlayer(td, p.x, p.y);
+    for (const c of companions) if (!c.down && Math.hypot(c.x - p.x, c.y - p.y) <= 160 + c.r) damageComp(c, Math.round(td * 0.7), p.x, p.y);
     for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - p.x, o.y - p.y) < 175) o.fuse = 0.25;
   } else {
     spawnBurst(p.x, p.y - 10, '#b08968', 14, 'dot');
     const roll = Math.random();
-    if (roll < 0.4) pickups.push({ x: p.x, y: p.y, type: 'potion', bob: 0 });
-    else if (roll < 0.52) pickups.push({ x: p.x, y: p.y, type: 'shield', bob: 0 });
-    else if (roll < 0.74) pickups.push({ x: p.x, y: p.y, type: 'sword', bob: 0 });
+    if (roll < 0.2) pickups.push({ x: p.x, y: p.y, type: 'potion', bob: 0 });
+    else if (roll < 0.32) pickups.push({ x: p.x, y: p.y, type: 'shield', bob: 0 });
+    else if (roll < 0.54) pickups.push({ x: p.x, y: p.y, type: 'sword', bob: 0 });
     else pickups.push({ x: p.x, y: p.y, type: 'gold', val: 15, bob: 0 });
   }
 }
@@ -379,7 +409,7 @@ function killEnemy(e) {
   const mult = (1 + Math.min(combo, 20) * 0.05) * goldMul();
   const coin = Math.round((e.type === 'dragon' ? 100 : (e.type === 'brute' || e.type === 'shield' ? 20 : (e.type === 'archer' || e.type === 'bomber' ? 15 : 10))) * mult);
   pickups.push({ x: e.x, y: e.y, type: 'gold', val: coin, bob: 0 });
-  if (Math.random() < 0.25 || e.type === 'dragon') pickups.push({ x: e.x + 22, y: e.y, type: 'potion', bob: 1 });
+  if (Math.random() < 0.12 || e.type === 'dragon') pickups.push({ x: e.x + 22, y: e.y, type: 'potion', bob: 1 });
   if (e.type !== 'dragon' && Math.random() < (e.elite ? 0.35 : 0.1)) pickups.push({ x: e.x, y: e.y + 20, type: 'shield', bob: 2 });
   if (e.elite) {
     if (Math.random() < 0.4 * (1 + gM().luck)) spawnLoot(e.x - 20, e.y + 8, 0.35); addFloatText(e.x, e.y - 70, e.eName + ' SLAIN', ELITE_AFFIX[e.eAff].col, 16);
@@ -439,6 +469,7 @@ function damagePlayer(amount, fromX, fromY) {
     $('gameover-stats').textContent = [bloodMoons ? `🌑 ${bloodMoons} blood moon${bloodMoons > 1 ? 's' : ''}` : '', frenzyCount ? `🔥 ${frenzyCount} frenz${frenzyCount > 1 ? 'ies' : 'y'}` : '', runOmen ? `${runOmen.name} ×${runOmen.mul}` : '', re.daily ? `🌅 daily hunt +${re.daily} · ${meta.streak}-day streak` : ''].filter(Boolean).join(' • ');
     $('gameover-modal').style.display = 'flex'; if (typeof drawRunCard === 'function') drawRunCard(earned);
     if (typeof renderGameOver === 'function') renderGameOver(earned, prevBest);
+    renderRiseBtn();
   }
 }
 function cashOutRun() {
@@ -510,7 +541,7 @@ const HIRES = {
 const HIRE_WAVES = 3; // maximum contract length
 var hireSel = {}; // chosen contract length per hire type (1..HIRE_WAVES)
 // what this merchant visit offers: a random handful of hirelings (some on a fixed contract) and a random two brews/charms
-var shopOffer = { hires: [], buffs: [], buffBought: false };
+var shopOffer = { hires: [], buffs: [], bw: {}, buffBought: false };
 function pickWeighted(keys, wt) { let t = 0; for (const k of keys) t += wt(k); let r = Math.random() * t; for (const k of keys) { r -= wt(k); if (r <= 0) return k; } return keys[keys.length - 1]; }
 function rollShopOffer() {
   const pool = Object.keys(HIRES), hires = [], n = wave >= 6 ? 3 : 2;
@@ -519,7 +550,8 @@ function rollShopOffer() {
     hires.push({ k, fixed: Math.random() < 0.45 ? 1 + Math.floor(Math.random() * HIRE_WAVES) : 0 });
   }
   const bk = Object.keys(BUFFS).sort(() => Math.random() - 0.5);
-  shopOffer = { hires, buffs: bk.slice(0, 2), buffBought: false };
+  const bw = {}; for (const k of bk) bw[k] = Math.random() < 0.5 ? 1 : 2; // each brew on sale lasts one or two waves
+  shopOffer = { hires, buffs: bk.slice(0, 2), bw, buffBought: false };
   hireSel = {};
 }
 const hireWavesFor = k => { const o = shopOffer.hires.find(h => h.k === k); return o && o.fixed ? o.fixed : Math.max(1, Math.min(HIRE_WAVES, hireSel[k] || HIRE_WAVES)); };
@@ -551,9 +583,9 @@ function renderShop() {
       fn: () => { recruitCompanion(k, { hired: true, name: h.name.replace('Hired ', ''), wavesLeft: n }); shopOffer.hires = shopOffer.hires.filter(x => x !== o); } }; });
   const sections = [
     ['⚔️ Hire help', hireItems.length ? `Party ${companions.length}/3` : 'No one else for hire', hireItems],
-    ['🧪 Brews & charms', shopOffer.buffBought ? 'Bought this visit' : 'One per visit · 2 waves', shopOffer.buffs.map(k => { const b = BUFFS[k];
-      return { key: 'b' + k, icon: b.icon, name: b.name, desc: b.desc, tag: hasBuff(k) ? `Refresh · ${activeBuffs[k]}w left` : `${b.waves} waves`, cost: b.cost + wave * b.per, ok: () => !shopOffer.buffBought, no: 'One per visit',
-        fn: () => { activeBuffs[k] = b.waves; shopOffer.buffBought = true; renderBuffHud(); } }; })],
+    ['🧪 Brews & charms', shopOffer.buffBought ? 'Bought this visit' : 'One per visit', shopOffer.buffs.map(k => { const b = BUFFS[k], n = (shopOffer.bw && shopOffer.bw[k]) || 2;
+      return { key: 'b' + k, icon: b.icon, name: b.name, desc: b.desc, tag: (n > 1 ? '2 waves' : '1 wave') + (hasBuff(k) ? ` · ${activeBuffs[k]}w left now` : ''), cost: Math.round((b.cost + wave * b.per) * (n > 1 ? 1 : 0.6)), ok: () => !shopOffer.buffBought, no: 'One per visit',
+        fn: () => { activeBuffs[k] = Math.max(activeBuffs[k] || 0, n); shopOffer.buffBought = true; renderBuffHud(); } }; })],
     ['🪵 Timber', `${wood} logs carried`, [
       { key: 'w1', icon: '🪵', name: 'Sell timber', desc: `${wood} logs → ${wood * 4}G (keep some for village repairs!)`, tag: '', cost: 0, ok: () => wood > 0, no: 'No logs', fn: () => { gold += wood * 4; wood = 0; } }
     ]],

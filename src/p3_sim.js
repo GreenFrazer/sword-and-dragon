@@ -36,7 +36,7 @@ function stepSimulation(dt) {
   shake = Math.max(0, shake - dt * 28);
   zoomKick = Math.max(0, zoomKick - dt * 0.18);
   flashA = Math.max(0, flashA - dt * 2.2);
-  bannerT = Math.max(0, bannerT - dt); bmT += dt;
+  bannerT = Math.max(0, bannerT - dt); if (bannerT <= 0) bannerMax = 3; bmT += dt;
   if (typeof stepFeats === 'function') stepFeats(dt);
   player.invuln = Math.max(0, player.invuln - dt); player.hitFlash = Math.max(0, player.hitFlash - dt);
   player.dashCd = Math.max(0, player.dashCd - dt / cdrMul()); player.spinCd = Math.max(0, player.spinCd - dt / cdrMul());
@@ -169,7 +169,7 @@ function stepSimulation(dt) {
       if (pk.type === 'wood') { const n = Math.min(pk.n, WOOD_MAX - wood); wood += n; pk.n -= n; addFloatText(player.x, player.y - 40, `+${n} 🪵`, '#d9b27c'); sfx('coin'); if (pk.n > 0) continue; }
       else if (pk.type === 'loot') offerItem(pk.item);
       else if (pk.type === 'gold') { gold += pk.val; addFloatText(player.x, player.y - 40, `+${pk.val}G`, '#ffd43b'); sfx('coin'); }
-      else if (pk.type === 'potion') { player.hp = Math.min(player.maxHp, player.hp + 45); addFloatText(player.x, player.y - 40, '+45 HP', '#69db7c'); sfx('potion'); spawnBurst(player.x, player.y - 20, '#69db7c', 10, 'ember'); }
+      else if (pk.type === 'potion') { player.hp = Math.min(player.maxHp, player.hp + 25); addFloatText(player.x, player.y - 40, '+25 HP', '#69db7c'); sfx('potion'); spawnBurst(player.x, player.y - 20, '#69db7c', 10, 'ember'); }
       else if (pk.type === 'shield') { player.shieldT = SHIELD_TIME; renderBuffHud(); addFloatText(player.x, player.y - 40, `SHIELD ${SHIELD_TIME}s!`, '#ffe066'); sfx('block'); sfx('potion'); addRing(player.x, player.y - 24, 70, '#ffe066', 0.4, 5); }
       else { player.swordTier++; player.damage += 8; addFloatText(player.x, player.y - 40, `SWORD LV.${player.swordTier}!`, '#74c0fc'); sfx('potion'); }
       pickups.splice(i, 1);

@@ -72,6 +72,7 @@
   #build { position: absolute; right: 22px; bottom: 122px; display: flex; flex-direction: column; gap: 10px; z-index: 15; }
   .skill-btn.build { width: 58px; height: 58px; font-size: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: radial-gradient(circle at 30% 30%, #9a6a35, #4a2c12); border-color: #d9b27c; }
   .skill-btn.build.fire { background: radial-gradient(circle at 30% 30%, #e8590c, #7a2306); border-color: #ffc078; }
+  .skill-btn.build.tower { background: radial-gradient(circle at 30% 30%, #5c7c3a, #2b3d16); border-color: #c0eb75; }
   .skill-btn.build .bc { font-size: 10px; opacity: 0.95; }
   .skill-btn.build .kb { font-size: 9px; opacity: 0.75; }
   .skill-btn.build.off { filter: grayscale(0.85) brightness(0.6); }
@@ -511,6 +512,7 @@
 </div>
 
 <div id="build">
+  <button class="skill-btn build tower" id="btn-tower" tabindex="-1" style="display:none">TOWER<span class="bc">🪵6</span><span class="kb">[T]</span></button>
   <button class="skill-btn build" id="btn-wall" tabindex="-1">WALL<span class="bc">🪵3</span><span class="kb">[B]</span></button>
   <button class="skill-btn build fire" id="btn-fire" tabindex="-1">FIRE<span class="bc">🪵2</span><span class="kb">[C]</span></button>
 </div>
@@ -523,7 +525,7 @@
 
 <div id="coach"><div class="co-plate"><div class="co-k"><span id="co-step">FIELD GUIDE</span><i id="co-dots"></i></div><div id="co-text"></div></div><button id="co-skip" tabindex="-1" aria-label="Skip the guide">SKIP ✕</button></div>
 <div id="co-hand"><i></i></div>
-<div id="hint">Drag / WASD to move • Auto-attack • Swings deflect projectiles • B barricade • C campfire • P pause • M mute</div>
+<div id="hint">Drag / WASD to move • Auto-attack • Swings deflect projectiles • B barricade • C campfire • T watchtower (villages) • P pause • M mute</div>
 
 <div class="modal" id="title-modal">
   <canvas id="title-bg"></canvas><div class="tm-vig"></div><div class="tm-flash"></div>

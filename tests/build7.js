@@ -59,6 +59,24 @@ run("introT=0;slowT=0;fires[0].life=0.05");calmStep(10);ok(run('fires.length')==
 run(calm+"wood=8;buildFire();player.x+=300;buildFire();player.x+=300;buildFire()");ok(run('fires.length')===2,'at most 2 campfires at once');
 // touch buttons dim without enough logs
 run("wood=0;updateBuildHud()");ok(true,'build HUD updates without error');
+// --- watchtower (village waves) ---
+run(calm+"wood=12");ok(!run('buildTower()')&&run('towers.length')===0&&run('wood')===12,'no tower outside a village');
+run("startWave(2);"+calm.replace('village=null;','')+"wood=5;player.x=village.towns[0].x;player.y=village.towns[0].y+150");
+ok(run('!!village&&!!towerTown()'),'standing by the village offers a tower');
+ok(!run('buildTower()')&&run('towers.length')===0,'no tower without 6 logs');
+run("wood=8");ok(run('buildTower()')&&run('towers.length')===1&&run('wood')===2,'tower costs 6 logs');
+ok(run('!towerTown()'),'only one tower per town');
+const tp=JSON.parse(run('JSON.stringify({x:towers[0].x,y:towers[0].y})'));ok(run(`Math.hypot(player.x-${tp.x},player.y-${tp.y})`)>=39,'the hero is moved off the tower');
+// the archer shoots a foe in range, not one out of range
+run(`spawnEnemy('grunt');{const e=enemies[0];e.elite=false;e.eAff=null;e.barrier=0;e.hp=e.maxHp=99999;e.x=${tp.x}+500;e.y=${tp.y};e.stun=99}`);
+calmStep(90);ok(run('enemies[0].hp')===99999,'a foe out of range is not shot');
+run(`enemies[0].x=${tp.x}+220;enemies[0].y=${tp.y};enemies[0].stun=99`);calmStep(120);ok(run('enemies[0].hp')<99999,'the tower archer shoots a foe in range: -'+(99999-run('enemies[0].hp')));
+// foes hack at it; a bomber blast batters it; it falls when its hp runs out
+run(`enemies[0].x=${tp.x}+30;enemies[0].y=${tp.y};enemies[0].stun=0;enemies[0].towerCd=0;towers[0].hp=towers[0].maxHp`);calmStep(3);ok(run('towers[0].hp<towers[0].maxHp'),'a foe next to the tower hacks at it');
+run(`enemies.length=0;towers[0].hp=towers[0].maxHp;blastWalls(${tp.x}+40,${tp.y},110,60)`);ok(run('towers[0].maxHp-towers[0].hp')===60,'a bomber blast batters the tower');
+run("towers[0].hp=1;hurtTower(towers[0],5)");ok(run('towers.length')===0,'a tower falls when broken');
+run("wood=6;buildTower()");ok(run('towers.length')===1,'a fallen tower can be rebuilt');
+run("startWave(3)");ok(run('towers.length')===0,'towers are cleared with the village');
 // logs left at run's end become Forge embers (and are never paid twice)
 run("wood=5;campStock=3");ok(run('logEmbers()')===13,'5 carried logs and 3 at camp burn to 13 embers');
 run("runPaid=0");const eA=run('runEmbers().base');run("wood=0;campStock=0");const eB=run('runEmbers().base');ok(eB===0,'a resumed or later payout does not pay the same logs again');

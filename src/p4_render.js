@@ -97,6 +97,7 @@ function render() {
   for (const p of props) dr.push({ y: p.y, f: () => drawProp(p) });
   for (const w of walls) dr.push({ y: w.y, f: () => drawWall(w) });
   for (const f of fires) dr.push({ y: f.y, f: () => drawFire(f) });
+  for (const t of towers) dr.push({ y: t.y, f: () => drawTower(t) });
   for (const pk of pickups) dr.push({ y: pk.y, f: () => drawPickup(pk) });
   if (village) {
     for (const h of village.houses) dr.push({ y: h.y, f: () => drawHouse(h) });
@@ -242,6 +243,7 @@ function drawMinimap() {
   mctx.fillStyle = '#c4894a'; for (const p of pickups) if (p.type === 'wood') mctx.fillRect(p.x * sx - 1, p.y * sy - 1, 3, 2);
   mctx.fillStyle = '#c86a2a'; for (const p of props) mctx.fillRect(p.x * sx - 1, p.y * sy - 1, 3, 3);
   mctx.fillStyle = '#d9b27c'; for (const w of walls) mctx.fillRect(w.x * sx - 2, w.y * sy - 2, 4, 4);
+  mctx.fillStyle = '#ffe8a3'; for (const t of towers) mctx.fillRect(t.x * sx - 3, t.y * sy - 3, 6, 6);
   mctx.fillStyle = '#ffa94d'; for (const f of fires) { mctx.beginPath(); mctx.arc(f.x * sx, f.y * sy, 3, 0, TAU); mctx.fill(); }
   for (const e of enemies) {
     if (e.type === 'dragon') { mctx.fillStyle = '#ff2a2a'; mctx.beginPath(); mctx.arc(e.x * sx, e.y * sy, 5, 0, TAU); mctx.fill(); }

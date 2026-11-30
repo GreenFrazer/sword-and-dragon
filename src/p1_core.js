@@ -454,6 +454,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyF') triggerCast();
   if (e.code === 'KeyB') buildWall();
   if (e.code === 'KeyC') buildFire();
+  if (e.code === 'KeyT') buildTower();
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   if (e.code === 'KeyM') toggleMute();
   if (e.code === 'KeyN') toggleMusic();
@@ -483,6 +484,7 @@ bindBtn('btn-ult', () => triggerUlt());
 bindBtn('btn-cast', () => triggerCast());
 bindBtn('btn-wall', () => buildWall());
 bindBtn('btn-fire', () => buildFire());
+bindBtn('btn-tower', () => buildTower());
 $('forge-btn').addEventListener('click', () => { showTitle(); menuIdx = MENU.findIndex(m => m.id === 'forge'); renderMenu(); });
 $('go-menu-btn').addEventListener('click', () => showTitle());
 $('mute').addEventListener('click', () => toggleMute());

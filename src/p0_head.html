@@ -69,6 +69,12 @@
   #boss-bar-wrap::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.5); }
   #minimap { position: absolute; left: 14px; bottom: 40px; width: 150px; height: 117px; border: 2px solid #8a7346; border-radius: 8px; background: rgba(0,0,0,0.5); z-index: 10; pointer-events: none; opacity: 0.92; }
   #controls { position: absolute; bottom: 22px; right: 22px; display: flex; gap: 12px; z-index: 15; align-items: flex-end; }
+  #build { position: absolute; right: 22px; bottom: 122px; display: flex; flex-direction: column; gap: 10px; z-index: 15; }
+  .skill-btn.build { width: 58px; height: 58px; font-size: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: radial-gradient(circle at 30% 30%, #9a6a35, #4a2c12); border-color: #d9b27c; }
+  .skill-btn.build.fire { background: radial-gradient(circle at 30% 30%, #e8590c, #7a2306); border-color: #ffc078; }
+  .skill-btn.build .bc { font-size: 10px; opacity: 0.95; }
+  .skill-btn.build .kb { font-size: 9px; opacity: 0.75; }
+  .skill-btn.build.off { filter: grayscale(0.85) brightness(0.6); }
   .skill-btn { width: 72px; height: 72px; border-radius: 50%; border: 3px solid #e9c46a; background: radial-gradient(circle at 30% 30%, #3d5a80, #1d3557); color: #fff; font-weight: 800; font-size: 12px; cursor: pointer; box-shadow: 0 6px 14px rgba(0,0,0,0.5); position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .skill-btn.spin { background: radial-gradient(circle at 30% 30%, #b5651d, #6f1d1b); }
   .skill-btn.ult { background: radial-gradient(circle at 30% 30%, #5f3dc4, #2b1a5e); width: 84px; height: 84px; border-color: #b197fc; }
@@ -277,7 +283,7 @@
   .tm-back { display: none; margin-top: 14px; width: 100%; font-family: var(--serif); letter-spacing: 0.2em; padding: 11px; background: rgba(255,120,30,0.15); color: var(--gold); border: 1px solid var(--ember2); cursor: pointer; font-size: 12px; font-weight: 800; }
   .tm-menu-btn { margin-top: 10px; }
   @media (max-width: 960px), (pointer: coarse) { #tm-go { display: block; } .tm-back.show { display: block; } .tm-foot .tm-keys-hint { display: none; } .tm-item { min-height: 48px; } .tm-wrap { padding-bottom: 12px; } }
-  @media (max-width: 600px) { .stats-row { gap: 8px; font-size: 12px; } #hint { display: none; } #controls { right: 8px; bottom: 12px; gap: 8px; } .skill-btn { width: 62px; height: 62px; font-size: 11px; } .skill-btn.ult { width: 70px; height: 70px; } }
+  @media (max-width: 600px) { .stats-row { gap: 8px; font-size: 12px; } #hint { display: none; } #controls { right: 8px; bottom: 12px; gap: 8px; } .skill-btn { width: 62px; height: 62px; font-size: 11px; } .skill-btn.ult { width: 70px; height: 70px; } #build { right: 8px; bottom: 96px; gap: 8px; } .skill-btn.build { width: 50px; height: 50px; font-size: 9px; } }
 
   .tm-xfer { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; } .tm-xfer .tm-buy { flex: 1 1 110px; }
   #tm-code { width: 100%; background: rgba(0,0,0,0.4); color: #cbbfae; border: 1px solid #4a3d3a; font-family: monospace; font-size: 10px; padding: 6px; resize: none; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
@@ -337,6 +343,7 @@
     #qh-title { font-size: 12px; } #qh-obj { font-size: 11px; }
     #minimap { left: 10px; bottom: auto; top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px); width: 112px; height: 87px; }
     #controls { bottom: max(12px, env(safe-area-inset-bottom)); }
+    #build { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px); }
   }
 
   /* ======================= GAME OVER v2: one clear way back in ======================= */
@@ -503,6 +510,10 @@
   <div id="boss-bar-wrap"><div id="boss-bar-fill"></div></div>
 </div>
 
+<div id="build">
+  <button class="skill-btn build" id="btn-wall" tabindex="-1">WALL<span class="bc">🪵3</span><span class="kb">[B]</span></button>
+  <button class="skill-btn build fire" id="btn-fire" tabindex="-1">FIRE<span class="bc">🪵2</span><span class="kb">[C]</span></button>
+</div>
 <div id="controls">
   <button class="skill-btn" id="btn-dash" tabindex="-1">DASH<span class="kb" style="font-size:10px;opacity:0.8;">[SPACE]</span><div class="cd-overlay" id="cd-dash" style="display:none;"></div></button>
   <button class="skill-btn spin" id="btn-spin" tabindex="-1">SPIN<span class="kb" style="font-size:10px;opacity:0.8;">[E]</span><div class="cd-overlay" id="cd-spin" style="display:none;"></div></button>
@@ -512,7 +523,7 @@
 
 <div id="coach"><div class="co-plate"><div class="co-k"><span id="co-step">FIELD GUIDE</span><i id="co-dots"></i></div><div id="co-text"></div></div><button id="co-skip" tabindex="-1" aria-label="Skip the guide">SKIP ✕</button></div>
 <div id="co-hand"><i></i></div>
-<div id="hint">Drag / WASD to move • Auto-attack • Swings deflect projectiles • P pause • M mute</div>
+<div id="hint">Drag / WASD to move • Auto-attack • Swings deflect projectiles • B barricade • C campfire • P pause • M mute</div>
 
 <div class="modal" id="title-modal">
   <canvas id="title-bg"></canvas><div class="tm-vig"></div><div class="tm-flash"></div>

@@ -95,6 +95,7 @@ function lightingPass() {
     l.globalAlpha = Math.min(1, i); l.drawImage(lightSpr, sx - rr, sy - rr, rr * 2, rr * 2);
   };
   add(player.x, player.y - 20, (bloodMoon ? 230 : 310) + 14 * Math.sin(time * 9), 1);
+  for (const f of fires) add(f.x, f.y - 16, (170 + 110 * Math.min(1, f.life / f.maxLife)) + 16 * Math.sin(time * 13 + f.x), 1);
   for (const c of companions) if (!c.down) add(c.x, c.y - 20, c.type === 'cleric' ? 190 : 150, 0.85);
   for (const c of companions) if (c.down) add(c.gx, c.gy - 10, 80, 0.7);
   if (village) for (const h of village.houses) { if (h.dead) add(h.x, h.y - 14, 150 + 20 * Math.sin(time * 9 + h.x), 0.9); else { add(h.x - 22, h.y - 28, 100, 0.7); add(h.x + 22, h.y - 28, 100, 0.7); } }

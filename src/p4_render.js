@@ -74,7 +74,7 @@ function render() {
       ctx.beginPath(); ctx.ellipse(e.x, e.y, 110, 80, 0, 0, TAU); ctx.fill(); ctx.stroke();
     }
   }
-  drawRareGround(); drawTntWarnings();
+  drawRareGround(); drawTntWarnings(); for (const f of fires) drawFireRing(f);
   // meteor warning rings
   for (const m of meteors) {
     ctx.strokeStyle = `rgba(255,120,30,${0.45 + 0.3 * Math.sin(time * 22)})`; ctx.fillStyle = 'rgba(255,90,20,0.12)'; ctx.lineWidth = 3;
@@ -95,6 +95,8 @@ function render() {
   const dr = [];
   for (const t of trees) dr.push({ y: t.y, f: () => drawTree(t) });
   for (const p of props) dr.push({ y: p.y, f: () => drawProp(p) });
+  for (const w of walls) dr.push({ y: w.y, f: () => drawWall(w) });
+  for (const f of fires) dr.push({ y: f.y, f: () => drawFire(f) });
   for (const pk of pickups) dr.push({ y: pk.y, f: () => drawPickup(pk) });
   if (village) {
     for (const h of village.houses) dr.push({ y: h.y, f: () => drawHouse(h) });
@@ -239,6 +241,8 @@ function drawMinimap() {
   mctx.fillStyle = '#ffd43b'; for (const p of pickups) { if (p.type === 'wood') continue; mctx.fillRect(p.x * sx - 1, p.y * sy - 1, 2, 2); }
   mctx.fillStyle = '#c4894a'; for (const p of pickups) if (p.type === 'wood') mctx.fillRect(p.x * sx - 1, p.y * sy - 1, 3, 2);
   mctx.fillStyle = '#c86a2a'; for (const p of props) mctx.fillRect(p.x * sx - 1, p.y * sy - 1, 3, 3);
+  mctx.fillStyle = '#d9b27c'; for (const w of walls) mctx.fillRect(w.x * sx - 2, w.y * sy - 2, 4, 4);
+  mctx.fillStyle = '#ffa94d'; for (const f of fires) { mctx.beginPath(); mctx.arc(f.x * sx, f.y * sy, 3, 0, TAU); mctx.fill(); }
   for (const e of enemies) {
     if (e.type === 'dragon') { mctx.fillStyle = '#ff2a2a'; mctx.beginPath(); mctx.arc(e.x * sx, e.y * sy, 5, 0, TAU); mctx.fill(); }
     else if (e.rare) { mctx.fillStyle = '#f8f9fa'; mctx.strokeStyle = '#111'; mctx.lineWidth = 1; mctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, rr = i % 2 ? 2.6 : 6; mctx.lineTo(e.x * sx + Math.cos(a) * rr, e.y * sy + Math.sin(a) * rr); } mctx.closePath(); mctx.fill(); mctx.stroke(); }
@@ -725,6 +729,7 @@ function setStyle(id, prop, v) { const k = id + prop; if (hudCache[k] === v) ret
 function setClass(id, cls, on) { const k = id + '.' + cls; if (hudCache[k] === on) return; hudCache[k] = on; $(id).classList[on ? 'add' : 'remove'](cls); }
 
 function updateHUD() {
+  updateBuildHud();
   if (typeof coachTick === 'function') coachTick();
   if (typeof rivalTick === 'function') rivalTick();
   setStyle('pausebtn', 'display', 'block');

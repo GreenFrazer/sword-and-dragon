@@ -143,7 +143,7 @@ function startWave(w) {
   }
   bannerSub = biome.name;
   regrowTrees();
-  populateArenaProps();
+  populateArenaProps(); clearBuilds();
   pickWeather();
   if (player.g && player.g.phoenix) player.phoenixUsed = false;
   village = null; villageResult = null; pendingRecruit = false;
@@ -357,7 +357,7 @@ function explosionFx(x, y, r, color, big) {
 function destroyProp(idx) {
   const p = props[idx]; props.splice(idx, 1); questEvent('crate');
   if (p.type === 'tnt') {
-    explosionFx(p.x, p.y, TNT_BLAST, '#ff922b', true); shake = Math.max(shake, 18); zoomKick = Math.max(zoomKick, 0.03);
+    explosionFx(p.x, p.y, TNT_BLAST, '#ff922b', true); blastWalls(p.x, p.y, TNT_BLAST, 200); shake = Math.max(shake, 18); zoomKick = Math.max(zoomKick, 0.03);
     addFloatText(p.x, p.y - 30, 'BOOM!', '#ff922b', 20);
     forEachEnemy(e => {
       if (!e.flying && Math.hypot(e.x - p.x, e.y - p.y) <= TNT_BLAST + e.r) {
@@ -445,7 +445,7 @@ function killEnemy(e) {
   if (player.evo && player.evo.aegis) { healPlayer(Math.round(player.maxHp * 0.06)); player.barrier = 1.5; }
   if (e.type === 'dragon') { bossKills++; spawnLoot(e.x, e.y + 14, 0.8); }
   if (e.type === 'bomber' && !e.exploded) {
-    e.exploded = true; explosionFx(e.x, e.y, 110, '#ff922b', false);
+    e.exploded = true; explosionFx(e.x, e.y, 110, '#ff922b', false); blastWalls(e.x, e.y, 110, 60);
     if (Math.hypot(player.x - e.x, player.y - e.y) < 118) damagePlayer(e.damage, e.x, e.y);
     hurtAllies(e.x, e.y, 112, e.damage);
     forEachEnemy(o => { if (!o.flying && Math.hypot(o.x - e.x, o.y - e.y) < 110 + o.r) damageEnemy(o, 45, Math.atan2(o.y - e.y, o.x - e.x), 260, true); });

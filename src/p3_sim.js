@@ -210,6 +210,7 @@ function stepSimulation(dt) {
   });
   separateEnemies();
   if (village) forEachEnemy(e => { if (!e.flying) pushOutOfHouses(e, e.r * 0.6, edt); });
+  stepBuild(edt);
   stepRare(edt); stepQuest(dt);
 
   // --- projectiles ---
@@ -232,7 +233,8 @@ function stepSimulation(dt) {
         }
       }
     } else if (!dead) {
-      if (Math.hypot(player.x - p.x, player.y - p.y) < 22 + p.r * 0.4) { incomingProj = p; damagePlayer(p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1); incomingProj = null; dead = true; }
+      if (walls.length && wallBlocksShot(p)) dead = true;
+      else if (Math.hypot(player.x - p.x, player.y - p.y) < 22 + p.r * 0.4) { incomingProj = p; damagePlayer(p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1); incomingProj = null; dead = true; }
       else for (const c of companions) if (!c.down && Math.hypot(c.x - p.x, c.y - p.y) < c.r + 8) { damageComp(c, p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1); dead = true; break; }
     }
     if (projectiles[i] !== p) continue;

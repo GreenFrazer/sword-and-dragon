@@ -2585,7 +2585,7 @@ function updateDragon(d, dt) {
       const opts = ['breath', 'breath', 'fly']; if (d.enraged) opts.push('barrage', 'nova', 'barrage', 'breath');
       const pick = opts[Math.floor(Math.random() * opts.length)];
       if (pick === 'breath') { d.aiState = 'breath_telegraph'; d.aiTimer = 1.1 / rage; d.facing = Math.atan2(player.y - d.y, player.x - d.x); sfx('roar'); }
-      else if (pick === 'fly') { d.aiState = 'fly_telegraph'; d.flying = true; d.aiTimer = 1.4; d.targetX = d.x; d.targetY = d.y; }
+      else if (pick === 'fly') { d.aiState = 'fly_telegraph'; d.flying = true; d.aiTimer = 1.4; d.targetX = Math.max(60, Math.min(WORLD_W - 60, player.x)); d.targetY = Math.max(60, Math.min(WORLD_H - 60, player.y)); } // marks where the hero stands now: move off the shadow
       else if (pick === 'barrage') { d.aiState = 'barrage_telegraph'; d.aiTimer = 0.9; d.volley = 0; }
       else { d.aiState = 'nova_telegraph'; d.aiTimer = 1.0; }
     }
@@ -2607,8 +2607,7 @@ function updateDragon(d, dt) {
       for (const r of [120, 215, 310]) dragonFirePool(d, d.x + Math.cos(d.facing) * r, d.y + Math.sin(d.facing) * r, 50, 4.5);
       d.aiState = 'recover'; d.aiTimer = 2.1; addFloatText(d.x, d.y - 100, 'EXHAUSTED! STRIKE NOW!', '#69db7c', 18); }
   } else if (st === 'fly_telegraph') {
-    d.targetX += (player.x - d.targetX) * 4 * dt; d.targetY += (player.y - d.targetY) * 4 * dt;
-    if (d.aiTimer <= 0) {
+    if (d.aiTimer <= 0) { // the landing spot was fixed at take-off, so stepping out of it dodges the dive
       d.flying = false; d.x = d.targetX; d.y = d.targetY; shake = 18; zoomKick = 0.04;
       explosionFx(d.x, d.y, 115, d.skin.glow, true);
       if (Math.hypot(player.x - d.x, player.y - d.y) < 115) damagePlayer(d.damage + 6, d.x, d.y);

@@ -100,6 +100,7 @@ tests/saga7.js    Headless run-save test (waystone, resume, carry link, death)
 tests/scroll7.js  Headless save-scroll test (file round trip, old codes and links, junk refused)
 tests/towns7.js   Headless two-town test (layout, raids, wave length)
 tests/mount7.js   Headless warhorse test (summon, gallop, charge, dazed, tree dismount)
+tests/dive7.js    Headless dragon dive test (landing spot fixed at take-off, dodgeable)
 tests/rare7.js    Headless rare-hunt test (abilities, pools, rally, flee, hoard)
 tests/quest7.js   Headless quest test (every bounty type, turn-in, courier, failure)
 ```

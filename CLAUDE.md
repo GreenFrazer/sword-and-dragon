@@ -52,6 +52,7 @@ node tests/towns7.js sword          # two-town layout, raids and wave length (ab
 node tests/rare7.js sword           # rare hunt: abilities, pools, rally, flee, hoard (prints 'rare: all checks passed')
 node tests/quest7.js sword          # quests: every bounty, turn-in, courier, failure (prints 'quest: all checks passed')
 node tests/mount7.js sword          # warhorse: summon, gallop, charge, dazed, tree dismount (prints 'mount: all checks passed')
+node tests/dive7.js sword           # dragon dive: marks the hero's spot at take-off, stays put, dodge or be hit (prints 'dive: all checks passed')
 node tests/saga7.js sword           # run saves: waystone, rest, resume, link to another device, death (prints 'saga: all checks passed')
 node tests/scroll7.js sword         # save scrolls: file round trip, confirm, old codes and links, junk refused (prints 'scroll: all checks passed')
 node tests/house7.js sword          # solid houses and dragon fire: blocked, walk round, enemy pathing, burning ground (prints 'house: all checks passed')

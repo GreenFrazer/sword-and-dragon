@@ -488,7 +488,8 @@ function drawHumanoid(ent, isPlayer) {
     ctx.save(); ctx.translate(ohx, ohy); ctx.rotate(offA - 0.35 * sideFlip);
     drawDagger(flashing ? '#fff' : bs.fill, bs.glow); ctx.restore();
   }
-  if (ent.hasShield) {
+  if (isPlayer && heroShows(ent)) drawHeroShield(ohx, ohy, aim, flashing);
+  else if (ent.hasShield) {
     ctx.save(); ctx.translate(ohx + Math.cos(aim) * 6, ohy + Math.sin(aim) * 4);
     ctx.fillStyle = flashing ? '#fff' : '#adb5bd'; ctx.strokeStyle = '#343a40'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU); ctx.fill(); ctx.stroke();

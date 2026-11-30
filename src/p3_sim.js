@@ -41,6 +41,7 @@ function stepSimulation(dt) {
   player.invuln = Math.max(0, player.invuln - dt); player.hitFlash = Math.max(0, player.hitFlash - dt);
   player.dashCd = Math.max(0, player.dashCd - dt / cdrMul()); player.spinCd = Math.max(0, player.spinCd - dt / cdrMul());
   player.barrier = Math.max(0, (player.barrier || 0) - dt);
+  if (player.blockFx > 0) player.blockFx = Math.max(0, player.blockFx - dt);
   if (player.shieldT > 0) {
     const sec = Math.ceil(player.shieldT); player.shieldT = Math.max(0, player.shieldT - dt);
     if (Math.ceil(player.shieldT) !== sec) renderBuffHud();
@@ -84,7 +85,7 @@ function stepSimulation(dt) {
   stepMount(dt, inp);
   if (state !== 'play') return;
   if (player.dashTime > 0) {
-    player.dashTime -= dt; player.x += player.dashVx * dt; player.y += player.dashVy * dt;
+    player.dashTime -= dt; player.x += player.dashVx * dt; player.y += player.dashVy * dt; shieldBash();
     ghosts.push({ x: player.x, y: player.y, facing: player.facing, walkPhase: player.walkPhase, life: 0.26 });
   } else {
     const spdm = player.speed * (1 + gM().spd + (hasBuff('tonic') ? 0.1 : 0) + (frenzyT > 0 ? 0.18 : 0)) * mountSpeedMul();
@@ -162,6 +163,7 @@ function stepSimulation(dt) {
   for (let i = pickups.length - 1; i >= 0; i--) {
     const pk = pickups[i]; pk.bob += dt * 4; pk.age = (pk.age || 0) + dt;
     const dist = Math.hypot(pk.x - player.x, pk.y - player.y);
+    if (pk.type === 'potion' && player.hp >= player.maxHp) continue; // potions wait on the ground until you need them
     if (pk.type === 'wood' && (wood >= WOOD_MAX || pk.claim || pk.age < 0.9)) continue; // brief delay so the pile is seen landing
     const mag = clearTimer !== null ? 560 : (dist < 95 ? 320 : 0);
     if (mag > 0 && dist > 1) { pk.x += (player.x - pk.x) / dist * mag * dt; pk.y += (player.y - pk.y) / dist * mag * dt; }
@@ -183,7 +185,7 @@ function stepSimulation(dt) {
       forEachEnemy(e => { if (!e.flying && Math.hypot(e.x - h.x, e.y - h.y) < h.r + e.r * 0.5 && e.hitFlash <= 0) damageEnemy(e, 22, 0, 40, true); });
       // the spikes are no friend of the heroes either
       const sd = Math.round(10 + wave * 1.5);
-      if (state === 'play' && Math.hypot(player.x - h.x, (player.y - h.y) / 0.72) < h.r + 6) damagePlayer(sd, h.x, h.y - 30);
+      if (state === 'play' && Math.hypot(player.x - h.x, (player.y - h.y) / 0.72) < h.r + 6) damagePlayer(sd, h.x, h.y - 30, true);
       for (const c of companions) if (!c.down && Math.hypot(c.x - h.x, (c.y - h.y) / 0.72) < h.r + 4) damageComp(c, Math.round(sd * 0.6), h.x, h.y - 30);
     }
   }

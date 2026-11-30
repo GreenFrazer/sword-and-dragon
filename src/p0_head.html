@@ -251,6 +251,8 @@
   .tm-keys-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 18px; margin-bottom: 14px; }
   .tm-k { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #cbbfae; letter-spacing: 0.06em; }
   .tm-cap { min-width: 34px; padding: 5px 8px; text-align: center; font-weight: 800; font-size: 12px; color: var(--gold); background: linear-gradient(180deg, #3a3040, #1a1420); border: 1px solid #6b5a4a; border-bottom-width: 3px; border-radius: 4px; letter-spacing: 0.05em; }
+  .moves { display: grid; gap: 6px; margin: 4px 0 10px; } .mv { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,179,71,0.25); border-left: 3px solid var(--ember2, #ffb347); padding: 6px 9px; font-family: Georgia, serif; font-size: 12px; color: #cbbfae; text-align: left; }
+  .mv b { color: #ffd76a; margin-right: 8px; } .mv .mk { font-size: 10px; letter-spacing: 0.12em; color: #ff9a3c; font-weight: 800; } .mv em { display: block; font-style: normal; color: #a89d8b; margin-top: 2px; }
   .tm-tips { font-family: Georgia, serif; font-size: 12px; color: #b5a995; line-height: 1.55; padding-left: 16px; } .tm-tips li { margin-bottom: 4px; } .tm-tips b { color: var(--ember2); }
   .tm-brief { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
   .tm-stat { padding: 10px 12px; background: rgba(0,0,0,0.3); border-left: 2px solid var(--ember); } .tm-stat b { display: block; font-size: 20px; color: var(--gold); letter-spacing: 0.05em; } .tm-stat span { font-size: 10px; letter-spacing: 0.25em; color: #8d8272; }
@@ -573,6 +575,7 @@
 <div class="modal" id="pause-modal">
   <h2>PAUSED</h2>
   <p id="pause-note">Tap Resume to continue</p>
+  <div id="pause-moves" style="max-width:min(460px,92vw);margin:0 0 12px"></div>
   <button class="btn-restart" id="resume-btn">RESUME</button>
   <button class="btn-restart tm-menu-btn" id="quit-btn" style="background:linear-gradient(180deg,#8c93a6,#4a4f5e)">MAIN MENU</button>
 </div>

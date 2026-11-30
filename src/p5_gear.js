@@ -52,7 +52,7 @@ function initPlayerExtras(p) {
   const w = WEAPONS[selectedWeapon] || WEAPONS.sword;
   p.weapon = selectedWeapon; p.atkRate = w.rate; p.range = w.range; p.damage = Math.round(28 * w.dmg); p.crit = w.crit; p.cone = w.cone;
   p.maxHp = 150 + 12 * meta.vit; p.hp = p.maxHp;
-  p.cast = 3; p.castT = 0; p.g = zeroG(); p.gearHp = 0; p.barrier = 0; p.shieldT = 0; p.windUsed = false; p.phoenixUsed = false; p.swings = 0; p.evo = {};
+  p.cast = 3; p.castT = 0; p.g = zeroG(); p.gearHp = 0; p.barrier = 0; p.shieldT = 0; p.shieldLvl = 1; p.blockFx = 0; p.lastMove = ''; p.lastMoveT = -99; p.combosDone = 0; p.windUsed = false; p.phoenixUsed = false; p.swings = 0; p.evo = {};
   return p;
 }
 const gM = () => player.g || zeroG();
@@ -172,8 +172,11 @@ function triggerCast() {
   let t = null, bd = 1e9;
   for (const e of enemies) { if (e.flying) continue; const d = Math.hypot(e.x - player.x, e.y - player.y); if (d < bd) { bd = d; t = e; } }
   const ang = t ? Math.atan2(t.y - player.y, t.x - player.x) : player.facing; player.facing = ang;
-  shootProjectile('bolt', player.x + Math.cos(ang) * 24, player.y + Math.sin(ang) * 24, ang, 780, Math.round(atkDmg() * 1.8), 1.1, 16);
-  const p = projectiles[projectiles.length - 1]; p.friendly = true; p.pierce = true; p.hit = []; p.col = '#b197fc';
+  const fan = comboReady('spin', 'fan'); noteMove('cast'); if (fan) comboMove('Arcane Fan', '#d0bfff');
+  for (const off of fan ? [-0.28, 0, 0.28] : [0]) {
+    shootProjectile('bolt', player.x + Math.cos(ang + off) * 24, player.y + Math.sin(ang + off) * 24, ang + off, 780, Math.round(atkDmg() * 1.8), 1.1, 16);
+    const p = projectiles[projectiles.length - 1]; p.friendly = true; p.pierce = true; p.hit = []; p.col = '#b197fc';
+  }
   sfx('cast'); shake = Math.max(shake, 4); spawnBurst(player.x + Math.cos(ang) * 28, player.y - 20, '#d0bfff', 10, 'spark');
 }
 

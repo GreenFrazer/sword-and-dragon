@@ -249,7 +249,7 @@ function triggerDash() {
   if (state !== 'play' || player.dashCd > 0) return;
   const inp = getInput();
   const dir = inp.mag > 0.15 ? Math.atan2(inp.iy, inp.ix) : player.facing;
-  player.facing = dir; player.dashCd = player.dashMaxCd; player.dashTime = 0.18;
+  player.facing = dir; player.dashCd = player.dashMaxCd; player.dashTime = 0.18; player.bashHit = []; noteMove('dash');
   player.invuln = Math.max(player.invuln, 0.3);
   player.dashVx = Math.cos(dir) * 680; player.dashVy = Math.sin(dir) * 680;
   if (gM().warp) { player.warpT = 1.2; addRing(player.x, player.y, 120, '#ffd76a', 0.5, 4); } // Hourglass legendary: foes and their shots slow down
@@ -260,7 +260,9 @@ function triggerSpin() {
   if (state !== 'play' || player.spinCd > 0) return;
   if (player.mount) dismount('hop');
   player.spinCd = player.spinMaxCd; player.spinTime = 0.34; shake = 7;
-  const R = player.range * 1.45, base = Math.round(atkDmg() * 1.55);
+  const rush = comboReady('dash', 'rush'); noteMove('spin');
+  const R = player.range * 1.45 * (rush ? 1.35 : 1), base = Math.round(atkDmg() * 1.55 * (rush ? 1.6 : 1));
+  if (rush) { comboMove('Whirlwind Rush', '#74c0fc'); forEachEnemy(e => { if (e.flying || e.type === 'dragon') return; const d = Math.hypot(e.x - player.x, e.y - player.y); if (d < R * 1.8 && d > 1) { e.vx -= (e.x - player.x) / d * 420; e.vy -= (e.y - player.y) / d * 420; } }); }
   let hits = 0;
   forEachEnemy(e => {
     if (e.flying) return;
@@ -290,7 +292,8 @@ let stormId = 0;
 function triggerUlt() {
   if (state !== 'play' || player.ult < 100) return;
   player.ult = 0; ultReadyShown = false;
-  const n = (10 + 2 * (player.upg.arcane || 0)) * (player.evo && player.evo.comet ? 2 : 1), dmg = Math.round(60 + atkDmg() * 1.4);
+  const star = comboReady('cast', 'star'); noteMove('ult'); if (star) comboMove('Starcall', '#b197fc');
+  const n = Math.round((10 + 2 * (player.upg.arcane || 0)) * (player.evo && player.evo.comet ? 2 : 1) * (star ? 1.5 : 1)), dmg = Math.round(60 + atkDmg() * 1.4);
   const targets = enemies.filter(e => !e.flying); stormId++;
   for (let i = 0; i < n; i++) {
     let x, y;
@@ -340,7 +343,7 @@ function destroyProp(idx) {
     });
     // the blast does not care whose side you are on
     const td = Math.round(30 + wave * 2.5);
-    if (state === 'play' && Math.hypot(player.x - p.x, player.y - p.y) <= 160) damagePlayer(td, p.x, p.y);
+    if (state === 'play' && Math.hypot(player.x - p.x, player.y - p.y) <= 160) damagePlayer(td, p.x, p.y, true);
     for (const c of companions) if (!c.down && Math.hypot(c.x - p.x, c.y - p.y) <= 160 + c.r) damageComp(c, Math.round(td * 0.7), p.x, p.y);
     for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - p.x, o.y - p.y) < 175) o.fuse = 0.25;
   } else {
@@ -435,7 +438,7 @@ function killEnemy(e) {
   }
 }
 
-function damagePlayer(amount, fromX, fromY) {
+function damagePlayer(amount, fromX, fromY, unblockable) {
   if (player.invuln > 0 || state !== 'play') return;
   if (player.shieldT > 0) {
     player.invuln = 0.35; sfx('block');
@@ -443,6 +446,7 @@ function damagePlayer(amount, fromX, fromY) {
     spawnBurst(player.x + Math.cos(ang) * 34, player.y - 24 + Math.sin(ang) * 34, '#ffe066', 10, 'spark');
     addFloatText(player.x, player.y - 46, 'BLOCKED', '#ffe066', 16); return;
   }
+  if (!unblockable) { const soak = shieldBlock(fromX, fromY); if (soak >= 1) { player.invuln = 0.35; return; } if (soak > 0) amount = Math.round(amount * (1 - soak)); }
   if (player.mount) dismount('dazed');
   questEvent('hurt');
   let dmg = Math.max(4, Math.round(amount * Math.max(0.15, 1 - player.armor - gM().dr - (hasBuff('salve') ? 0.1 : 0)) * (player.barrier > 0 ? 0.5 : 1)));
@@ -529,7 +533,11 @@ const BUFFS = {
   tonic: { icon: '💨', name: 'Fleetfoot Tonic', desc: '+10% move speed', waves: 2, cost: 40, per: 6 },
   salve: { icon: '🛡️', name: 'Ironhide Salve', desc: '-10% damage taken', waves: 2, cost: 55, per: 7 },
   charm: { icon: '🍀', name: 'Lucky Charm', desc: '+25% gold from kills', waves: 2, cost: 35, per: 5 },
-  mark:  { icon: '🎯', name: "Hunter's Mark", desc: '+7% crit chance', waves: 2, cost: 50, per: 7 }
+  mark:  { icon: '🎯', name: "Hunter's Mark", desc: '+7% crit chance', waves: 2, cost: 50, per: 7 },
+  // temporary shield power-ups (sold in the shield section, never among the brews)
+  ward:    { icon: '🔰', name: 'Warding Rune', desc: '+15% shield block chance', waves: 2, cost: 45, per: 6, shield: true },
+  bulwark: { icon: '🧱', name: 'Bulwark Oil', desc: 'Shield blocks stop the whole hit', waves: 2, cost: 55, per: 7, shield: true },
+  spiked:  { icon: '📌', name: 'Spiked Rim', desc: 'Every block strikes back for 80% damage', waves: 2, cost: 50, per: 6, shield: true }
 };
 const HIRES = {
   squire: { name: 'Hired Sellsword', cost: 90, per: 12, w: 1 },
@@ -549,9 +557,9 @@ function rollShopOffer() {
     const k = pickWeighted(pool, k => HIRES[k].w); pool.splice(pool.indexOf(k), 1);
     hires.push({ k, fixed: Math.random() < 0.45 ? 1 + Math.floor(Math.random() * HIRE_WAVES) : 0 });
   }
-  const bk = Object.keys(BUFFS).sort(() => Math.random() - 0.5);
-  const bw = {}; for (const k of bk) bw[k] = Math.random() < 0.5 ? 1 : 2; // each brew on sale lasts one or two waves
-  shopOffer = { hires, buffs: bk.slice(0, 2), bw, buffBought: false };
+  const bk = Object.keys(BUFFS).filter(k => !BUFFS[k].shield).sort(() => Math.random() - 0.5), sk = Object.keys(BUFFS).filter(k => BUFFS[k].shield);
+  const bw = {}; for (const k in BUFFS) bw[k] = Math.random() < 0.5 ? 1 : 2; // each brew on sale lasts one or two waves
+  shopOffer = { hires, buffs: bk.slice(0, 2), bw, buffBought: false, sp: sk[Math.floor(Math.random() * sk.length)], spBought: false };
   hireSel = {};
 }
 const hireWavesFor = k => { const o = shopOffer.hires.find(h => h.k === k); return o && o.fixed ? o.fixed : Math.max(1, Math.min(HIRE_WAVES, hireSel[k] || HIRE_WAVES)); };
@@ -586,6 +594,7 @@ function renderShop() {
     ['🧪 Brews & charms', shopOffer.buffBought ? 'Bought this visit' : 'One per visit', shopOffer.buffs.map(k => { const b = BUFFS[k], n = (shopOffer.bw && shopOffer.bw[k]) || 2;
       return { key: 'b' + k, icon: b.icon, name: b.name, desc: b.desc, tag: (n > 1 ? '2 waves' : '1 wave') + (hasBuff(k) ? ` · ${activeBuffs[k]}w left now` : ''), cost: Math.round((b.cost + wave * b.per) * (n > 1 ? 1 : 0.6)), ok: () => !shopOffer.buffBought, no: 'One per visit',
         fn: () => { activeBuffs[k] = Math.max(activeBuffs[k] || 0, n); shopOffer.buffBought = true; renderBuffHud(); } }; })],
+    ['🛡️ Your shield', `${SHIELD_NAMES[shieldLvl()]} · blocks ${Math.round(blockChance() * 100)}%`, shieldShopItems()],
     ['🪵 Timber', `${wood} logs carried`, [
       { key: 'w1', icon: '🪵', name: 'Sell timber', desc: `${wood} logs → ${wood * 4}G (keep some for village repairs!)`, tag: '', cost: 0, ok: () => wood > 0, no: 'No logs', fn: () => { gold += wood * 4; wood = 0; } }
     ]],

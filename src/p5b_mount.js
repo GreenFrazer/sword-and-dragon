@@ -40,7 +40,7 @@ function cavalryCharge(tgt) {
     damageEnemy(e, Math.round(base * (crit ? 2 : 1) * (e === tgt ? 1.4 : 1)), (a + dir) / 2 + (Math.abs(a - dir) > Math.PI ? Math.PI : 0), e === tgt ? 640 : 480, true, crit);
   });
   if (hits > 0) healPlayer(vampAmt() * 2);
-  checkPropsInRadius(player.x, player.y, R, true);
+  checkPropsInRadius(player.x, player.y, R, true, TNT_TOUCH);
   deflectProjectiles(player.x, player.y, R + 20);
   addRing(player.x, player.y, R, '#ffe8a3', 0.45, 10); addRing(player.x, player.y, R * 1.6, '#ffffff', 0.6, 3);
   glows.push({ x: player.x, y: player.y - 14, r: R * 1.3, life: 0.35, maxLife: 0.35, color: '#ffd76a' });

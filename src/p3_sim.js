@@ -42,6 +42,7 @@ function stepSimulation(dt) {
   player.dashCd = Math.max(0, player.dashCd - dt / cdrMul()); player.spinCd = Math.max(0, player.spinCd - dt / cdrMul());
   player.barrier = Math.max(0, (player.barrier || 0) - dt);
   if (player.blockFx > 0) player.blockFx = Math.max(0, player.blockFx - dt);
+  if (player.riposte > 0) player.riposte = Math.max(0, player.riposte - dt);
   if (player.shieldT > 0) {
     const sec = Math.ceil(player.shieldT); player.shieldT = Math.max(0, player.shieldT - dt);
     if (Math.ceil(player.shieldT) !== sec) renderBuffHud();
@@ -134,7 +135,7 @@ function stepSimulation(dt) {
         }
       }
     });
-    checkPropsInRadius(player.x, player.y, player.range + 10, true);
+    checkPropsInRadius(player.x, player.y, player.range + 10, true, TNT_TOUCH);
     deflectProjectiles(player.x, player.y, player.range + 18);
   }
 
@@ -227,10 +228,11 @@ function stepSimulation(dt) {
         }
       }
     } else if (!dead) {
-      if (Math.hypot(player.x - p.x, player.y - p.y) < 22 + p.r * 0.4) { damagePlayer(p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1); dead = true; }
+      if (Math.hypot(player.x - p.x, player.y - p.y) < 22 + p.r * 0.4) { incomingProj = p; damagePlayer(p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1); incomingProj = null; dead = true; }
       else for (const c of companions) if (!c.down && Math.hypot(c.x - p.x, c.y - p.y) < c.r + 8) { damageComp(c, p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1); dead = true; break; }
     }
     if (projectiles[i] !== p) continue;
+    if (!dead && p.kind === 'fire') for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - p.x, o.y - p.y) < o.r + 6) { igniteTnt(o.x, o.y, 0, 0.4); dead = true; break; }
     if (dead) { if (p.kind === 'fire') { spawnBurst(p.x, p.y - 20, '#ff922b', 12, 'spark'); glows.push({ x: p.x, y: p.y - 20, r: 60, life: 0.2, maxLife: 0.2, color: '#ff922b' }); } projectiles.splice(i, 1); }
   }
   // --- meteors ---
@@ -401,6 +403,7 @@ function updateDragon(d, dt) {
     sfx('fire'); shake = Math.max(shake, 4);
     const pd = Math.hypot(player.x - d.x, player.y - d.y), pa = Math.atan2(player.y - d.y, player.x - d.x);
     if (pd < 340 && Math.abs(normalizeAngle(pa - d.facing)) < 0.42) damagePlayer(Math.round(d.damage * 1.15), d.x, d.y);
+    for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - d.x, o.y - d.y) < 340 && Math.abs(normalizeAngle(Math.atan2(o.y - d.y, o.x - d.x) - d.facing)) < 0.46) igniteTnt(o.x, o.y, 0);
     for (const c of companions) if (!c.down && Math.hypot(c.x - d.x, c.y - d.y) < 340 && Math.abs(normalizeAngle(Math.atan2(c.y - d.y, c.x - d.x) - d.facing)) < 0.46) damageComp(c, d.damage, d.x, d.y);
     if (d.aiTimer <= 0) { // the breath leaves the ground burning along its line
       for (const r of [120, 215, 310]) dragonFirePool(d, d.x + Math.cos(d.facing) * r, d.y + Math.sin(d.facing) * r, 50, 4.5);
@@ -412,6 +415,7 @@ function updateDragon(d, dt) {
       explosionFx(d.x, d.y, 115, d.skin.glow, true);
       if (Math.hypot(player.x - d.x, player.y - d.y) < 115) damagePlayer(d.damage + 6, d.x, d.y);
       hurtAllies(d.x, d.y, 115, d.damage + 6);
+      igniteTnt(d.x, d.y, 115, 0.35);
       dragonFirePool(d, d.x, d.y, 80, 3.5);
       d.aiState = 'recover'; d.aiTimer = 2.2; addFloatText(d.x, d.y - 100, 'VULNERABLE!', '#69db7c', 18);
     }

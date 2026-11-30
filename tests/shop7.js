@@ -91,4 +91,28 @@ run("time+=5;player.lastMove='';const n1=projectiles.length;globalThis.__n1=n1;p
 run("state='play';enemies.length=0;spawnEnemy('grunt');enemies[0].x=player.x+40;enemies[0].y=player.y;enemies[0].hp=enemies[0].maxHp=99999;player.facing=0;player.dashCd=0;player.x-=0;triggerDash()");for(let i=0;i<8;i++)step();ok(run('enemies[0]&&enemies[0].hp<99999'),'Shield Bash hurts a foe in the dash path');
 run("pickups=[{x:player.x,y:player.y,type:'potion',bob:0}];player.hp=player.maxHp");step();ok(run("pickups.some(p=>p.type==='potion')"),'potion stays on the ground at full health');
 run("player.hp=player.maxHp-60");step();ok(!run("pickups.some(p=>p.type==='potion')"),'potion taken when hurt');
+// blocks halve the hit
+run("$('merchant-modal').style.display='none';state='play';enemies.length=0;projectiles.length=0;player.mount=0;player.spinTime=0;player.dashTime=0;player.shieldT=0;player.barrier=0;player.facing=0;player.weapon='sword';player.shieldLvl=5;activeBuffs={};player.armor=0;player.hp=player.maxHp=5000");
+let half=0,unb=0;for(let i=0;i<300;i++){run('player.invuln=0');const h=run('player.hp');run('damagePlayer(200,player.x+50,player.y)');const t=h-run('player.hp');if(t<200)half=Math.max(half,t),unb=Math.min(unb||999,t);run('player.hp=5000')}
+ok(half>0&&half<=110,'a block takes about half the hit: '+unb+'..'+half+' of 200');
+// new shield power-ups
+let side=0;run("activeBuffs={aegis:2}");for(let i=0;i<200;i++){run('player.invuln=0');const h=run('player.hp');run('damagePlayer(100,player.x-50,player.y)');if(h-run('player.hp')<100)side++;run('player.hp=5000')}ok(side>30,'Sunward Aegis blocks from behind: '+side);
+run("activeBuffs={mend:2};player.hp=1000");let mended=false;for(let i=0;i<60&&!mended;i++){run('player.invuln=0;player.hp=1000');run('damagePlayer(10,player.x+50,player.y)');if(run('player.hp')>1000)mended=true}ok(mended,'Mending Boss heals on a block');
+run("activeBuffs={mirror:2};player.hp=5000;spawnEnemy('archer');enemies[0].x=player.x+300;enemies[0].y=player.y");let mir=false;for(let i=0;i<80&&!mir;i++){run("player.invuln=0;projectiles.length=0;shootProjectile('arrow',player.x+15,player.y,Math.PI,10,20,2,6)");step();if(run('projectiles.some(p=>p.friendly)'))mir=true}ok(mir,'Mirror Polish sends a blocked shot back');
+run("enemies.length=0;projectiles.length=0;activeBuffs={quake:2};player.dashCd=0;player.dashTime=0;player.invuln=0;player.facing=0;for(let k=0;k<3;k++){spawnEnemy('grunt');const e=enemies[k];e.x=player.x+40+k*40;e.y=player.y+(k?50:0);e.hp=e.maxHp=99999;e.stun=0}triggerDash()");step();ok(run('enemies.filter(e=>e.hp<99999).length')>=2,'Quaking Bash shockwave hurts foes around the first hit');
+run("rollShopOffer()");ok(run("!!(shopOffer.sp&&shopOffer.sp2&&shopOffer.sp!==shopOffer.sp2)")&&run("shieldShopItems().length")===3,'two different shield power-ups on offer');
+// twin daggers: parry from the flank, riposte crits, Shadow Step
+run("enemies.length=0;projectiles.length=0;activeBuffs={};player.weapon='daggers';player.facing=0;player.riposte=0;player.hp=5000");
+let flank=0;for(let i=0;i<300;i++){run('player.invuln=0');const h=run('player.hp');run('damagePlayer(100,player.x,player.y+50)');if(h-run('player.hp')<100)flank++;run('player.hp=5000')}ok(flank>40,'vambraces parry from the flank: '+flank);
+ok(run('player.riposte>0&&critCh()===1'),'a parry opens a Riposte of certain crits');
+run("player.spinTime=0.3;player.riposte=0");let spinP=0;for(let i=0;i<200;i++){run('player.invuln=0');const h=run('player.hp');run('damagePlayer(100,player.x+50,player.y)');if(h-run('player.hp')<100)spinP++;run('player.hp=5000')}ok(spinP>20,'daggers still parry mid-spin: '+spinP);run('player.spinTime=0');
+run("player.riposte=0;player.dashCd=0;player.dashTime=0;player.facing=0;spawnEnemy('grunt');enemies[0].x=player.x+40;enemies[0].y=player.y;enemies[0].hp=enemies[0].maxHp=99999;triggerDash()");step();ok(run('enemies[0].hp<99999&&player.riposte>0'),'Shadow Step slashes and opens a Riposte');
+run("player.weapon='sword';enemies.length=0;player.riposte=0");
+// TNT: close strikes only, and dragon fire lights it
+run("props=[{x:player.x+100,y:player.y,type:'tnt',r:22}];player.atkTimer=0;player.atkCooldown=0;checkPropsInRadius(player.x,player.y,player.range+10,true,TNT_TOUCH)");ok(run("props.length===1&&props[0].fuse===undefined"),'TNT at arm\'s length is not set off by a swing');
+run("props=[{x:player.x+40,y:player.y,type:'tnt',r:22}];checkPropsInRadius(player.x,player.y,player.range+10,true,TNT_TOUCH)");ok(run("props.length===0"),'TNT right beside the hero goes off');
+run("props=[{x:player.x+400,y:player.y,type:'tnt',r:22}];startWave(3);");
+run("enemies.length=0;spawnEnemy('dragon');const d=enemies[0];d.flying=false;d.x=player.x+200;d.y=player.y;d.facing=0;d.aiState='breath_fire';d.aiTimer=1;props=[{x:d.x+200,y:d.y,type:'tnt',r:22}];player.invuln=99");step();
+ok(run("props.length===0||props[0].fuse!==undefined"),'dragon breath lights the TNT');
+run("props=[{x:player.x+300,y:player.y+300,type:'tnt',r:22}];projectiles.length=0;shootProjectile('fire',props[0].x-20,props[0].y,0,200,10,2,14)");step();step();ok(run("props.length===0||props[0].fuse!==undefined"),'a dragon fireball lights the TNT');
 console.log(process.exitCode?'shop: FAILED':'shop: all checks passed');

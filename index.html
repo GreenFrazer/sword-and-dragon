@@ -1374,7 +1374,7 @@ function triggerSpin() {
     }
   });
   if (hits > 0) healPlayer(vampAmt());
-  checkPropsInRadius(player.x, player.y, R);
+  checkPropsInRadius(player.x, player.y, R, false, TNT_TOUCH);
   deflectProjectiles(player.x, player.y, R + 20);
   addRing(player.x, player.y, R, '#ffe066', 0.4, 9);
   glows.push({ x: player.x, y: player.y - 14, r: R * 1.1, life: 0.3, maxLife: 0.3, color: '#ffe066' });
@@ -1413,11 +1413,20 @@ function gainUlt(n) {
 function healPlayer(n) { if (n > 0) player.hp = Math.min(player.maxHp, player.hp + n); }
 
 // ======================= PROPS / EXPLOSIONS =======================
-function checkPropsInRadius(cx, cy, rad, noTrees) {
+// tntReach: how close a strike must be to set off a TNT barrel (a hero's swing has to be right next to it;
+// blasts and meteors pass nothing and use their full radius)
+const TNT_TOUCH = 30;
+function checkPropsInRadius(cx, cy, rad, noTrees, tntReach) {
   if (!noTrees) chopTreesInRadius(cx, cy, rad * 0.8, 36);
   for (let i = props.length - 1; i >= 0; i--) {
-    const p = props[i];
-    if (p.fuse === undefined && Math.hypot(p.x - cx, p.y - cy) <= rad + p.r) destroyProp(i);
+    const p = props[i], r = p.type === 'tnt' && tntReach !== undefined ? Math.min(rad, tntReach) : rad;
+    if (p.fuse === undefined && Math.hypot(p.x - cx, p.y - cy) <= r + p.r) destroyProp(i);
+  }
+}
+// fire lights a TNT barrel's fuse (dragon breath, fireballs, burning ground, a landing dragon)
+function igniteTnt(x, y, r, fuse) {
+  for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - x, o.y - y) <= r + o.r) {
+    o.fuse = fuse === undefined ? 0.7 : fuse; addFloatText(o.x, o.y - 44, 'FUSE LIT!', '#ff922b', 14);
   }
 }
 function explosionFx(x, y, r, color, big) {
@@ -1634,7 +1643,11 @@ const BUFFS = {
   // temporary shield power-ups (sold in the shield section, never among the brews)
   ward:    { icon: '🔰', name: 'Warding Rune', desc: '+15% shield block chance', waves: 2, cost: 45, per: 6, shield: true },
   bulwark: { icon: '🧱', name: 'Bulwark Oil', desc: 'Shield blocks stop the whole hit', waves: 2, cost: 55, per: 7, shield: true },
-  spiked:  { icon: '📌', name: 'Spiked Rim', desc: 'Every block strikes back for 80% damage', waves: 2, cost: 50, per: 6, shield: true }
+  spiked:  { icon: '📌', name: 'Spiked Rim', desc: 'Every block strikes back for 80% damage', waves: 2, cost: 50, per: 6, shield: true },
+  aegis:   { icon: '☀️', name: 'Sunward Aegis', desc: 'Block hits from every side, not just the front', waves: 2, cost: 55, per: 7, shield: true },
+  mirror:  { icon: '🪞', name: 'Mirror Polish', desc: 'Blocked arrows and fireballs fly back at your foes', waves: 2, cost: 50, per: 6, shield: true },
+  mend:    { icon: '💚', name: 'Mending Boss', desc: 'Every block heals 4% of your max HP', waves: 2, cost: 50, per: 6, shield: true },
+  quake:   { icon: '💥', name: 'Quaking Bash', desc: 'Your Dash hit sends a shockwave that stuns foes around it', waves: 2, cost: 45, per: 6, shield: true }
 };
 const HIRES = {
   squire: { name: 'Hired Sellsword', cost: 90, per: 12, w: 1 },
@@ -1656,7 +1669,8 @@ function rollShopOffer() {
   }
   const bk = Object.keys(BUFFS).filter(k => !BUFFS[k].shield).sort(() => Math.random() - 0.5), sk = Object.keys(BUFFS).filter(k => BUFFS[k].shield);
   const bw = {}; for (const k in BUFFS) bw[k] = Math.random() < 0.5 ? 1 : 2; // each brew on sale lasts one or two waves
-  shopOffer = { hires, buffs: bk.slice(0, 2), bw, buffBought: false, sp: sk[Math.floor(Math.random() * sk.length)], spBought: false };
+  sk.sort(() => Math.random() - 0.5); // two shield power-ups on offer, one may be bought per visit
+  shopOffer = { hires, buffs: bk.slice(0, 2), bw, buffBought: false, sp: sk[0], sp2: sk[1], spBought: false };
   hireSel = {};
 }
 const hireWavesFor = k => { const o = shopOffer.hires.find(h => h.k === k); return o && o.fixed ? o.fixed : Math.max(1, Math.min(HIRE_WAVES, hireSel[k] || HIRE_WAVES)); };
@@ -1691,7 +1705,7 @@ function renderShop() {
     ['🧪 Brews & charms', shopOffer.buffBought ? 'Bought this visit' : 'One per visit', shopOffer.buffs.map(k => { const b = BUFFS[k], n = (shopOffer.bw && shopOffer.bw[k]) || 2;
       return { key: 'b' + k, icon: b.icon, name: b.name, desc: b.desc, tag: (n > 1 ? '2 waves' : '1 wave') + (hasBuff(k) ? ` · ${activeBuffs[k]}w left now` : ''), cost: Math.round((b.cost + wave * b.per) * (n > 1 ? 1 : 0.6)), ok: () => !shopOffer.buffBought, no: 'One per visit',
         fn: () => { activeBuffs[k] = Math.max(activeBuffs[k] || 0, n); shopOffer.buffBought = true; renderBuffHud(); } }; })],
-    ['🛡️ Your shield', `${SHIELD_NAMES[shieldLvl()]} · blocks ${Math.round(blockChance() * 100)}%`, shieldShopItems()],
+    [twinBlades() ? '🥋 Your vambraces' : '🛡️ Your shield', `${guardName()} · blocks ${Math.round(blockChance() * 100)}%`, shieldShopItems()],
     ['🪵 Timber', `${wood} logs carried`, [
       { key: 'w1', icon: '🪵', name: 'Sell timber', desc: `${wood} logs → ${wood * 4}G (keep some for village repairs!)`, tag: '', cost: 0, ok: () => wood > 0, no: 'No logs', fn: () => { gold += wood * 4; wood = 0; } }
     ]],
@@ -2174,6 +2188,7 @@ function stepSimulation(dt) {
   player.dashCd = Math.max(0, player.dashCd - dt / cdrMul()); player.spinCd = Math.max(0, player.spinCd - dt / cdrMul());
   player.barrier = Math.max(0, (player.barrier || 0) - dt);
   if (player.blockFx > 0) player.blockFx = Math.max(0, player.blockFx - dt);
+  if (player.riposte > 0) player.riposte = Math.max(0, player.riposte - dt);
   if (player.shieldT > 0) {
     const sec = Math.ceil(player.shieldT); player.shieldT = Math.max(0, player.shieldT - dt);
     if (Math.ceil(player.shieldT) !== sec) renderBuffHud();
@@ -2266,7 +2281,7 @@ function stepSimulation(dt) {
         }
       }
     });
-    checkPropsInRadius(player.x, player.y, player.range + 10, true);
+    checkPropsInRadius(player.x, player.y, player.range + 10, true, TNT_TOUCH);
     deflectProjectiles(player.x, player.y, player.range + 18);
   }
 
@@ -2359,10 +2374,11 @@ function stepSimulation(dt) {
         }
       }
     } else if (!dead) {
-      if (Math.hypot(player.x - p.x, player.y - p.y) < 22 + p.r * 0.4) { damagePlayer(p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1); dead = true; }
+      if (Math.hypot(player.x - p.x, player.y - p.y) < 22 + p.r * 0.4) { incomingProj = p; damagePlayer(p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1); incomingProj = null; dead = true; }
       else for (const c of companions) if (!c.down && Math.hypot(c.x - p.x, c.y - p.y) < c.r + 8) { damageComp(c, p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1); dead = true; break; }
     }
     if (projectiles[i] !== p) continue;
+    if (!dead && p.kind === 'fire') for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - p.x, o.y - p.y) < o.r + 6) { igniteTnt(o.x, o.y, 0, 0.4); dead = true; break; }
     if (dead) { if (p.kind === 'fire') { spawnBurst(p.x, p.y - 20, '#ff922b', 12, 'spark'); glows.push({ x: p.x, y: p.y - 20, r: 60, life: 0.2, maxLife: 0.2, color: '#ff922b' }); } projectiles.splice(i, 1); }
   }
   // --- meteors ---
@@ -2533,6 +2549,7 @@ function updateDragon(d, dt) {
     sfx('fire'); shake = Math.max(shake, 4);
     const pd = Math.hypot(player.x - d.x, player.y - d.y), pa = Math.atan2(player.y - d.y, player.x - d.x);
     if (pd < 340 && Math.abs(normalizeAngle(pa - d.facing)) < 0.42) damagePlayer(Math.round(d.damage * 1.15), d.x, d.y);
+    for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - d.x, o.y - d.y) < 340 && Math.abs(normalizeAngle(Math.atan2(o.y - d.y, o.x - d.x) - d.facing)) < 0.46) igniteTnt(o.x, o.y, 0);
     for (const c of companions) if (!c.down && Math.hypot(c.x - d.x, c.y - d.y) < 340 && Math.abs(normalizeAngle(Math.atan2(c.y - d.y, c.x - d.x) - d.facing)) < 0.46) damageComp(c, d.damage, d.x, d.y);
     if (d.aiTimer <= 0) { // the breath leaves the ground burning along its line
       for (const r of [120, 215, 310]) dragonFirePool(d, d.x + Math.cos(d.facing) * r, d.y + Math.sin(d.facing) * r, 50, 4.5);
@@ -2544,6 +2561,7 @@ function updateDragon(d, dt) {
       explosionFx(d.x, d.y, 115, d.skin.glow, true);
       if (Math.hypot(player.x - d.x, player.y - d.y) < 115) damagePlayer(d.damage + 6, d.x, d.y);
       hurtAllies(d.x, d.y, 115, d.damage + 6);
+      igniteTnt(d.x, d.y, 115, 0.35);
       dragonFirePool(d, d.x, d.y, 80, 3.5);
       d.aiState = 'recover'; d.aiTimer = 2.2; addFloatText(d.x, d.y - 100, 'VULNERABLE!', '#69db7c', 18);
     }
@@ -3092,6 +3110,7 @@ function drawHumanoid(ent, isPlayer) {
     const bs = bladeStyle();
     ctx.save(); ctx.translate(ohx, ohy); ctx.rotate(offA - 0.35 * sideFlip);
     drawDagger(flashing ? '#fff' : bs.fill, bs.glow); ctx.restore();
+    drawBracer(osx, osy, ohx, ohy, flashing);
   }
   if (isPlayer && heroShows(ent)) drawHeroShield(ohx, ohy, aim, flashing);
   else if (ent.hasShield) {
@@ -3102,6 +3121,7 @@ function drawHumanoid(ent, isPlayer) {
   }
   const wa = aim + swing, wsx = 11 * sideFlip, wsy = -31, whx = wsx + Math.cos(wa) * 15, why = wsy + Math.sin(wa) * 11;
   ctx.strokeStyle = skin; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(wsx, wsy); ctx.lineTo(whx, why); ctx.stroke();
+  if (dual) drawBracer(wsx, wsy, whx, why, flashing);
 
   if (type === 'archer' || type === 'ranger' || type === 'elf') {
     ctx.save(); ctx.translate(whx, why); ctx.rotate(aim);
@@ -3420,13 +3440,13 @@ function initPlayerExtras(p) {
   const w = WEAPONS[selectedWeapon] || WEAPONS.sword;
   p.weapon = selectedWeapon; p.atkRate = w.rate; p.range = w.range; p.damage = Math.round(28 * w.dmg); p.crit = w.crit; p.cone = w.cone;
   p.maxHp = 150 + 12 * meta.vit; p.hp = p.maxHp;
-  p.cast = 3; p.castT = 0; p.g = zeroG(); p.gearHp = 0; p.barrier = 0; p.shieldT = 0; p.shieldLvl = 1; p.blockFx = 0; p.lastMove = ''; p.lastMoveT = -99; p.combosDone = 0; p.windUsed = false; p.phoenixUsed = false; p.swings = 0; p.evo = {};
+  p.cast = 3; p.castT = 0; p.g = zeroG(); p.gearHp = 0; p.barrier = 0; p.shieldT = 0; p.shieldLvl = 1; p.blockFx = 0; p.riposte = 0; p.lastMove = ''; p.lastMoveT = -99; p.combosDone = 0; p.windUsed = false; p.phoenixUsed = false; p.swings = 0; p.evo = {};
   return p;
 }
 const gM = () => player.g || zeroG();
 const wepReady = k => !WEAPONS[k].reqWave || bestWave >= WEAPONS[k].reqWave;
 function atkDmg() { return Math.round(player.damage * (1 + gM().dmg + meta.might * 0.05) * (hasBuff('brew') ? 1.12 : 1) * (frenzyT > 0 ? 1.4 : 1)); }
-function critCh() { return Math.min(0.85, player.crit + gM().crit + (hasBuff('mark') ? 0.07 : 0)); }
+function critCh() { return player.riposte > 0 ? 1 : Math.min(0.85, player.crit + gM().crit + (hasBuff('mark') ? 0.07 : 0)); }
 function vampAmt() { return player.vamp + gM().vamp; }
 function cdrMul() { return 1 - gM().cdr; }
 function goldMul() { return (bloodMoon ? 2 : 1) * (runOmen && runOmen.gold || 1) * (1 + gM().gold + meta.fort * 0.1 + (hasBuff('charm') ? 0.25 : 0)); }
@@ -3644,7 +3664,7 @@ function cavalryCharge(tgt) {
     damageEnemy(e, Math.round(base * (crit ? 2 : 1) * (e === tgt ? 1.4 : 1)), (a + dir) / 2 + (Math.abs(a - dir) > Math.PI ? Math.PI : 0), e === tgt ? 640 : 480, true, crit);
   });
   if (hits > 0) healPlayer(vampAmt() * 2);
-  checkPropsInRadius(player.x, player.y, R, true);
+  checkPropsInRadius(player.x, player.y, R, true, TNT_TOUCH);
   deflectProjectiles(player.x, player.y, R + 20);
   addRing(player.x, player.y, R, '#ffe8a3', 0.45, 10); addRing(player.x, player.y, R * 1.6, '#ffffff', 0.6, 3);
   glows.push({ x: player.x, y: player.y - 14, r: R * 1.3, life: 0.35, maxLife: 0.35, color: '#ffd76a' });
@@ -3869,7 +3889,7 @@ function updateRare(e, dt) {
 function stepRare(dt) {
   for (let i = rarePools.length - 1; i >= 0; i--) {
     const p = rarePools[i];
-    if (p.warn > 0) { p.warn -= dt; if (p.warn <= 0) { sfx('fire', p.x, p.y); explosionFx(p.x, p.y, p.r * 0.8, '#ff922b', false); } continue; }
+    if (p.warn > 0) { p.warn -= dt; if (p.warn <= 0) { sfx('fire', p.x, p.y); explosionFx(p.x, p.y, p.r * 0.8, '#ff922b', false); igniteTnt(p.x, p.y, p.r); } continue; }
     p.life -= dt; p.tick -= dt;
     if (Math.random() < dt * 14 && particles.length < MAXP) { const a = rand(0, TAU), d = rand(0, p.r); particles.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7, vx: rand(-10, 10), vy: rand(-70, -30), life: 0.6, maxLife: 0.6, color: Math.random() < 0.5 ? '#ff7a1a' : '#ffd43b', size: rand(3, 6), kind: 'ember', g: -20 }); }
     if (p.tick <= 0) {
@@ -4118,19 +4138,47 @@ const SHIELD_MAX = 5;
 const SHIELD_NAMES = ['', 'Oak Buckler', 'Iron Kite', 'Steel Heater', 'Knight\'s Bulwark', 'Dragonscale Aegis'];
 const SHIELD_COLS = ['#adb5bd', '#a0703c', '#8d99a6', '#ced4da', '#e9ecef', '#ffd43b'];
 function shieldLvl() { return Math.max(0, Math.min(SHIELD_MAX, player.shieldLvl || 0)); }
-function blockChance(l) { const s = l === undefined ? shieldLvl() : l; return Math.min(0.55, (s > 0 ? 0.06 + 0.06 * s : 0) + (hasBuff('ward') ? 0.15 : 0)); }
+// Twin daggers leave no hand free for a shield: the hero wears parrying vambraces instead. They parry from the
+// front and the flanks (even mid-spin), a parry opens a Riposte (guaranteed crits), and Dash becomes a Shadow Step.
+const BRACER_NAMES = ['', 'Leather Bracers', 'Studded Bracers', 'Steel Vambraces', 'Duellist\'s Vambraces', 'Dragonscale Vambraces'];
+const RIPOSTE_T = 0.9;
+function twinBlades() { return !!player && player.weapon === 'daggers'; }
+function guardName(l) { return (twinBlades() ? BRACER_NAMES : SHIELD_NAMES)[l === undefined ? shieldLvl() : l]; }
+function blockChance(l) {
+  const s = l === undefined ? shieldLvl() : l;
+  const base = (s > 0 ? 0.06 + 0.06 * s : 0) * (twinBlades() ? 0.85 : 1);
+  return Math.min(0.55, base + (hasBuff('ward') ? 0.15 : 0));
+}
 function shieldTemperCost() { return 90 + 70 * shieldLvl() + wave * 6; }
+var incomingProj = null; // the enemy projectile currently striking the hero (set by the projectile loop)
 
 // called from damagePlayer: returns the share of the hit the shield soaks (0 = no block, 1 = all of it)
 function shieldBlock(fromX, fromY) {
-  if (!player || player.mount || shieldLvl() <= 0 || player.spinTime > 0) return 0;
+  if (!player || player.mount || shieldLvl() <= 0) return 0;
+  const tb = twinBlades();
+  if (player.spinTime > 0 && !tb) return 0; // a shield swung round in a spin guards nothing; whirling blades still parry
   const ang = Math.atan2(fromY - player.y, fromX - player.x);
-  if (Math.abs(normalizeAngle(ang - player.facing)) > 1.25) return 0; // only from the front
+  const arc = hasBuff('aegis') ? 9 : tb ? 1.9 : 1.25; // front only for a shield, front and flanks for parrying blades
+  if (Math.abs(normalizeAngle(ang - player.facing)) > arc) return 0;
   if (Math.random() >= blockChance()) return 0;
-  const soak = hasBuff('bulwark') ? 1 : 0.7;
+  const soak = hasBuff('bulwark') ? 1 : 0.5; // a block halves the hit; Bulwark Oil stops it all
+  const l = shieldLvl(), col = tb ? '#e9ecef' : SHIELD_COLS[l];
   player.blockFx = 0.3; sfx('block'); shake = Math.max(shake, 4);
-  spawnBurst(player.x + Math.cos(ang) * 26, player.y - 24 + Math.sin(ang) * 20, SHIELD_COLS[shieldLvl()], 12, 'spark');
-  addFloatText(player.x, player.y - 50, soak >= 1 ? 'BLOCKED!' : 'BLOCK', '#dee2e6', 16);
+  spawnBurst(player.x + Math.cos(ang) * 26, player.y - 24 + Math.sin(ang) * 20, col, 12, 'spark');
+  addFloatText(player.x, player.y - 50, tb ? (soak >= 1 ? 'PERFECT PARRY!' : 'PARRY') : (soak >= 1 ? 'BLOCKED!' : 'BLOCK'), '#dee2e6', 16);
+  if (tb) { // the parry opens the foe up: the next strikes are certain crits
+    if (!(player.riposte > 0)) addFloatText(player.x, player.y - 72, 'RIPOSTE!', '#ffd43b', 15);
+    player.riposte = RIPOSTE_T;
+  }
+  if (hasBuff('mend')) { healPlayer(Math.round(player.maxHp * 0.04)); spawnBurst(player.x, player.y - 30, '#69db7c', 6, 'spark'); }
+  if (hasBuff('mirror') && incomingProj && !incomingProj.friendly) { // the polished face sends the shot straight back
+    const p = incomingProj; let tgt = null, bd = 1e9;
+    for (const e of enemies) if (!e.flying) { const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < bd) { bd = d; tgt = e; } }
+    const a = tgt ? Math.atan2(tgt.y - player.y, tgt.x - player.x) : ang;
+    projectiles.push({ kind: p.kind, x: player.x + Math.cos(a) * 30, y: player.y + Math.sin(a) * 30, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520,
+      dmg: Math.round(atkDmg() * 1.3), life: 1.6, r: p.r, friendly: true, ang: a });
+    addFloatText(player.x, player.y - 90, 'MIRRORED!', '#a5d8ff', 14);
+  }
   if (hasBuff('spiked')) { // the spiked rim bites back at whoever struck
     let t = null, bd = 140;
     for (const e of enemies) { if (e.flying) continue; const d = Math.hypot(e.x - fromX, e.y - fromY); if (d < bd) { bd = d; t = e; } }
@@ -4139,24 +4187,44 @@ function shieldBlock(fromX, fromY) {
   return soak;
 }
 
-// Dash doubles as a Shield Bash: foes in your path are struck and staggered (level 3+ shatters their shields)
+// Dash doubles as a Shield Bash: foes in your path are struck and staggered (level 3+ shatters their shields).
+// With twin daggers it is a Shadow Step: a quick slash through every foe passed, which can crit and opens a Riposte.
 function shieldBash() {
   const l = shieldLvl(); if (l <= 0) return;
   if (!player.bashHit) player.bashHit = [];
+  const tb = twinBlades();
   forEachEnemy(e => {
     if (e.flying || player.bashHit.includes(e)) return;
     if (Math.hypot(e.x - player.x, e.y - player.y) > e.r + 30) return;
     player.bashHit.push(e);
-    if (e.hasShield && l >= 3) { e.hasShield = false; questEvent('shield'); addFloatText(e.x, e.y - 38, 'SHIELD SHATTERED!', '#ffd43b'); }
-    e.stun = Math.max(e.stun || 0, 0.45 + 0.12 * l);
-    damageEnemy(e, Math.round(atkDmg() * (0.45 + 0.12 * l)), Math.atan2(e.y - player.y, e.x - player.x), 380, true);
-    if (player.bashHit.length === 1) { comboMove('SHIELD BASH', SHIELD_COLS[l]); addRing(e.x, e.y, 50, SHIELD_COLS[l], 0.3, 5); }
+    if (e.hasShield && l >= 3) { e.hasShield = false; questEvent('shield'); addFloatText(e.x, e.y - 38, tb ? 'STRAPS CUT!' : 'SHIELD SHATTERED!', '#ffd43b'); }
+    const a = Math.atan2(e.y - player.y, e.x - player.x);
+    if (tb) {
+      e.stun = Math.max(e.stun || 0, 0.2 + 0.06 * l);
+      const crit = Math.random() < critCh();
+      damageEnemy(e, Math.round(atkDmg() * (0.5 + 0.1 * l) * (crit ? 2 : 1)), a, 120, true, crit);
+      spawnBurst(e.x, e.y - 22, '#e9ecef', 8, 'spark');
+      if (player.bashHit.length === 1) { comboMove('SHADOW STEP', '#e9ecef'); player.riposte = Math.max(player.riposte || 0, RIPOSTE_T * 0.6); }
+    } else {
+      e.stun = Math.max(e.stun || 0, 0.45 + 0.12 * l);
+      damageEnemy(e, Math.round(atkDmg() * (0.45 + 0.12 * l)), a, 380, true);
+      if (player.bashHit.length === 1) { comboMove('SHIELD BASH', SHIELD_COLS[l]); addRing(e.x, e.y, 50, SHIELD_COLS[l], 0.3, 5); }
+    }
+    if (player.bashHit.length === 1 && hasBuff('quake')) { // Quaking Bash: the first impact shakes everything near it
+      addRing(e.x, e.y, 130, '#ced4da', 0.4, 8); shake = Math.max(shake, 9); sfx('boom');
+      forEachEnemy(o => {
+        if (o === e || o.flying || Math.hypot(o.x - e.x, o.y - e.y) > 130 + o.r) return;
+        o.stun = Math.max(o.stun || 0, 0.9);
+        damageEnemy(o, Math.round(atkDmg() * 0.4), Math.atan2(o.y - e.y, o.x - e.x), 260, true);
+      });
+    }
   });
 }
 
 // ---------- combo moves: press the buttons in sequence ----------
 const COMBOS = [
   { id: 'bash', name: 'Shield Bash', keys: 'DASH into foes', desc: 'Strikes and staggers everything in your path. Level 3 shields shatter enemy shields.' },
+  { id: 'step', name: 'Shadow Step', keys: 'DASH (twin daggers)', desc: 'Slash through every foe you pass. A hit, or any parry, opens a Riposte: your next strikes are certain crits.' },
   { id: 'rush', name: 'Whirlwind Rush', keys: 'DASH → SPIN', desc: 'A wider, harder spin that drags nearby foes into the blades.' },
   { id: 'fan', name: 'Arcane Fan', keys: 'SPIN → CAST', desc: 'Your bolt splits into three, fanned out.' },
   { id: 'star', name: 'Starcall', keys: 'CAST → METEOR', desc: 'Half again as many meteors rain down.' }
@@ -4173,8 +4241,20 @@ function movesHtml() {
   return '<div class="moves">' + COMBOS.map(c => `<div class="mv"><b>${c.name}</b><span class="mk">${c.keys}</span><em>${c.desc}</em></div>`).join('') + '</div>';
 }
 
-// shield shown in the hero's off hand (twin daggers keep it strapped out of sight)
-function heroShows(ent) { return ent === player && shieldLvl() > 0 && player.weapon !== 'daggers'; }
+// shield shown in the hero's off hand (twin daggers wear vambraces instead: see drawBracer)
+function heroShows(ent) { return ent === player && shieldLvl() > 0 && !twinBlades(); }
+// a parrying vambrace on the forearm between elbow (x0,y0) and hand (x1,y1)
+function drawBracer(x0, y0, x1, y1, flashing) {
+  const l = shieldLvl(); if (l <= 0) return;
+  const mx = x0 + (x1 - x0) * 0.6, my = y0 + (y1 - y0) * 0.6, a = Math.atan2(y1 - y0, x1 - x0);
+  ctx.save(); ctx.translate(mx, my); ctx.rotate(a);
+  if (player.blockFx > 0) drawGlow(0, 0, 22, '#fff3bf', player.blockFx * 2.5);
+  if (player.riposte > 0) drawGlow(0, 0, 14, '#ffd43b', 0.5 * Math.min(1, player.riposte * 2));
+  ctx.fillStyle = flashing ? '#fff' : (l >= 5 ? '#ffd43b' : SHIELD_COLS[l]); ctx.strokeStyle = l >= 5 ? '#e67700' : '#343a40'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.rect(-5, -4 - l * 0.3, 10, 8 + l * 0.6); ctx.fill(); ctx.stroke();
+  if (l >= 3) { ctx.strokeStyle = l >= 5 ? '#c92a2a' : '#495057'; ctx.beginPath(); ctx.moveTo(-2, -4); ctx.lineTo(-2, 4); ctx.moveTo(2, -4); ctx.lineTo(2, 4); ctx.stroke(); }
+  ctx.restore();
+}
 function drawHeroShield(x, y, aim, flashing) {
   const l = shieldLvl(), r = 11 + l, col = SHIELD_COLS[l];
   ctx.save(); ctx.translate(x + Math.cos(aim) * 6, y + Math.sin(aim) * 4);
@@ -4191,13 +4271,14 @@ function drawHeroShield(x, y, aim, flashing) {
 
 // ---------- merchant: the shield section ----------
 function shieldShopItems() {
-  const l = shieldLvl(), items = [];
-  items.push({ key: 'sht', icon: '🛡️', name: l >= SHIELD_MAX ? SHIELD_NAMES[l] + ' (max)' : `Temper Shield → ${SHIELD_NAMES[l + 1]}`,
-    desc: l >= SHIELD_MAX ? `Blocks ${Math.round(blockChance(l) * 100)}% of frontal hits. It can be made no stronger.` : `Block ${Math.round(blockChance(l) * 100)}% → ${Math.round(blockChance(l + 1) * 100)}% of frontal hits, harder Shield Bash${l + 1 === 3 ? ', and it now shatters enemy shields' : ''}`,
+  const l = shieldLvl(), items = [], tb = twinBlades(), gn = guardName, what = tb ? 'Vambraces' : 'Shield';
+  const reach = tb ? 'frontal and flank hits (halved, and each parry opens a Riposte)' : 'frontal hits (halved)';
+  items.push({ key: 'sht', icon: tb ? '🥋' : '🛡️', name: l >= SHIELD_MAX ? gn(l) + ' (max)' : `Temper ${what} → ${gn(l + 1)}`,
+    desc: l >= SHIELD_MAX ? `Blocks ${Math.round(blockChance(l) * 100)}% of ${reach}. They can be made no stronger.` : `Block ${Math.round(blockChance(l) * 100)}% → ${Math.round(blockChance(l + 1) * 100)}% of ${reach}, harder ${tb ? 'Shadow Step' : 'Shield Bash'}${l + 1 === 3 ? (tb ? ', and it now cuts enemy shield straps' : ', and it now shatters enemy shields') : ''}`,
     tag: `Level ${l}/${SHIELD_MAX} · lasts the whole run`, cost: shieldTemperCost(), ok: () => shieldLvl() < SHIELD_MAX, no: 'Fully tempered',
     fn: () => { player.shieldLvl = Math.min(SHIELD_MAX, shieldLvl() + 1); } });
-  const k = shopOffer.sp;
-  if (k && BUFFS[k]) {
+  for (const k of [shopOffer.sp, shopOffer.sp2]) {
+    if (!k || !BUFFS[k]) continue;
     const b = BUFFS[k], n = (shopOffer.bw && shopOffer.bw[k]) || 2;
     items.push({ key: 'sp' + k, icon: b.icon, name: b.name, desc: b.desc, tag: (n > 1 ? '2 waves' : '1 wave') + (hasBuff(k) ? ` · ${activeBuffs[k]}w left now` : '') + ' · one per visit',
       cost: Math.round((b.cost + wave * b.per) * (n > 1 ? 1 : 0.6)), ok: () => !shopOffer.spBought, no: 'Bought this visit',

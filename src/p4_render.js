@@ -487,6 +487,7 @@ function drawHumanoid(ent, isPlayer) {
     const bs = bladeStyle();
     ctx.save(); ctx.translate(ohx, ohy); ctx.rotate(offA - 0.35 * sideFlip);
     drawDagger(flashing ? '#fff' : bs.fill, bs.glow); ctx.restore();
+    drawBracer(osx, osy, ohx, ohy, flashing);
   }
   if (isPlayer && heroShows(ent)) drawHeroShield(ohx, ohy, aim, flashing);
   else if (ent.hasShield) {
@@ -497,6 +498,7 @@ function drawHumanoid(ent, isPlayer) {
   }
   const wa = aim + swing, wsx = 11 * sideFlip, wsy = -31, whx = wsx + Math.cos(wa) * 15, why = wsy + Math.sin(wa) * 11;
   ctx.strokeStyle = skin; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(wsx, wsy); ctx.lineTo(whx, why); ctx.stroke();
+  if (dual) drawBracer(wsx, wsy, whx, why, flashing);
 
   if (type === 'archer' || type === 'ranger' || type === 'elf') {
     ctx.save(); ctx.translate(whx, why); ctx.rotate(aim);

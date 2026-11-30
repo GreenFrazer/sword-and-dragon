@@ -277,7 +277,7 @@ function triggerSpin() {
     }
   });
   if (hits > 0) healPlayer(vampAmt());
-  checkPropsInRadius(player.x, player.y, R);
+  checkPropsInRadius(player.x, player.y, R, false, TNT_TOUCH);
   deflectProjectiles(player.x, player.y, R + 20);
   addRing(player.x, player.y, R, '#ffe066', 0.4, 9);
   glows.push({ x: player.x, y: player.y - 14, r: R * 1.1, life: 0.3, maxLife: 0.3, color: '#ffe066' });
@@ -316,11 +316,20 @@ function gainUlt(n) {
 function healPlayer(n) { if (n > 0) player.hp = Math.min(player.maxHp, player.hp + n); }
 
 // ======================= PROPS / EXPLOSIONS =======================
-function checkPropsInRadius(cx, cy, rad, noTrees) {
+// tntReach: how close a strike must be to set off a TNT barrel (a hero's swing has to be right next to it;
+// blasts and meteors pass nothing and use their full radius)
+const TNT_TOUCH = 30;
+function checkPropsInRadius(cx, cy, rad, noTrees, tntReach) {
   if (!noTrees) chopTreesInRadius(cx, cy, rad * 0.8, 36);
   for (let i = props.length - 1; i >= 0; i--) {
-    const p = props[i];
-    if (p.fuse === undefined && Math.hypot(p.x - cx, p.y - cy) <= rad + p.r) destroyProp(i);
+    const p = props[i], r = p.type === 'tnt' && tntReach !== undefined ? Math.min(rad, tntReach) : rad;
+    if (p.fuse === undefined && Math.hypot(p.x - cx, p.y - cy) <= r + p.r) destroyProp(i);
+  }
+}
+// fire lights a TNT barrel's fuse (dragon breath, fireballs, burning ground, a landing dragon)
+function igniteTnt(x, y, r, fuse) {
+  for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - x, o.y - y) <= r + o.r) {
+    o.fuse = fuse === undefined ? 0.7 : fuse; addFloatText(o.x, o.y - 44, 'FUSE LIT!', '#ff922b', 14);
   }
 }
 function explosionFx(x, y, r, color, big) {
@@ -537,7 +546,11 @@ const BUFFS = {
   // temporary shield power-ups (sold in the shield section, never among the brews)
   ward:    { icon: '🔰', name: 'Warding Rune', desc: '+15% shield block chance', waves: 2, cost: 45, per: 6, shield: true },
   bulwark: { icon: '🧱', name: 'Bulwark Oil', desc: 'Shield blocks stop the whole hit', waves: 2, cost: 55, per: 7, shield: true },
-  spiked:  { icon: '📌', name: 'Spiked Rim', desc: 'Every block strikes back for 80% damage', waves: 2, cost: 50, per: 6, shield: true }
+  spiked:  { icon: '📌', name: 'Spiked Rim', desc: 'Every block strikes back for 80% damage', waves: 2, cost: 50, per: 6, shield: true },
+  aegis:   { icon: '☀️', name: 'Sunward Aegis', desc: 'Block hits from every side, not just the front', waves: 2, cost: 55, per: 7, shield: true },
+  mirror:  { icon: '🪞', name: 'Mirror Polish', desc: 'Blocked arrows and fireballs fly back at your foes', waves: 2, cost: 50, per: 6, shield: true },
+  mend:    { icon: '💚', name: 'Mending Boss', desc: 'Every block heals 4% of your max HP', waves: 2, cost: 50, per: 6, shield: true },
+  quake:   { icon: '💥', name: 'Quaking Bash', desc: 'Your Dash hit sends a shockwave that stuns foes around it', waves: 2, cost: 45, per: 6, shield: true }
 };
 const HIRES = {
   squire: { name: 'Hired Sellsword', cost: 90, per: 12, w: 1 },
@@ -559,7 +572,8 @@ function rollShopOffer() {
   }
   const bk = Object.keys(BUFFS).filter(k => !BUFFS[k].shield).sort(() => Math.random() - 0.5), sk = Object.keys(BUFFS).filter(k => BUFFS[k].shield);
   const bw = {}; for (const k in BUFFS) bw[k] = Math.random() < 0.5 ? 1 : 2; // each brew on sale lasts one or two waves
-  shopOffer = { hires, buffs: bk.slice(0, 2), bw, buffBought: false, sp: sk[Math.floor(Math.random() * sk.length)], spBought: false };
+  sk.sort(() => Math.random() - 0.5); // two shield power-ups on offer, one may be bought per visit
+  shopOffer = { hires, buffs: bk.slice(0, 2), bw, buffBought: false, sp: sk[0], sp2: sk[1], spBought: false };
   hireSel = {};
 }
 const hireWavesFor = k => { const o = shopOffer.hires.find(h => h.k === k); return o && o.fixed ? o.fixed : Math.max(1, Math.min(HIRE_WAVES, hireSel[k] || HIRE_WAVES)); };
@@ -594,7 +608,7 @@ function renderShop() {
     ['🧪 Brews & charms', shopOffer.buffBought ? 'Bought this visit' : 'One per visit', shopOffer.buffs.map(k => { const b = BUFFS[k], n = (shopOffer.bw && shopOffer.bw[k]) || 2;
       return { key: 'b' + k, icon: b.icon, name: b.name, desc: b.desc, tag: (n > 1 ? '2 waves' : '1 wave') + (hasBuff(k) ? ` · ${activeBuffs[k]}w left now` : ''), cost: Math.round((b.cost + wave * b.per) * (n > 1 ? 1 : 0.6)), ok: () => !shopOffer.buffBought, no: 'One per visit',
         fn: () => { activeBuffs[k] = Math.max(activeBuffs[k] || 0, n); shopOffer.buffBought = true; renderBuffHud(); } }; })],
-    ['🛡️ Your shield', `${SHIELD_NAMES[shieldLvl()]} · blocks ${Math.round(blockChance() * 100)}%`, shieldShopItems()],
+    [twinBlades() ? '🥋 Your vambraces' : '🛡️ Your shield', `${guardName()} · blocks ${Math.round(blockChance() * 100)}%`, shieldShopItems()],
     ['🪵 Timber', `${wood} logs carried`, [
       { key: 'w1', icon: '🪵', name: 'Sell timber', desc: `${wood} logs → ${wood * 4}G (keep some for village repairs!)`, tag: '', cost: 0, ok: () => wood > 0, no: 'No logs', fn: () => { gold += wood * 4; wood = 0; } }
     ]],

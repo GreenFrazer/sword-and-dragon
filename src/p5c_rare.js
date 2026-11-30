@@ -93,7 +93,7 @@ function updateRare(e, dt) {
 function stepRare(dt) {
   for (let i = rarePools.length - 1; i >= 0; i--) {
     const p = rarePools[i];
-    if (p.warn > 0) { p.warn -= dt; if (p.warn <= 0) { sfx('fire', p.x, p.y); explosionFx(p.x, p.y, p.r * 0.8, '#ff922b', false); } continue; }
+    if (p.warn > 0) { p.warn -= dt; if (p.warn <= 0) { sfx('fire', p.x, p.y); explosionFx(p.x, p.y, p.r * 0.8, '#ff922b', false); igniteTnt(p.x, p.y, p.r); } continue; }
     p.life -= dt; p.tick -= dt;
     if (Math.random() < dt * 14 && particles.length < MAXP) { const a = rand(0, TAU), d = rand(0, p.r); particles.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7, vx: rand(-10, 10), vy: rand(-70, -30), life: 0.6, maxLife: 0.6, color: Math.random() < 0.5 ? '#ff7a1a' : '#ffd43b', size: rand(3, 6), kind: 'ember', g: -20 }); }
     if (p.tick <= 0) {

@@ -53,14 +53,18 @@ Your weapon attacks automatically. Swings deflect arrows and fireballs back at e
 
 ## Saving progress
 
-**Your run (the Waystone):** every time you clear a wave, the whole run is inscribed at a waystone: wave, hero, blessings, evolutions, gear, companions, gold and buffs. The merchant screen shows it, with **Rest Here** (save and quit) and **Carry to Another Device** (a link that opens the run anywhere, handy for moving between Safari and the Home Screen app, which keep separate storage on iOS, or for viewers that block saving). Next time, the title screen offers **Continue · Wave N**. When you fall, **Rise Again** gets you up where you fell, mid-wave, for a share of your gold (40%, rising 15% each time); if you can't pay you rise penniless and 15% weaker for the rest of the run. **New Run** starts afresh. Pausing mid-wave offers **Save & Quit**, which resumes from the start of that wave. Falling in battle ends the saga.
+**Your run (the Waystone):** every time you clear a wave, the whole run is inscribed at a waystone: wave, hero, blessings, evolutions, gear, companions, gold and buffs. The merchant screen shows it, with **Rest Here** (save and quit) and **Save to Files** (a save scroll, below). Next time, the title screen offers **Continue · Wave N**. When you fall, **Rise Again** gets you up where you fell, mid-wave, for a share of your gold (40%, rising 15% each time); if you can't pay you rise penniless and 15% weaker for the rest of the run. **New Run** starts afresh. Pausing mid-wave offers **Save & Quit**, which resumes from the start of that wave. Falling in battle ends the saga.
 
-**Your legend:**
+**Your legend:** embers, Forge upgrades, unlocked weapons, feats and best wave save themselves in the browser's `localStorage`, and the game asks the browser to keep that storage from being cleared.
 
-Embers, Forge upgrades, unlocked weapons and best wave are stored in the browser's `localStorage`. Some viewers (for example document previewers on iOS) block or discard that storage. As a workaround:
+**Save scrolls (backups and other devices):** the title menu's **Save & Load** keeps everything (your legend and any saga waiting at a waystone) in one small `.json` file.
 
-- The **game-over screen** shows a save code with a **Copy Save Code** button.
-- Paste it into **The Forge → Load Code** to restore your progress, including on another device.
+- **Save to Files:** on iPhone this opens the share sheet. Choose *Save to Files* and pick iCloud Drive to have it on all your devices, or AirDrop it. On a computer it downloads.
+- **Load Save File:** pick the scroll (on a computer you can also drop it onto the title screen). Your current progress is only replaced after you confirm.
+- This is the way to move between Safari and the Home Screen app (iOS keeps their storage apart), and to keep progress in viewers that block saving.
+- **Other ways** has a copyable save code and a link. Old save codes, save files, `#save=` and `#run=` links all still load.
+
+The merchant's waystone, the saga panel and the game-over screen have the same **Save to Files** button.
 
 ## Project layout
 
@@ -83,11 +87,13 @@ src/              Source parts, concatenated in order by build.sh
   p8a_titlebg.js  Animated title-screen backdrop
   p8b_menu.js     Title menu (Armoury, Forge, Chronicle)
   p8c_saga.js     The Waystone: run saves, Continue, carry-a-run links
+  p8d_scroll.js   Save scrolls: Save & Load panel, save files, codes and links
   p7_start.js     Game start-up
 build.sh          Assembles src/ into index.html
 tests/sim7.js     Headless simulation test (Node.js)
 tests/wood7.js    Headless timber scenario test (chop, haul, repair, regrow)
 tests/saga7.js    Headless run-save test (waystone, resume, carry link, death)
+tests/scroll7.js  Headless save-scroll test (file round trip, old codes and links, junk refused)
 tests/towns7.js   Headless two-town test (layout, raids, wave length)
 tests/mount7.js   Headless warhorse test (summon, gallop, charge, dazed)
 tests/rare7.js    Headless rare-hunt test (abilities, pools, rally, flee, hoard)
@@ -103,6 +109,7 @@ tests/quest7.js   Headless quest test (every bounty type, turn-in, courier, fail
 node tests/sim7.js sword 30000    # headless run: weapon, frame count
 node tests/wood7.js sword         # timber scenario checks
 node tests/saga7.js sword         # run saves: waystone, resume, carry link
+node tests/scroll7.js sword       # save scrolls: file round trip, old codes and links
 ```
 
 The test drives the game loop with a stubbed canvas and DOM and walks through menu navigation, waves, loot, evolutions and game over. It prints `errors: 0` on success. Valid weapons are `sword`, `greatsword`, `daggers` and `spear`.

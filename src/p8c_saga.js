@@ -111,12 +111,12 @@ function sagaPanelHtml() {
     <div class="tm-brief"><div class="tm-stat"><b>WAVE ${s.w}</b><span>NEXT BATTLE</span></div><div class="tm-stat"><b>${w.name}</b><span>WEAPON</span></div><div class="tm-stat"><b>${Math.floor(s.gold) || 0}</b><span>GOLD</span></div><div class="tm-stat"><b>${Math.floor(s.kills) || 0}</b><span>FOES SLAIN</span></div></div>
     ${bless ? `<div class="saga-row">${bless}</div>` : ''}${gearH || party ? `<div class="saga-row">${gearH}${party}</div>` : ''}
     <div class="tm-xfer" style="margin-top:14px"><button class="tm-buy saga-go" id="saga-go">▶ CONTINUE THE SAGA</button></div>
-    <div class="tm-xfer"><button class="tm-buy" id="saga-carry">📲 CARRY TO ANOTHER DEVICE</button><button class="tm-buy" id="saga-drop">✖ ABANDON SAGA</button></div><span id="saga-msg" class="saga-msg"></span>`;
+    <div class="tm-xfer"><button class="tm-buy" id="saga-carry">💾 SAVE TO FILES</button><button class="tm-buy" id="saga-drop">✖ ABANDON SAGA</button></div><span id="saga-msg" class="saga-msg"></span>`;
 }
 function bindSagaPanel() {
   const go = $('saga-go'); if (!go) return;
   go.onclick = () => continueSaga();
-  $('saga-carry').onclick = () => shareSagaLink(readSaga(), t => { $('saga-msg').textContent = t; });
+  $('saga-carry').onclick = () => exportScroll(t => { $('saga-msg').textContent = t; });
   const d = $('saga-drop'); let armed = false;
   d.onclick = () => {
     if (!armed) { armed = true; d.textContent = 'TAP AGAIN TO ABANDON'; uiTone(200, 0.12, 0.08); return; }
@@ -160,14 +160,14 @@ function importSagaFromHash() {
 function renderWaystone() {
   const el = $('waystone'); if (!el) return;
   const s = readSaga(), ok = s && s.id === runId;
-  el.innerHTML = `<div class="ws-card${ok ? '' : ' off'}">${RUNESTONE}<div class="ws-t"><b>${ok ? 'SAGA INSCRIBED' : 'THE WAYSTONE'}</b><span>${ok ? (storageOK ? `Wave ${s.w} awaits. Close the game any time and continue from here.` : `This viewer can't keep saves. Carry your saga as a link to continue at wave ${s.w}.`) : 'Your saga could not be written.'}</span></div></div>
-    <div class="ws-row"><button class="ws-b" id="ws-rest">⏸ REST HERE</button><button class="ws-b" id="ws-carry">📲 CARRY TO ANOTHER DEVICE</button></div><div class="ws-msg" id="ws-msg"></div>`;
+  el.innerHTML = `<div class="ws-card${ok ? '' : ' off'}">${RUNESTONE}<div class="ws-t"><b>${ok ? 'SAGA INSCRIBED' : 'THE WAYSTONE'}</b><span>${ok ? (storageOK ? `Wave ${s.w} awaits. Close the game any time and continue from here.` : `This viewer can't keep saves. Save to Files to continue at wave ${s.w} later.`) : 'Your saga could not be written.'}</span></div></div>
+    <div class="ws-row"><button class="ws-b" id="ws-rest">⏸ REST HERE</button><button class="ws-b" id="ws-carry">💾 SAVE TO FILES</button></div><div class="ws-msg" id="ws-msg"></div>`;
   $('ws-rest').onclick = () => {
     inscribeSaga(wave + 1); cashOutRun(); sfx('block');
     $('merchant-modal').style.display = 'none'; showTitle();
     const t = $('title-best'); if (t) t.textContent = '⛰ SAGA SAVED AT WAVE ' + (wave + 1) + '. CONTINUE WHEN YOU RETURN';
   };
-  $('ws-carry').onclick = () => { inscribeSaga(wave + 1); shareSagaLink(readSaga(), t => { $('ws-msg').textContent = t; }); };
+  $('ws-carry').onclick = () => { inscribeSaga(wave + 1); exportScroll(t => { $('ws-msg').textContent = t; }); };
 }
 var _openMerchantSaga = openMerchant;
 openMerchant = function () { _openMerchantSaga(); inscribeSaga(wave + 1); renderWaystone(); };

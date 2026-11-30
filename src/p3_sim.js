@@ -79,6 +79,7 @@ function stepSimulation(dt) {
   for (let i = props.length - 1; i >= 0; i--) {
     const p = props[i];
     if (p.fuse !== undefined) { p.fuse -= dt; if (p.fuse <= 0) destroyProp(i); }
+    else if (p.type === 'tnt' && tntDisturbed(p)) { p.fuse = TNT_PROX_FUSE; addFloatText(p.x, p.y - 44, 'FUSE LIT!', '#ff922b', 14); sfx('fire', p.x, p.y); }
   }
 
   // --- player movement ---

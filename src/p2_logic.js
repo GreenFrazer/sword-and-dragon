@@ -326,6 +326,17 @@ function checkPropsInRadius(cx, cy, rad, noTrees, tntReach) {
     if (p.fuse === undefined && Math.hypot(p.x - cx, p.y - cy) <= r + p.r) destroyProp(i);
   }
 }
+// TNT is touchy: anything that walks up to a barrel (hero, foe, companion, villager, worker) lights a short fuse
+const TNT_PROX = 14, TNT_PROX_FUSE = 0.9;
+function tntDisturbed(p) {
+  const near = (x, y, r) => Math.hypot(x - p.x, y - p.y) < p.r + r + TNT_PROX;
+  if (state === 'play' && near(player.x, player.y, 18)) return true;
+  for (const e of enemies) if (!e.flying && near(e.x, e.y, e.r || 16)) return true;
+  for (const c of companions) if (!c.down && near(c.x, c.y, c.r || 16)) return true;
+  if (village) for (const v of village.villagers) if (!v.dead && near(v.x, v.y, 12)) return true;
+  if (camp && camp.workers) for (const w of camp.workers) if (!w.dead && near(w.x, w.y, 12)) return true;
+  return false;
+}
 // fire lights a TNT barrel's fuse (dragon breath, fireballs, burning ground, a landing dragon)
 function igniteTnt(x, y, r, fuse) {
   for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - x, o.y - y) <= r + o.r) {

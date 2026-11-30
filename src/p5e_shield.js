@@ -116,11 +116,17 @@ function drawBracer(x0, y0, x1, y1, flashing) {
   const l = shieldLvl(); if (l <= 0) return;
   const mx = x0 + (x1 - x0) * 0.6, my = y0 + (y1 - y0) * 0.6, a = Math.atan2(y1 - y0, x1 - x0);
   ctx.save(); ctx.translate(mx, my); ctx.rotate(a);
-  if (player.blockFx > 0) drawGlow(0, 0, 22, '#fff3bf', player.blockFx * 2.5);
-  if (player.riposte > 0) drawGlow(0, 0, 14, '#ffd43b', 0.5 * Math.min(1, player.riposte * 2));
-  ctx.fillStyle = flashing ? '#fff' : (l >= 5 ? '#ffd43b' : SHIELD_COLS[l]); ctx.strokeStyle = l >= 5 ? '#e67700' : '#343a40'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.rect(-5, -4 - l * 0.3, 10, 8 + l * 0.6); ctx.fill(); ctx.stroke();
-  if (l >= 3) { ctx.strokeStyle = l >= 5 ? '#c92a2a' : '#495057'; ctx.beginPath(); ctx.moveTo(-2, -4); ctx.lineTo(-2, 4); ctx.moveTo(2, -4); ctx.lineTo(2, 4); ctx.stroke(); }
+  if (player.blockFx > 0) drawGlow(0, 0, 34, '#fff3bf', player.blockFx * 2.5);
+  if (player.riposte > 0) drawGlow(0, 0, 24, '#ffd43b', 0.6 * Math.min(1, player.riposte * 2));
+  // a broad curved guard plate over the forearm, with a spiked fin on the outer edge that grows with level
+  const hw = 9, hh = 7 + l; // half length along the arm, half width across it
+  ctx.fillStyle = flashing ? '#fff' : (l >= 5 ? '#ffd43b' : SHIELD_COLS[l]); ctx.strokeStyle = l >= 5 ? '#e67700' : '#212529'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-hw, -hh * 0.8); ctx.quadraticCurveTo(0, -hh * 1.25, hw, -hh); ctx.lineTo(hw, hh); ctx.quadraticCurveTo(0, hh * 1.25, -hw, hh * 0.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = flashing ? '#fff' : (l >= 4 ? '#ffd43b' : '#868e96');
+  ctx.beginPath(); ctx.moveTo(-hw * 0.6, -hh); ctx.lineTo(hw * 0.2, -hh - 4 - l); ctx.lineTo(hw * 0.8, -hh); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = l >= 5 ? '#c92a2a' : '#495057'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-hw * 0.4, -hh * 0.7); ctx.lineTo(-hw * 0.4, hh * 0.7); ctx.moveTo(hw * 0.4, -hh * 0.7); ctx.lineTo(hw * 0.4, hh * 0.7); ctx.stroke();
+  ctx.fillStyle = '#6c4a2a'; ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, TAU); ctx.fill();
   ctx.restore();
 }
 function drawHeroShield(x, y, aim, flashing) {

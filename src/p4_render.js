@@ -74,7 +74,7 @@ function render() {
       ctx.beginPath(); ctx.ellipse(e.x, e.y, 110, 80, 0, 0, TAU); ctx.fill(); ctx.stroke();
     }
   }
-  drawRareGround();
+  drawRareGround(); drawTntWarnings();
   // meteor warning rings
   for (const m of meteors) {
     ctx.strokeStyle = `rgba(255,120,30,${0.45 + 0.3 * Math.sin(time * 22)})`; ctx.fillStyle = 'rgba(255,90,20,0.12)'; ctx.lineWidth = 3;
@@ -308,6 +308,19 @@ function drawTreeBody(t, sw) {
     ctx.fillStyle = biome.leaf1; ctx.beginPath(); ctx.arc(t.x + sw * 0.5, t.y - 48, t.r, 0, TAU); ctx.fill();
     ctx.fillStyle = biome.leaf2; ctx.beginPath(); ctx.arc(t.x - 6 + sw, t.y - 54, t.r * 0.78, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(t.x - 10 + sw, t.y - 60, t.r * 0.4, 0, TAU); ctx.fill();
+  }
+}
+// a lit barrel shows the full blast radius on the ground: a pulsing red ring with a core that fills as the fuse burns down
+function drawTntWarnings() {
+  for (const p of props) {
+    if (p.type !== 'tnt' || p.fuse === undefined) continue;
+    const k = Math.max(0, Math.min(1, 1 - p.fuse / (p.fuse0 || 1))), pulse = 0.55 + 0.35 * Math.sin(time * 26), R = TNT_BLAST;
+    ctx.fillStyle = `rgba(255,30,20,${0.16 + k * 0.16})`; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, TAU); ctx.fill();
+    ctx.fillStyle = `rgba(255,140,40,${0.22 + k * 0.18})`; ctx.beginPath(); ctx.arc(p.x, p.y, R * k, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,0,0,0.55)'; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, TAU); ctx.stroke(); // dark backing so it reads on any ground
+    ctx.setLineDash([22, 12]); ctx.lineDashOffset = -time * 60;
+    ctx.strokeStyle = `rgba(255,70,50,${pulse + 0.1})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
   }
 }
 function drawProp(p) {

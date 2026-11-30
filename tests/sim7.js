@@ -9,7 +9,8 @@ const doc={getElementById:id=>els[id]||(els[id]=mkEl(canvasIds.includes(id))),ad
 let raf=null;
 const sb={document:doc,window:{innerWidth:900,innerHeight:600,devicePixelRatio:2,addEventListener(){}},performance:{now:()=>0},requestAnimationFrame:f=>{raf=f},localStorage:{getItem:()=>null,setItem(){}},Math,console,setTimeout:(f)=>{try{f()}catch(e){}}};
 sb.__SEEN=new Set();vm.createContext(sb);vm.runInContext(code,sb);
-let t=0;const step=()=>{t+=16.7;const f=raf;raf=null;f(t)};const run=s=>vm.runInContext(s,sb);
+// each frame runs under a watchdog: a frame that never finishes is reported as an error (with the game state) instead of hanging the test
+let t=0;const step=()=>{t+=16.7;sb.__raf=raf;raf=null;try{vm.runInContext('__raf('+t+')',sb,{timeout:20000})}catch(e){if(/timed out/.test(e.message)){let st='?';try{st=vm.runInContext("JSON.stringify({state,wave,ne:enemies.length,types:enemies.map(e=>e.type+':'+(e.aiState||'')+':'+e.facing),pf:player.facing,props:props.length})",sb,{timeout:1000})}catch(_){}e=new Error('frame hung (over 20s): '+st)}throw e}};const run=s=>vm.runInContext(s,sb);
 run(`meta.embers=9999;meta.unlocked={sword:true,greatsword:true,daggers:true,spear:true};meta.vit=2;meta.wind=1;selectedWeapon='${W}';renderTitleMenu()`);
 for(let i=0;i<120;i++)step();
 for(const k of ['ArrowDown','ArrowDown','Enter','ArrowRight','Enter','ArrowLeft','Escape','ArrowDown','Enter','ArrowDown','Enter','Escape','ArrowUp','ArrowUp','ArrowUp','ArrowUp'])run(`menuKey({code:'${k}'})`);

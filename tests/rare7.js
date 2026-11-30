@@ -23,7 +23,7 @@ if(seen.size<3)fail('abilities seen: '+[...seen]);if(!poolHurt)fail('pool did no
 if(run('__r.flying'))for(let i=0;i<120&&run('__r.flying');i++)step();if(run('__r.flying'))fail('stuck in the air');
 console.log('abilities ok:',[...seen].join(','));
 // rally at half health
-run('__r.cast=null;__r.flying=false;__r.hp=__r.maxHp*0.45');const n0=run('enemies.length');for(let i=0;i<5;i++)step();
+run('props=[];rarePools.length=0;__r.cast=null;__r.flying=false;__r.hp=__r.maxHp*0.45');const n0=run('enemies.length');for(let i=0;i<5;i++)step();
 if(!run('__r.rallied')||run('enemies.length')<n0+1)fail('no rally '+run('JSON.stringify({st:__r.stun,r:__r.rallied})'));
 // flee at a quarter and escape
 run('enemies.filter(e=>!e.rare).forEach(e=>killEnemy(e));__r.cast=null;__r.flying=false;__r.hp=__r.maxHp*0.2;player.x=100;player.y=100;player.invuln=99');

@@ -327,7 +327,8 @@ function checkPropsInRadius(cx, cy, rad, noTrees, tntReach) {
   }
 }
 // TNT is touchy: anything that walks up to a barrel (hero, foe, companion, villager, worker) lights a short fuse
-const TNT_PROX = 14, TNT_PROX_FUSE = 0.9;
+const TNT_PROX = 14, TNT_PROX_FUSE = 1.1, TNT_BLAST = 240; // TNT_BLAST: radius that hurts everyone, shown as the warning circle
+function lightFuse(o, t) { o.fuse = t; o.fuse0 = Math.max(0.01, t); }
 function tntDisturbed(p) {
   const near = (x, y, r) => Math.hypot(x - p.x, y - p.y) < p.r + r + TNT_PROX;
   if (state === 'play' && near(player.x, player.y, 18)) return true;
@@ -340,7 +341,7 @@ function tntDisturbed(p) {
 // fire lights a TNT barrel's fuse (dragon breath, fireballs, burning ground, a landing dragon)
 function igniteTnt(x, y, r, fuse) {
   for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - x, o.y - y) <= r + o.r) {
-    o.fuse = fuse === undefined ? 0.7 : fuse; addFloatText(o.x, o.y - 44, 'FUSE LIT!', '#ff922b', 14);
+    lightFuse(o, fuse === undefined ? 0.7 : fuse); addFloatText(o.x, o.y - 44, 'FUSE LIT!', '#ff922b', 14);
   }
 }
 function explosionFx(x, y, r, color, big) {
@@ -354,18 +355,18 @@ function explosionFx(x, y, r, color, big) {
 function destroyProp(idx) {
   const p = props[idx]; props.splice(idx, 1); questEvent('crate');
   if (p.type === 'tnt') {
-    explosionFx(p.x, p.y, 175, '#ff922b', true);
+    explosionFx(p.x, p.y, TNT_BLAST, '#ff922b', true); shake = Math.max(shake, 18); zoomKick = Math.max(zoomKick, 0.03);
     addFloatText(p.x, p.y - 30, 'BOOM!', '#ff922b', 20);
     forEachEnemy(e => {
-      if (!e.flying && Math.hypot(e.x - p.x, e.y - p.y) <= 175 + e.r) {
+      if (!e.flying && Math.hypot(e.x - p.x, e.y - p.y) <= TNT_BLAST + e.r) {
         e.hasShield = false; damageEnemy(e, 95, Math.atan2(e.y - p.y, e.x - p.x), 420, true);
       }
     });
     // the blast does not care whose side you are on
     const td = Math.round(30 + wave * 2.5);
-    if (state === 'play' && Math.hypot(player.x - p.x, player.y - p.y) <= 160) damagePlayer(td, p.x, p.y, true);
-    for (const c of companions) if (!c.down && Math.hypot(c.x - p.x, c.y - p.y) <= 160 + c.r) damageComp(c, Math.round(td * 0.7), p.x, p.y);
-    for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - p.x, o.y - p.y) < 175) o.fuse = 0.25;
+    if (state === 'play' && Math.hypot(player.x - p.x, player.y - p.y) <= TNT_BLAST) damagePlayer(td, p.x, p.y, true);
+    for (const c of companions) if (!c.down && Math.hypot(c.x - p.x, c.y - p.y) <= TNT_BLAST + c.r) damageComp(c, Math.round(td * 0.7), p.x, p.y);
+    for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - p.x, o.y - p.y) < TNT_BLAST) lightFuse(o, 0.3);
   } else {
     spawnBurst(p.x, p.y - 10, '#b08968', 14, 'dot');
     const roll = Math.random();
@@ -502,7 +503,12 @@ function cashOutRun() {
   meta.embers += earned; saveMeta(); sagaNotePaid();
   if (wave > bestWave) { bestWave = wave; try { localStorage.setItem('swordDragonBestWave', String(bestWave)); } catch (e) {} }
 }
-function normalizeAngle(a) { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; }
+// wraps an angle into (-PI, PI] in one step, so a huge or non-finite value can never spin a loop
+function normalizeAngle(a) {
+  if (!isFinite(a)) return 0;
+  if (a > Math.PI || a < -Math.PI) { a = ((a + Math.PI) % TAU + TAU) % TAU - Math.PI; if (a === -Math.PI) a = Math.PI; }
+  return a;
+}
 
 // ======================= EFFECT HELPERS =======================
 function flash(c, a) { flashC = c; flashA = Math.max(flashA, a); }

@@ -82,7 +82,7 @@ function stepSimulation(dt) {
   for (let i = props.length - 1; i >= 0; i--) {
     const p = props[i];
     if (p.fuse !== undefined) { p.fuse -= dt; if (p.fuse <= 0) destroyProp(i); }
-    else if (p.type === 'tnt' && tntDisturbed(p)) { p.fuse = TNT_PROX_FUSE; addFloatText(p.x, p.y - 44, 'FUSE LIT!', '#ff922b', 14); sfx('fire', p.x, p.y); }
+    else if (p.type === 'tnt' && tntDisturbed(p)) { lightFuse(p, TNT_PROX_FUSE); addFloatText(p.x, p.y - 44, 'FUSE LIT!', '#ff922b', 14); sfx('fire', p.x, p.y); }
   }
 
   // --- player movement ---
@@ -407,7 +407,7 @@ function updateDragon(d, dt) {
     sfx('fire'); shake = Math.max(shake, 4);
     const pd = Math.hypot(player.x - d.x, player.y - d.y), pa = Math.atan2(player.y - d.y, player.x - d.x);
     if (pd < 340 && Math.abs(normalizeAngle(pa - d.facing)) < 0.42) damagePlayer(Math.round(d.damage * 1.15), d.x, d.y);
-    for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - d.x, o.y - d.y) < 340 && Math.abs(normalizeAngle(Math.atan2(o.y - d.y, o.x - d.x) - d.facing)) < 0.46) igniteTnt(o.x, o.y, 0);
+    for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - d.x, o.y - d.y) < 340 && Math.abs(normalizeAngle(Math.atan2(o.y - d.y, o.x - d.x) - d.facing)) < 0.46) igniteTnt(o.x, o.y, 0, 0.6);
     for (const c of companions) if (!c.down && Math.hypot(c.x - d.x, c.y - d.y) < 340 && Math.abs(normalizeAngle(Math.atan2(c.y - d.y, c.x - d.x) - d.facing)) < 0.46) damageComp(c, d.damage, d.x, d.y);
     if (d.aiTimer <= 0) { // the breath leaves the ground burning along its line
       for (const r of [120, 215, 310]) dragonFirePool(d, d.x + Math.cos(d.facing) * r, d.y + Math.sin(d.facing) * r, 50, 4.5);

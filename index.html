@@ -1502,7 +1502,7 @@ function damagePlayer(amount, fromX, fromY) {
   }
   if (player.mount) dismount('dazed');
   questEvent('hurt');
-  let dmg = Math.max(4, Math.round(amount * Math.max(0.15, 1 - player.armor - gM().dr - (hasBuff('salve') ? 0.2 : 0)) * (player.barrier > 0 ? 0.5 : 1)));
+  let dmg = Math.max(4, Math.round(amount * Math.max(0.15, 1 - player.armor - gM().dr - (hasBuff('salve') ? 0.1 : 0)) * (player.barrier > 0 ? 0.5 : 1)));
   player.hp -= dmg; player.invuln = 0.65; player.hitFlash = 0.2; shake = 10; flash('#ff2a2a', 0.28);
   combo = Math.floor(combo / 2);
   const ang = Math.atan2(player.y - fromY, player.x - fromX);
@@ -1579,22 +1579,37 @@ function deflectProjectiles(cx, cy, rad) {
 // ======================= UPGRADES & SHOP =======================
 var activeBuffs = {};
 const hasBuff = id => !!(activeBuffs[id] > 0);
+// timed brews and charms: modest edges for long, hard runs (the merchant offers a random two, one purchase per visit)
 const BUFFS = {
-  brew:  { icon: '🍺', name: "Berserker Brew", desc: '+25% damage', waves: 2, cost: 60, per: 8 },
-  tonic: { icon: '💨', name: 'Fleetfoot Tonic', desc: '+20% move speed', waves: 2, cost: 40, per: 6 },
-  salve: { icon: '🛡️', name: 'Ironhide Salve', desc: '-20% damage taken', waves: 2, cost: 55, per: 7 },
-  charm: { icon: '🍀', name: 'Lucky Charm', desc: '+50% gold from kills', waves: 2, cost: 35, per: 5 },
-  mark:  { icon: '🎯', name: "Hunter's Mark", desc: '+15% crit chance', waves: 2, cost: 50, per: 7 }
+  brew:  { icon: '🍺', name: "Berserker Brew", desc: '+12% damage', waves: 2, cost: 60, per: 8 },
+  tonic: { icon: '💨', name: 'Fleetfoot Tonic', desc: '+10% move speed', waves: 2, cost: 40, per: 6 },
+  salve: { icon: '🛡️', name: 'Ironhide Salve', desc: '-10% damage taken', waves: 2, cost: 55, per: 7 },
+  charm: { icon: '🍀', name: 'Lucky Charm', desc: '+25% gold from kills', waves: 2, cost: 35, per: 5 },
+  mark:  { icon: '🎯', name: "Hunter's Mark", desc: '+7% crit chance', waves: 2, cost: 50, per: 7 }
 };
 const HIRES = {
-  squire: { name: 'Hired Sellsword', cost: 90, per: 12 },
-  ranger: { name: 'Hired Archer', cost: 80, per: 10 },
-  elf: { name: 'Hired Elf Archer', cost: 135, per: 16 },
-  cleric: { name: 'Hired Healer', cost: 85, per: 10 }
+  squire: { name: 'Hired Sellsword', cost: 90, per: 12, w: 1 },
+  ranger: { name: 'Hired Archer', cost: 80, per: 10, w: 1 },
+  elf: { name: 'Hired Elf Archer', cost: 135, per: 16, w: 0.6 },
+  elfblade: { name: 'Hired Elf Swordsman', cost: 135, per: 16, w: 0.6 },
+  cleric: { name: 'Hired Healer', cost: 85, per: 10, w: 0.9 }
 };
 const HIRE_WAVES = 3; // maximum contract length
 var hireSel = {}; // chosen contract length per hire type (1..HIRE_WAVES)
-const hireWavesFor = k => Math.max(1, Math.min(HIRE_WAVES, hireSel[k] || HIRE_WAVES));
+// what this merchant visit offers: a random handful of hirelings (some on a fixed contract) and a random two brews/charms
+var shopOffer = { hires: [], buffs: [], buffBought: false };
+function pickWeighted(keys, wt) { let t = 0; for (const k of keys) t += wt(k); let r = Math.random() * t; for (const k of keys) { r -= wt(k); if (r <= 0) return k; } return keys[keys.length - 1]; }
+function rollShopOffer() {
+  const pool = Object.keys(HIRES), hires = [], n = wave >= 6 ? 3 : 2;
+  while (hires.length < n && pool.length) {
+    const k = pickWeighted(pool, k => HIRES[k].w); pool.splice(pool.indexOf(k), 1);
+    hires.push({ k, fixed: Math.random() < 0.45 ? 1 + Math.floor(Math.random() * HIRE_WAVES) : 0 });
+  }
+  const bk = Object.keys(BUFFS).sort(() => Math.random() - 0.5);
+  shopOffer = { hires, buffs: bk.slice(0, 2), buffBought: false };
+  hireSel = {};
+}
+const hireWavesFor = k => { const o = shopOffer.hires.find(h => h.k === k); return o && o.fixed ? o.fixed : Math.max(1, Math.min(HIRE_WAVES, hireSel[k] || HIRE_WAVES)); };
 const hireCost = k => Math.round((HIRES[k].cost + wave * HIRES[k].per) * hireWavesFor(k) / HIRE_WAVES);
 function renderBuffHud() {
   const parts = [];
@@ -1618,20 +1633,20 @@ function tickWaveTimers() {
 var shopFlash = '';
 function renderShop() {
   const box = $('shop-box'), scrollY = $('merchant-modal').scrollTop; $('shop-gold').textContent = gold; box.innerHTML = '';
-  const hireItems = Object.keys(HIRES).map(k => { const h = HIRES[k], t = CTYPES[k], n = hireWavesFor(k);
-    return { key: 'h' + k, hire: k, icon: t.icon, name: h.name, desc: t.desc, tag: '', cost: hireCost(k), ok: () => companions.length < 3, no: 'Party full',
-      fn: () => { recruitCompanion(k, { hired: true, name: h.name.replace('Hired ', ''), wavesLeft: n }); } }; });
+  const hireItems = shopOffer.hires.map(o => { const k = o.k, h = HIRES[k], t = CTYPES[k], n = hireWavesFor(k);
+    return { key: 'h' + k, hire: k, fixed: o.fixed, icon: t.icon, name: h.name, desc: t.desc, tag: o.fixed ? `Contract: ${n} wave${n > 1 ? 's' : ''} only` : '', cost: hireCost(k), ok: () => companions.length < 3, no: 'Party full',
+      fn: () => { recruitCompanion(k, { hired: true, name: h.name.replace('Hired ', ''), wavesLeft: n }); shopOffer.hires = shopOffer.hires.filter(x => x !== o); } }; });
   const sections = [
-    ['⚔️ Hire help', `Party ${companions.length}/3`, hireItems],
-    ['🧪 Brews & charms', '2 waves each', Object.keys(BUFFS).map(k => { const b = BUFFS[k];
-      return { key: 'b' + k, icon: b.icon, name: b.name, desc: b.desc, tag: hasBuff(k) ? `Refresh · ${activeBuffs[k]}w left` : `${b.waves} waves`, cost: b.cost + wave * b.per, ok: () => true,
-        fn: () => { activeBuffs[k] = b.waves; renderBuffHud(); } }; })],
+    ['⚔️ Hire help', hireItems.length ? `Party ${companions.length}/3` : 'No one else for hire', hireItems],
+    ['🧪 Brews & charms', shopOffer.buffBought ? 'Bought this visit' : 'One per visit · 2 waves', shopOffer.buffs.map(k => { const b = BUFFS[k];
+      return { key: 'b' + k, icon: b.icon, name: b.name, desc: b.desc, tag: hasBuff(k) ? `Refresh · ${activeBuffs[k]}w left` : `${b.waves} waves`, cost: b.cost + wave * b.per, ok: () => !shopOffer.buffBought, no: 'One per visit',
+        fn: () => { activeBuffs[k] = b.waves; shopOffer.buffBought = true; renderBuffHud(); } }; })],
     ['🪵 Timber', `${wood} logs carried`, [
       { key: 'w1', icon: '🪵', name: 'Sell timber', desc: `${wood} logs → ${wood * 4}G (keep some for village repairs!)`, tag: '', cost: 0, ok: () => wood > 0, no: 'No logs', fn: () => { gold += wood * 4; wood = 0; } }
     ]],
     ['🩹 Supplies', 'Instant', [
-      { key: 's1', icon: '🧪', name: 'Healing Draught', desc: 'Heal 50% HP', cost: 30 + wave * 5, ok: () => player.hp < player.maxHp, no: 'Already healthy', fn: () => healPlayer(Math.round(player.maxHp * 0.5)) },
-      { key: 's2', icon: '🩹', name: 'Field Medic', desc: 'Heal & revive all companions', cost: 35 + wave * 4, ok: () => companions.some(c => c.down || c.hp < c.maxHp), no: 'No one needs it', fn: () => { for (const c of companions) { c.down = false; c.hp = c.maxHp; c.invuln = 1; } } }
+      { key: 's1', icon: '🧪', name: 'Healing Draught', desc: 'Heal 25% HP', cost: 30 + wave * 5, ok: () => player.hp < player.maxHp, no: 'Already healthy', fn: () => healPlayer(Math.round(player.maxHp * 0.25)) },
+      { key: 's2', icon: '🩹', name: 'Field Medic', desc: 'Heal & revive all companions', cost: 250, ok: () => companions.some(c => c.down || c.hp < c.maxHp), no: 'No one needs it', fn: () => { for (const c of companions) { c.down = false; c.hp = c.maxHp; c.invuln = 1; } } }
     ]]
   ];
   sections.forEach(([title, note, items]) => {
@@ -1644,7 +1659,7 @@ function renderShop() {
       b.innerHTML = `<span class="si-ico">${it.icon}</span><span class="si-txt"><b>${it.name}</b><em>${it.desc}</em>${it.tag ? `<u>${it.tag}</u>` : ''}</span><span class="si-price${blocked ? ' no' : poor ? ' poor' : ''}">${why ? `<small>${why}</small>` : `${it.cost}<small>${poor ? `short ${it.cost - gold}` : 'GOLD'}</small>`}</span>`;
       b.onclick = ev => { if (ev) ev.stopPropagation(); if (gold < it.cost || !it.ok()) return; gold -= it.cost; it.fn(); sfx('coin'); shopFlash = it.key; renderShop(); };
       card.appendChild(b);
-      if (it.hire) {
+      if (it.hire && !it.fixed) {
         const seg = document.createElement('div'); seg.className = 'hire-seg';
         for (let n = 1; n <= HIRE_WAVES; n++) {
           const s = document.createElement('button'); s.className = 'hire-n' + (n === hireWavesFor(it.hire) ? ' on' : ''); s.textContent = n + (n > 1 ? ' waves' : ' wave');
@@ -1658,7 +1673,7 @@ function renderShop() {
   });
   $('merchant-modal').scrollTop = scrollY;
 }
-function openMerchant() { shopFlash = ''; renderShop(); $('merchant-modal').scrollTop = 0; $('merchant-modal').style.display = 'flex'; }
+function openMerchant() { shopFlash = ''; rollShopOffer(); renderShop(); $('merchant-modal').scrollTop = 0; $('merchant-modal').style.display = 'flex'; }
 function closeMerchant() {
   if ($('merchant-modal').style.display === 'none') return;
   $('merchant-modal').style.display = 'none'; wave++; state = 'play'; inscribeSaga(wave); startWave(wave); sfx('wave');
@@ -1687,6 +1702,7 @@ const CTYPES = {
   squire: { name: 'Squire', hp: 150, dmg: 17, speed: 178, r: 20, atk: 0.75, icon: '🛡️', desc: 'Tanky melee guardian. Draws enemy attention.' },
   ranger: { name: 'Ranger', hp: 85, dmg: 15, speed: 168, r: 17, atk: 0.95, icon: '🏹', desc: 'Fires arrows from range. Fragile — keep her alive.' },
   elf: { name: 'Elf Archer', hp: 78, dmg: 14, speed: 186, r: 17, atk: 0.5, icon: '🧝', hireOnly: true, desc: 'Swift elven bowmistress. Looses fast, fast arrows from range.' },
+  elfblade: { name: 'Elf Swordsman', hp: 78, dmg: 14, speed: 186, r: 17, atk: 0.5, icon: '🗡️', hireOnly: true, desc: 'Swift elven bladesman. Darts in with quick, quick sword cuts.' },
   cleric: { name: 'Cleric', hp: 100, dmg: 9, speed: 162, r: 17, atk: 1.3, icon: '✨', desc: 'Heals you and your allies every few seconds.' }
 };
 const FORMATION = [[-70, 46], [72, 50], [0, -62]];
@@ -1699,7 +1715,7 @@ const NAMES_F = ['Mira', 'Elara', 'Brynn', 'Isolde', 'Tamsin', 'Wren', 'Freya', 
 const NAMES_M = ['Aldric', 'Bram', 'Cedric', 'Dunstan', 'Edric', 'Garrick', 'Hale', 'Osric', 'Tobin', 'Wulf'];
 function recruitCompanion(type, opts) {
   const t = CTYPES[type];
-  const fem = type === 'elf' ? true : Math.random() < 0.5, pool = fem ? NAMES_F : NAMES_M;
+  const fem = type === 'elf' ? true : type === 'elfblade' ? false : Math.random() < 0.5, pool = fem ? NAMES_F : NAMES_M;
   const role = (opts && opts.name) || t.name;
   const c = { ally: true, type, fem, name: pool[Math.floor(Math.random() * pool.length)] + ' the ' + role, x: player.x + rand(-50, 50), y: player.y + 40, vx: 0, vy: 0, facing: 0, walkPhase: 0, r: t.r,
     lvl: wave, hp: 1, maxHp: 1, down: false, invuln: 0, hitFlash: 0, atkCd: 0.5, aim: 0, healCd: 2, rev: 0, windup: 0, hasShield: type === 'squire', stun: 0, slot: companions.length, gx: 0, gy: 0 };
@@ -1994,7 +2010,7 @@ function updateCompanion(c, dt) {
   if (Math.hypot(c.x - player.x, c.y - player.y) > 700) { c.x = ax; c.y = ay; spawnBurst(c.x, c.y - 20, '#b2f2bb', 8, 'ember'); }
   const { en, ed } = nearestEnemyTo(c.x, c.y, 560);
 
-  if (c.type === 'squire') {
+  if (c.type === 'squire' || c.type === 'elfblade') {
     if (en && ed < 520) {
       const stop = c.r + en.r + 20;
       if (ed > stop) moveCompanion(c, en.x, en.y, speed, dt);
@@ -2003,9 +2019,9 @@ function updateCompanion(c, dt) {
         if (c.atkCd <= 0) {
           c.atkCd = T.atk; c.windup = 0.14; const dmg = compDmg(c);
           suppressUlt = true;
-          forEachEnemy(o => { if (!o.flying && Math.hypot(o.x - c.x, o.y - c.y) <= c.r + o.r + 30) damageEnemy(o, dmg, Math.atan2(o.y - c.y, o.x - c.x), 170, false, false, c); });
+          forEachEnemy(o => { if (!o.flying && Math.hypot(o.x - c.x, o.y - c.y) <= c.r + o.r + 30) damageEnemy(o, dmg, Math.atan2(o.y - c.y, o.x - c.x), c.type === 'elfblade' ? 110 : 170, false, false, c); });
           suppressUlt = false;
-          slashes.push({ x: c.x, y: c.y - 20, ang: c.facing, dir: Math.random() < 0.5 ? 1 : -1, life: 0.16, maxLife: 0.16, R: 52, color: '#a5d8ff' });
+          slashes.push({ x: c.x, y: c.y - 20, ang: c.facing, dir: Math.random() < 0.5 ? 1 : -1, life: 0.16, maxLife: 0.16, R: 52, color: c.type === 'elfblade' ? '#b2f2bb' : '#a5d8ff' });
         }
       }
     } else if (Math.hypot(c.x - ax, c.y - ay) > 34) moveCompanion(c, ax, ay, speed * 1.2, dt);
@@ -2146,7 +2162,7 @@ function stepSimulation(dt) {
     player.dashTime -= dt; player.x += player.dashVx * dt; player.y += player.dashVy * dt;
     ghosts.push({ x: player.x, y: player.y, facing: player.facing, walkPhase: player.walkPhase, life: 0.26 });
   } else {
-    const spdm = player.speed * (1 + gM().spd + (hasBuff('tonic') ? 0.2 : 0) + (frenzyT > 0 ? 0.18 : 0)) * mountSpeedMul();
+    const spdm = player.speed * (1 + gM().spd + (hasBuff('tonic') ? 0.1 : 0) + (frenzyT > 0 ? 0.18 : 0)) * mountSpeedMul();
     const ak = 1 - Math.pow(0.8, dt * 60); // frame-rate independent acceleration
     player.vx += (inp.ix * spdm - player.vx) * ak; player.vy += (inp.iy * spdm - player.vy) * ak;
     player.x += player.vx * dt; player.y += player.vy * dt;
@@ -2901,8 +2917,8 @@ function drawPickup(pk) {
   }
 }
 
-const TYPE_COL = { herald: '#7048e8', rare: '#3b3f4a', grunt: '#c92a2a', shield: '#495057', brute: '#862e9c', archer: '#2f9e44', bomber: '#e67700', squire: '#4c6ef5', ranger: '#12b886', elf: '#2b8a3e', cleric: '#f1f3f5' };
-const EYE_COL = { herald: '#222', rare: '#e7f5ff', grunt: '#ff2a2a', shield: '#ff2a2a', brute: '#ffd43b', archer: '#ffe066', bomber: '#ff922b', squire: '#4dabf7', ranger: '#4dabf7', elf: '#8ce99a', cleric: '#74c0fc' };
+const TYPE_COL = { herald: '#7048e8', rare: '#3b3f4a', grunt: '#c92a2a', shield: '#495057', brute: '#862e9c', archer: '#2f9e44', bomber: '#e67700', squire: '#4c6ef5', ranger: '#12b886', elf: '#2b8a3e', elfblade: '#2b8a3e', cleric: '#f1f3f5' };
+const EYE_COL = { herald: '#222', rare: '#e7f5ff', grunt: '#ff2a2a', shield: '#ff2a2a', brute: '#ffd43b', archer: '#ffe066', bomber: '#ff922b', squire: '#4dabf7', ranger: '#4dabf7', elf: '#8ce99a', elfblade: '#8ce99a', cleric: '#74c0fc' };
 
 // ---------- procedural character animation: bob, lean, squash & stretch, lunge, springs, footsteps ----------
 function charAnim(ent, isPlayer) {
@@ -2974,7 +2990,7 @@ function drawHumanoid(ent, isPlayer) {
   ctx.fillStyle = '#5c3a21'; ctx.fillRect(-12, -18, 24, 5); ctx.fillStyle = '#ffd43b'; ctx.fillRect(-2, -18, 4, 5);
   if (type === 'shield' || type === 'brute') { ctx.fillStyle = flashing ? '#fff' : '#6c757d'; ctx.beginPath(); ctx.arc(-11, -34, 6, 0, TAU); ctx.arc(11, -34, 6, 0, TAU); ctx.fill(); }
   // long hair behind the head (female heroes and companions)
-  const hairCol = flashing ? '#fff' : (isPlayer ? '#e6b45e' : type === 'elf' ? '#f1e6a6' : (type === 'cleric' ? '#c9a46a' : (type === 'squire' ? '#8a4b2a' : '#3b2a1a')));
+  const hairCol = flashing ? '#fff' : (isPlayer ? '#e6b45e' : (type === 'elf' || type === 'elfblade') ? '#f1e6a6' : (type === 'cleric' ? '#c9a46a' : (type === 'squire' ? '#8a4b2a' : '#3b2a1a')));
   if (fem) { ctx.fillStyle = hairCol; ctx.beginPath(); rrect(-11, -52, 22, 30 + Math.sin(ent.walkPhase) * 1.5, 9); ctx.fill(); }
   // head
   ctx.fillStyle = flashing ? '#fff' : ((isPlayer || ent.ally) ? '#ffdbac' : '#94d82d');
@@ -2984,11 +3000,11 @@ function drawHumanoid(ent, isPlayer) {
     ctx.fillStyle = fem ? hairCol : '#3b2a1a'; ctx.beginPath(); ctx.arc(0, -48, 10, Math.PI, TAU); ctx.fill();
     ctx.fillStyle = '#222'; ctx.fillRect(-4 + sideFlip * 2, -45, 2.5, 3); ctx.fillRect(2 + sideFlip * 2, -45, 2.5, 3);
   } else {
-    if (type === 'archer' || type === 'ranger' || type === 'elf') { ctx.fillStyle = flashing ? '#fff' : (ent.ally ? (type === 'elf' ? '#5c940d' : '#0b7a5a') : '#1b6b30'); ctx.beginPath(); ctx.arc(0, -46, 11.5, Math.PI * 0.95, TAU * 1.03); ctx.fill(); }
+    if (type === 'archer' || type === 'ranger' || type === 'elf' || type === 'elfblade') { ctx.fillStyle = flashing ? '#fff' : (ent.ally ? ((type === 'elf' || type === 'elfblade') ? '#5c940d' : '#0b7a5a') : '#1b6b30'); ctx.beginPath(); ctx.arc(0, -46, 11.5, Math.PI * 0.95, TAU * 1.03); ctx.fill(); }
     if (type === 'shield' || type === 'brute' || type === 'squire') { ctx.fillStyle = flashing ? '#fff' : (ent.ally ? '#ced4da' : '#868e96'); ctx.beginPath(); ctx.arc(0, -47, 10.5, Math.PI, TAU); ctx.fill(); ctx.fillRect(-1.5, -57, 3, 8); if (ent.ally) { ctx.fillStyle = '#e03131'; ctx.fillRect(-2, -62, 4, 7); } }
     if (type === 'cleric') { ctx.fillStyle = flashing ? '#fff' : '#f8f9fa'; ctx.beginPath(); ctx.arc(0, -46, 11.5, Math.PI * 0.9, TAU * 1.05); ctx.fill(); ctx.fillStyle = '#ffd43b'; ctx.fillRect(-4, -57, 8, 3); }
     if (fem) { ctx.fillStyle = hairCol; ctx.beginPath(); ctx.arc(0, -46, 10.5, Math.PI * 1.02, TAU * 0.99); ctx.fill(); }
-    if (type === 'elf') { // pointed ears
+    if (type === 'elf' || type === 'elfblade') { // pointed ears
       ctx.fillStyle = flashing ? '#fff' : '#ffdbac'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 9, -48); ctx.lineTo(s * 19, -55); ctx.lineTo(s * 10, -42); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     }
@@ -3341,11 +3357,11 @@ function initPlayerExtras(p) {
   return p;
 }
 const gM = () => player.g || zeroG();
-function atkDmg() { return Math.round(player.damage * (1 + gM().dmg + meta.might * 0.05) * (hasBuff('brew') ? 1.25 : 1) * (frenzyT > 0 ? 1.4 : 1)); }
-function critCh() { return Math.min(0.85, player.crit + gM().crit + (hasBuff('mark') ? 0.15 : 0)); }
+function atkDmg() { return Math.round(player.damage * (1 + gM().dmg + meta.might * 0.05) * (hasBuff('brew') ? 1.12 : 1) * (frenzyT > 0 ? 1.4 : 1)); }
+function critCh() { return Math.min(0.85, player.crit + gM().crit + (hasBuff('mark') ? 0.07 : 0)); }
 function vampAmt() { return player.vamp + gM().vamp; }
 function cdrMul() { return 1 - gM().cdr; }
-function goldMul() { return (bloodMoon ? 2 : 1) * (runOmen && runOmen.gold || 1) * (1 + gM().gold + meta.fort * 0.1 + (hasBuff('charm') ? 0.5 : 0)); }
+function goldMul() { return (bloodMoon ? 2 : 1) * (runOmen && runOmen.gold || 1) * (1 + gM().gold + meta.fort * 0.1 + (hasBuff('charm') ? 0.25 : 0)); }
 
 // ---------- gear / loot ----------
 let gear = { weapon: null, armor: null, trinket: null };

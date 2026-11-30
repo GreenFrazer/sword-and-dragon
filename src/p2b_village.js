@@ -5,6 +5,7 @@ const CTYPES = {
   squire: { name: 'Squire', hp: 150, dmg: 17, speed: 178, r: 20, atk: 0.75, icon: '🛡️', desc: 'Tanky melee guardian. Draws enemy attention.' },
   ranger: { name: 'Ranger', hp: 85, dmg: 15, speed: 168, r: 17, atk: 0.95, icon: '🏹', desc: 'Fires arrows from range. Fragile — keep her alive.' },
   elf: { name: 'Elf Archer', hp: 78, dmg: 14, speed: 186, r: 17, atk: 0.5, icon: '🧝', hireOnly: true, desc: 'Swift elven bowmistress. Looses fast, fast arrows from range.' },
+  elfblade: { name: 'Elf Swordsman', hp: 78, dmg: 14, speed: 186, r: 17, atk: 0.5, icon: '🗡️', hireOnly: true, desc: 'Swift elven bladesman. Darts in with quick, quick sword cuts.' },
   cleric: { name: 'Cleric', hp: 100, dmg: 9, speed: 162, r: 17, atk: 1.3, icon: '✨', desc: 'Heals you and your allies every few seconds.' }
 };
 const FORMATION = [[-70, 46], [72, 50], [0, -62]];
@@ -17,7 +18,7 @@ const NAMES_F = ['Mira', 'Elara', 'Brynn', 'Isolde', 'Tamsin', 'Wren', 'Freya', 
 const NAMES_M = ['Aldric', 'Bram', 'Cedric', 'Dunstan', 'Edric', 'Garrick', 'Hale', 'Osric', 'Tobin', 'Wulf'];
 function recruitCompanion(type, opts) {
   const t = CTYPES[type];
-  const fem = type === 'elf' ? true : Math.random() < 0.5, pool = fem ? NAMES_F : NAMES_M;
+  const fem = type === 'elf' ? true : type === 'elfblade' ? false : Math.random() < 0.5, pool = fem ? NAMES_F : NAMES_M;
   const role = (opts && opts.name) || t.name;
   const c = { ally: true, type, fem, name: pool[Math.floor(Math.random() * pool.length)] + ' the ' + role, x: player.x + rand(-50, 50), y: player.y + 40, vx: 0, vy: 0, facing: 0, walkPhase: 0, r: t.r,
     lvl: wave, hp: 1, maxHp: 1, down: false, invuln: 0, hitFlash: 0, atkCd: 0.5, aim: 0, healCd: 2, rev: 0, windup: 0, hasShield: type === 'squire', stun: 0, slot: companions.length, gx: 0, gy: 0 };
@@ -312,7 +313,7 @@ function updateCompanion(c, dt) {
   if (Math.hypot(c.x - player.x, c.y - player.y) > 700) { c.x = ax; c.y = ay; spawnBurst(c.x, c.y - 20, '#b2f2bb', 8, 'ember'); }
   const { en, ed } = nearestEnemyTo(c.x, c.y, 560);
 
-  if (c.type === 'squire') {
+  if (c.type === 'squire' || c.type === 'elfblade') {
     if (en && ed < 520) {
       const stop = c.r + en.r + 20;
       if (ed > stop) moveCompanion(c, en.x, en.y, speed, dt);
@@ -321,9 +322,9 @@ function updateCompanion(c, dt) {
         if (c.atkCd <= 0) {
           c.atkCd = T.atk; c.windup = 0.14; const dmg = compDmg(c);
           suppressUlt = true;
-          forEachEnemy(o => { if (!o.flying && Math.hypot(o.x - c.x, o.y - c.y) <= c.r + o.r + 30) damageEnemy(o, dmg, Math.atan2(o.y - c.y, o.x - c.x), 170, false, false, c); });
+          forEachEnemy(o => { if (!o.flying && Math.hypot(o.x - c.x, o.y - c.y) <= c.r + o.r + 30) damageEnemy(o, dmg, Math.atan2(o.y - c.y, o.x - c.x), c.type === 'elfblade' ? 110 : 170, false, false, c); });
           suppressUlt = false;
-          slashes.push({ x: c.x, y: c.y - 20, ang: c.facing, dir: Math.random() < 0.5 ? 1 : -1, life: 0.16, maxLife: 0.16, R: 52, color: '#a5d8ff' });
+          slashes.push({ x: c.x, y: c.y - 20, ang: c.facing, dir: Math.random() < 0.5 ? 1 : -1, life: 0.16, maxLife: 0.16, R: 52, color: c.type === 'elfblade' ? '#b2f2bb' : '#a5d8ff' });
         }
       }
     } else if (Math.hypot(c.x - ax, c.y - ay) > 34) moveCompanion(c, ax, ay, speed * 1.2, dt);

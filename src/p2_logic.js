@@ -412,7 +412,7 @@ function damagePlayer(amount, fromX, fromY) {
   }
   if (player.mount) dismount('dazed');
   questEvent('hurt');
-  let dmg = Math.max(4, Math.round(amount * Math.max(0.15, 1 - player.armor - gM().dr - (hasBuff('salve') ? 0.2 : 0)) * (player.barrier > 0 ? 0.5 : 1)));
+  let dmg = Math.max(4, Math.round(amount * Math.max(0.15, 1 - player.armor - gM().dr - (hasBuff('salve') ? 0.1 : 0)) * (player.barrier > 0 ? 0.5 : 1)));
   player.hp -= dmg; player.invuln = 0.65; player.hitFlash = 0.2; shake = 10; flash('#ff2a2a', 0.28);
   combo = Math.floor(combo / 2);
   const ang = Math.atan2(player.y - fromY, player.x - fromX);
@@ -489,22 +489,37 @@ function deflectProjectiles(cx, cy, rad) {
 // ======================= UPGRADES & SHOP =======================
 var activeBuffs = {};
 const hasBuff = id => !!(activeBuffs[id] > 0);
+// timed brews and charms: modest edges for long, hard runs (the merchant offers a random two, one purchase per visit)
 const BUFFS = {
-  brew:  { icon: '🍺', name: "Berserker Brew", desc: '+25% damage', waves: 2, cost: 60, per: 8 },
-  tonic: { icon: '💨', name: 'Fleetfoot Tonic', desc: '+20% move speed', waves: 2, cost: 40, per: 6 },
-  salve: { icon: '🛡️', name: 'Ironhide Salve', desc: '-20% damage taken', waves: 2, cost: 55, per: 7 },
-  charm: { icon: '🍀', name: 'Lucky Charm', desc: '+50% gold from kills', waves: 2, cost: 35, per: 5 },
-  mark:  { icon: '🎯', name: "Hunter's Mark", desc: '+15% crit chance', waves: 2, cost: 50, per: 7 }
+  brew:  { icon: '🍺', name: "Berserker Brew", desc: '+12% damage', waves: 2, cost: 60, per: 8 },
+  tonic: { icon: '💨', name: 'Fleetfoot Tonic', desc: '+10% move speed', waves: 2, cost: 40, per: 6 },
+  salve: { icon: '🛡️', name: 'Ironhide Salve', desc: '-10% damage taken', waves: 2, cost: 55, per: 7 },
+  charm: { icon: '🍀', name: 'Lucky Charm', desc: '+25% gold from kills', waves: 2, cost: 35, per: 5 },
+  mark:  { icon: '🎯', name: "Hunter's Mark", desc: '+7% crit chance', waves: 2, cost: 50, per: 7 }
 };
 const HIRES = {
-  squire: { name: 'Hired Sellsword', cost: 90, per: 12 },
-  ranger: { name: 'Hired Archer', cost: 80, per: 10 },
-  elf: { name: 'Hired Elf Archer', cost: 135, per: 16 },
-  cleric: { name: 'Hired Healer', cost: 85, per: 10 }
+  squire: { name: 'Hired Sellsword', cost: 90, per: 12, w: 1 },
+  ranger: { name: 'Hired Archer', cost: 80, per: 10, w: 1 },
+  elf: { name: 'Hired Elf Archer', cost: 135, per: 16, w: 0.6 },
+  elfblade: { name: 'Hired Elf Swordsman', cost: 135, per: 16, w: 0.6 },
+  cleric: { name: 'Hired Healer', cost: 85, per: 10, w: 0.9 }
 };
 const HIRE_WAVES = 3; // maximum contract length
 var hireSel = {}; // chosen contract length per hire type (1..HIRE_WAVES)
-const hireWavesFor = k => Math.max(1, Math.min(HIRE_WAVES, hireSel[k] || HIRE_WAVES));
+// what this merchant visit offers: a random handful of hirelings (some on a fixed contract) and a random two brews/charms
+var shopOffer = { hires: [], buffs: [], buffBought: false };
+function pickWeighted(keys, wt) { let t = 0; for (const k of keys) t += wt(k); let r = Math.random() * t; for (const k of keys) { r -= wt(k); if (r <= 0) return k; } return keys[keys.length - 1]; }
+function rollShopOffer() {
+  const pool = Object.keys(HIRES), hires = [], n = wave >= 6 ? 3 : 2;
+  while (hires.length < n && pool.length) {
+    const k = pickWeighted(pool, k => HIRES[k].w); pool.splice(pool.indexOf(k), 1);
+    hires.push({ k, fixed: Math.random() < 0.45 ? 1 + Math.floor(Math.random() * HIRE_WAVES) : 0 });
+  }
+  const bk = Object.keys(BUFFS).sort(() => Math.random() - 0.5);
+  shopOffer = { hires, buffs: bk.slice(0, 2), buffBought: false };
+  hireSel = {};
+}
+const hireWavesFor = k => { const o = shopOffer.hires.find(h => h.k === k); return o && o.fixed ? o.fixed : Math.max(1, Math.min(HIRE_WAVES, hireSel[k] || HIRE_WAVES)); };
 const hireCost = k => Math.round((HIRES[k].cost + wave * HIRES[k].per) * hireWavesFor(k) / HIRE_WAVES);
 function renderBuffHud() {
   const parts = [];
@@ -528,20 +543,20 @@ function tickWaveTimers() {
 var shopFlash = '';
 function renderShop() {
   const box = $('shop-box'), scrollY = $('merchant-modal').scrollTop; $('shop-gold').textContent = gold; box.innerHTML = '';
-  const hireItems = Object.keys(HIRES).map(k => { const h = HIRES[k], t = CTYPES[k], n = hireWavesFor(k);
-    return { key: 'h' + k, hire: k, icon: t.icon, name: h.name, desc: t.desc, tag: '', cost: hireCost(k), ok: () => companions.length < 3, no: 'Party full',
-      fn: () => { recruitCompanion(k, { hired: true, name: h.name.replace('Hired ', ''), wavesLeft: n }); } }; });
+  const hireItems = shopOffer.hires.map(o => { const k = o.k, h = HIRES[k], t = CTYPES[k], n = hireWavesFor(k);
+    return { key: 'h' + k, hire: k, fixed: o.fixed, icon: t.icon, name: h.name, desc: t.desc, tag: o.fixed ? `Contract: ${n} wave${n > 1 ? 's' : ''} only` : '', cost: hireCost(k), ok: () => companions.length < 3, no: 'Party full',
+      fn: () => { recruitCompanion(k, { hired: true, name: h.name.replace('Hired ', ''), wavesLeft: n }); shopOffer.hires = shopOffer.hires.filter(x => x !== o); } }; });
   const sections = [
-    ['⚔️ Hire help', `Party ${companions.length}/3`, hireItems],
-    ['🧪 Brews & charms', '2 waves each', Object.keys(BUFFS).map(k => { const b = BUFFS[k];
-      return { key: 'b' + k, icon: b.icon, name: b.name, desc: b.desc, tag: hasBuff(k) ? `Refresh · ${activeBuffs[k]}w left` : `${b.waves} waves`, cost: b.cost + wave * b.per, ok: () => true,
-        fn: () => { activeBuffs[k] = b.waves; renderBuffHud(); } }; })],
+    ['⚔️ Hire help', hireItems.length ? `Party ${companions.length}/3` : 'No one else for hire', hireItems],
+    ['🧪 Brews & charms', shopOffer.buffBought ? 'Bought this visit' : 'One per visit · 2 waves', shopOffer.buffs.map(k => { const b = BUFFS[k];
+      return { key: 'b' + k, icon: b.icon, name: b.name, desc: b.desc, tag: hasBuff(k) ? `Refresh · ${activeBuffs[k]}w left` : `${b.waves} waves`, cost: b.cost + wave * b.per, ok: () => !shopOffer.buffBought, no: 'One per visit',
+        fn: () => { activeBuffs[k] = b.waves; shopOffer.buffBought = true; renderBuffHud(); } }; })],
     ['🪵 Timber', `${wood} logs carried`, [
       { key: 'w1', icon: '🪵', name: 'Sell timber', desc: `${wood} logs → ${wood * 4}G (keep some for village repairs!)`, tag: '', cost: 0, ok: () => wood > 0, no: 'No logs', fn: () => { gold += wood * 4; wood = 0; } }
     ]],
     ['🩹 Supplies', 'Instant', [
-      { key: 's1', icon: '🧪', name: 'Healing Draught', desc: 'Heal 50% HP', cost: 30 + wave * 5, ok: () => player.hp < player.maxHp, no: 'Already healthy', fn: () => healPlayer(Math.round(player.maxHp * 0.5)) },
-      { key: 's2', icon: '🩹', name: 'Field Medic', desc: 'Heal & revive all companions', cost: 35 + wave * 4, ok: () => companions.some(c => c.down || c.hp < c.maxHp), no: 'No one needs it', fn: () => { for (const c of companions) { c.down = false; c.hp = c.maxHp; c.invuln = 1; } } }
+      { key: 's1', icon: '🧪', name: 'Healing Draught', desc: 'Heal 25% HP', cost: 30 + wave * 5, ok: () => player.hp < player.maxHp, no: 'Already healthy', fn: () => healPlayer(Math.round(player.maxHp * 0.25)) },
+      { key: 's2', icon: '🩹', name: 'Field Medic', desc: 'Heal & revive all companions', cost: 250, ok: () => companions.some(c => c.down || c.hp < c.maxHp), no: 'No one needs it', fn: () => { for (const c of companions) { c.down = false; c.hp = c.maxHp; c.invuln = 1; } } }
     ]]
   ];
   sections.forEach(([title, note, items]) => {
@@ -554,7 +569,7 @@ function renderShop() {
       b.innerHTML = `<span class="si-ico">${it.icon}</span><span class="si-txt"><b>${it.name}</b><em>${it.desc}</em>${it.tag ? `<u>${it.tag}</u>` : ''}</span><span class="si-price${blocked ? ' no' : poor ? ' poor' : ''}">${why ? `<small>${why}</small>` : `${it.cost}<small>${poor ? `short ${it.cost - gold}` : 'GOLD'}</small>`}</span>`;
       b.onclick = ev => { if (ev) ev.stopPropagation(); if (gold < it.cost || !it.ok()) return; gold -= it.cost; it.fn(); sfx('coin'); shopFlash = it.key; renderShop(); };
       card.appendChild(b);
-      if (it.hire) {
+      if (it.hire && !it.fixed) {
         const seg = document.createElement('div'); seg.className = 'hire-seg';
         for (let n = 1; n <= HIRE_WAVES; n++) {
           const s = document.createElement('button'); s.className = 'hire-n' + (n === hireWavesFor(it.hire) ? ' on' : ''); s.textContent = n + (n > 1 ? ' waves' : ' wave');
@@ -568,7 +583,7 @@ function renderShop() {
   });
   $('merchant-modal').scrollTop = scrollY;
 }
-function openMerchant() { shopFlash = ''; renderShop(); $('merchant-modal').scrollTop = 0; $('merchant-modal').style.display = 'flex'; }
+function openMerchant() { shopFlash = ''; rollShopOffer(); renderShop(); $('merchant-modal').scrollTop = 0; $('merchant-modal').style.display = 'flex'; }
 function closeMerchant() {
   if ($('merchant-modal').style.display === 'none') return;
   $('merchant-modal').style.display = 'none'; wave++; state = 'play'; inscribeSaga(wave); startWave(wave); sfx('wave');

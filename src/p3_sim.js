@@ -87,7 +87,7 @@ function stepSimulation(dt) {
     player.dashTime -= dt; player.x += player.dashVx * dt; player.y += player.dashVy * dt;
     ghosts.push({ x: player.x, y: player.y, facing: player.facing, walkPhase: player.walkPhase, life: 0.26 });
   } else {
-    const spdm = player.speed * (1 + gM().spd + (hasBuff('tonic') ? 0.2 : 0) + (frenzyT > 0 ? 0.18 : 0)) * mountSpeedMul();
+    const spdm = player.speed * (1 + gM().spd + (hasBuff('tonic') ? 0.1 : 0) + (frenzyT > 0 ? 0.18 : 0)) * mountSpeedMul();
     const ak = 1 - Math.pow(0.8, dt * 60); // frame-rate independent acceleration
     player.vx += (inp.ix * spdm - player.vx) * ak; player.vy += (inp.iy * spdm - player.vy) * ak;
     player.x += player.vx * dt; player.y += player.vy * dt;

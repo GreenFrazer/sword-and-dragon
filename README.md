@@ -31,7 +31,8 @@ Your weapon attacks automatically. Swings deflect arrows and fireballs back at e
 
 - **Four biomes** (Emerald Meadow and three more) with their own dragon bosses, ground art, weather and music.
 - **Waves and bosses:** a dragon with multi-phase attacks every third wave. Its fire breath is long and sweeps after you, its fireball volleys are wide, and breath and landings leave the ground burning for a few seconds.
-- **Village defence:** raiders attack houses and villagers; save them for gold and a chance to recruit a companion (squire, ranger or cleric). Fallen companions leave a grave you can revive them at. Houses are solid: you, your companions and the raiders walk round them, behind or in front.
+- **Village defence:** raiders attack houses and villagers; save them for gold and a chance to recruit a companion (squire, ranger or cleric). Fallen companions leave a grave you can revive them at.
+- **The merchant:** between waves a travelling merchant offers a random two or three hired hands (Sellsword, Archer, Healer, Elf Archer, Elf Swordsman). Some let you choose a 1–3 wave contract; others will only sign for a fixed term. Two random brews or charms are on sale, and you may buy one per visit. Houses are solid: you, your companions and the raiders walk round them, behind or in front.
 - **Weapons:** Longsword, Greatsword, Twin Daggers and Spear, each with different speed, reach and crit.
 - **Loot:** gear in weapon, armour and trinket slots with Common to Legendary rarity, random bonuses and legendary effects.
 - **Two towns:** from wave 5, village waves defend two towns (3 houses and 2 houses) on opposite sides of the map. The raid is much bigger, and enemies come in from the edge nearest each town and favour their own town's houses, so beating one raid never ends the wave. Off-screen arrows are labelled A and B.

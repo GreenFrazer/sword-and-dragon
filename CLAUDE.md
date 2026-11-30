@@ -50,6 +50,7 @@ node tests/quest7.js sword          # quests: every bounty, turn-in, courier, fa
 node tests/mount7.js sword          # warhorse: summon, gallop, charge, dazed (prints 'mount: all checks passed')
 node tests/saga7.js sword           # run saves: waystone, rest, resume, link to another device, death (prints 'saga: all checks passed')
 node tests/house7.js sword          # solid houses and dragon fire: blocked, walk round, enemy pathing, burning ground (prints 'house: all checks passed')
+node tests/shop7.js sword           # merchant: random hirelings, fixed contracts, one brew per visit, supplies (prints 'shop: all checks passed')
 ```
 
 `tests/sim7.js` runs the built `index.html` headlessly in a Node `vm` with a stubbed canvas and DOM. It navigates the menu, plays through waves (loot, elites, evolutions, bosses) and forces game over. Success prints `errors: 0`. Runs are random, so run a couple of weapons after risky changes; a crash prints `ERR frame N` with a stack.

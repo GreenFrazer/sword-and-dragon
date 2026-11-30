@@ -1,0 +1,51 @@
+const fs=require('fs'),vm=require('vm');
+const html=fs.readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
+const code=html.split('<script>\n')[1].split('</script>')[0];
+const W=process.argv[2]||'sword', FRAMES=+process.argv[3]||30000;
+const mk=()=>new Proxy(function(){}, {get:(t,k)=>k===Symbol.toPrimitive?()=>0:(k==='width'||k==='height'?64:mk()),apply:()=>mk(),set:()=>true});
+const mkEl=(canvas)=>{const el={style:{},children:[],_t:'',classList:{add(){},remove(){}},addEventListener(){},appendChild(c){el.children.push(c)},querySelectorAll(){return []},querySelector(){return el._row||(el._row=mkEl())},set innerHTML(v){el.children=[]},get innerHTML(){return ''},set textContent(v){el._t=v},get textContent(){return el._t}};if(canvas){el.getContext=()=>mk();el.width=64;el.height=64;}return el;};
+const els={};const canvasIds=['game','minimap','title-bg','go-card'];
+const doc={getElementById:id=>els[id]||(els[id]=mkEl(canvasIds.includes(id))),addEventListener(){},hidden:false,createElement:t=>mkEl(t==='canvas')};
+let raf=null;
+const sb={document:doc,window:{innerWidth:900,innerHeight:600,devicePixelRatio:2,addEventListener(){}},performance:{now:()=>0},requestAnimationFrame:f=>{raf=f},localStorage:{getItem:()=>null,setItem(){}},Math,console,setTimeout:(f)=>{try{f()}catch(e){}}};
+sb.__SEEN=new Set();vm.createContext(sb);vm.runInContext(code,sb);
+let t=0;const step=()=>{t+=16.7;const f=raf;raf=null;f(t)};const run=s=>vm.runInContext(s,sb);
+run(`meta.embers=9999;meta.unlocked={sword:true,greatsword:true,daggers:true,spear:true};meta.vit=2;meta.wind=1;selectedWeapon='${W}';renderTitleMenu()`);
+for(let i=0;i<120;i++)step();
+for(const k of ['ArrowDown','ArrowDown','Enter','ArrowRight','Enter','ArrowLeft','Escape','ArrowDown','Enter','ArrowDown','Enter','Escape','ArrowUp','ArrowUp','ArrowUp','ArrowUp'])run(`menuKey({code:'${k}'})`);
+for(let i=0;i<60;i++)step();
+
+run('beginRun()');
+const ok=(c,m)=>{if(m||!c)console.log(c?'ok  ':'FAIL',m);if(!c)process.exitCode=1};
+// hire offers are random, 2-3 distinct types, some on fixed contracts
+const kinds=new Set();let fixed=0,flex=0,elfb=0;
+for(let i=0;i<400;i++){run(`wave=${1+i%12};rollShopOffer()`);const o=JSON.parse(run('JSON.stringify(shopOffer)'));
+  ok(o.hires.length===(1+i%12>=6?3:2)&&new Set(o.hires.map(h=>h.k)).size===o.hires.length||false,'') ;
+  o.hires.forEach(h=>{kinds.add(h.k);h.fixed?fixed++:flex++;if(h.k==='elfblade')elfb++;if(h.fixed)ok(run(`hireWavesFor('${h.k}')`)===h.fixed,'');});
+  ok(o.buffs.length===2&&o.buffs[0]!==o.buffs[1],'');}
+process.stdout.write('');
+ok(kinds.size===5,'every hire type turns up: '+[...kinds]);ok(fixed>50&&flex>50,`fixed ${fixed} / flexible ${flex} contracts`);ok(elfb>20,'elf swordsman offered '+elfb);
+// open the merchant for real, buy one brew then try a second
+run('wave=4;gold=5000;companions.length=0;rebuildParty();openMerchant()');
+const o=JSON.parse(run('JSON.stringify(shopOffer)'));
+// click the real shop buttons: [hire header, hire cards..., brew header, brew card, brew card, ...]
+const buy=i=>run(`(()=>{const g=gold;const card=$('shop-box').children[${o.hires.length}+2+${i}];card.children[0].onclick();return gold<g})()`);
+ok(buy(0)===true,'first brew/charm bought');ok(buy(1)===false,'second brew/charm refused this visit');
+run('closeMerchant()');run('openMerchant()');ok(run('shopOffer.buffBought')===false,'next visit allows another');
+// hire the elf swordsman with a fixed contract and watch him fight and leave
+run("shopOffer.hires=[{k:'elfblade',fixed:2}];renderShop()");
+ok(run("hireWavesFor('elfblade')")===2,'fixed contract cannot be changed');run("hireSel.elfblade=3");ok(run("hireWavesFor('elfblade')")===2,'selector ignored on fixed contract');
+run("recruitCompanion('elfblade',{hired:true,name:'Elf Swordsman',wavesLeft:hireWavesFor('elfblade')})");
+ok(run("companions[0].type==='elfblade'&&companions[0].fem===false&&companions[0].maxHp>0"),'elf swordsman joins: '+run('companions[0].name'));
+run("closeMerchant()");
+run("enemies.length=0;waveQueue=[];spawnEnemy('grunt');const e=enemies[0];e.x=companions[0].x+40;e.y=companions[0].y;e.hp=e.maxHp=9999");
+const hp0=run('enemies[0].hp');for(let i=0;i<120;i++){run('player.hp=player.maxHp;spawnTimer=99');step();}
+ok(run('enemies.length&&enemies[0].hp')<hp0,'elf swordsman cuts the enemy');
+run('tickWaveTimers()');ok(run('companions.length')===1,'stays after 1 wave');run('tickWaveTimers()');ok(run('companions.length')===0,'leaves after the 2-wave contract');
+// supplies
+const n=()=>run('$("shop-box").children.length');run('player.hp=1;player.maxHp=400;renderShop()');
+run(`$('shop-box').children[${n()-2}].children[0].onclick()`);ok(run('player.hp')===101,'healing draught heals 25%: '+run('player.hp'));
+run('companions.length=0;recruitCompanion("squire");companions[0].down=true;gold=260;renderShop()');
+run(`$('shop-box').children[${n()-1}].children[0].onclick()`);ok(run('gold')===10&&!run('companions[0].down'),'field medic costs 250 gold and revives');
+run('wave=10;openMerchant()');
+console.log(process.exitCode?'shop: FAILED':'shop: all checks passed');

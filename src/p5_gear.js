@@ -32,8 +32,10 @@ function claimDaily() {
   if (!dailyReady()) return 0;
   const b = dailyBonus(); meta.streak = streakNow() + 1; meta.lastDay = dayNum(); return b;
 }
+// logs left at the end of a run are burnt to charcoal for the Forge: 2 embers per log carried, 1 per log at the camp
+function logEmbers() { return Math.max(0, (wood || 0) * 2 + (campStock || 0)); }
 function runEmbers() {
-  let e = Math.floor(wave * 8 + kills * 0.4 + bossKills * 40 + bloodMoons * 25 + rareKills * 30 + questsDone * 15);
+  let e = Math.floor(wave * 8 + kills * 0.4 + bossKills * 40 + bloodMoons * 25 + rareKills * 30 + questsDone * 15 + logEmbers());
   if (runOmen) e = Math.floor(e * runOmen.mul);
   const base = Math.max(0, e - runPaid); runPaid += base; // a resumed saga is never paid twice
   return { base, daily: claimDaily() };

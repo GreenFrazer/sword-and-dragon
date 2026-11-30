@@ -59,4 +59,8 @@ run("introT=0;slowT=0;fires[0].life=0.05");calmStep(10);ok(run('fires.length')==
 run(calm+"wood=8;buildFire();player.x+=300;buildFire();player.x+=300;buildFire()");ok(run('fires.length')===2,'at most 2 campfires at once');
 // touch buttons dim without enough logs
 run("wood=0;updateBuildHud()");ok(true,'build HUD updates without error');
+// logs left at run's end become Forge embers (and are never paid twice)
+run("wood=5;campStock=3");ok(run('logEmbers()')===13,'5 carried logs and 3 at camp burn to 13 embers');
+run("runPaid=0");const eA=run('runEmbers().base');run("wood=0;campStock=0");const eB=run('runEmbers().base');ok(eB===0,'a resumed or later payout does not pay the same logs again');
+run("runPaid=0;wood=0;campStock=0");const e0=run('runEmbers().base');run("runPaid=0;wood=4");const e4=run('runEmbers().base');ok(e4-e0===8,'each carried log adds 2 embers to the run ('+e0+' → '+e4+')');
 console.log(process.exitCode?'build: FAILED':'build: all checks passed');

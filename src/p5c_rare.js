@@ -105,7 +105,7 @@ function stepRare(dt) {
     }
     if (p.life <= 0) rarePools.splice(i, 1);
   }
-  if (rarePools.length && !enemies.some(e => e.rare)) for (const p of rarePools) p.life = Math.min(p.life, 1); // the caster is gone: the fires gutter out
+  if (rarePools.length && !enemies.some(e => e.rare || e.type === 'dragon')) for (const p of rarePools) p.life = Math.min(p.life, 1); // the caster is gone: the fires gutter out
 }
 function rareSlain(e) {
   rareKills++;

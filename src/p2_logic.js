@@ -185,7 +185,7 @@ function spawnEnemy(type) {
   let en;
   if (type === 'dragon') {
     const hp = Math.round(1300 * (1 + (wave / 3 - 1) * 0.7) * dragonPowerMul());
-    en = { ...base, type, hp, maxHp: hp, speed: 125, r: 52, damage: 24, aiState: 'chase', aiTimer: 2.2, targetX: player.x, targetY: player.y,
+    en = { ...base, type, hp, maxHp: hp, speed: 125, r: 52, damage: 30, aiState: 'chase', aiTimer: 2.2, targetX: player.x, targetY: player.y,
       flying: false, wingPhase: 0, enraged: false, volley: 0, skin: DRAGON_SKINS[biomeIdx], tail: [] };
     for (let i = 0; i < 8; i++) en.tail.push({ x: ex - i * 15, y: ey });
     sfx('roar'); shake = 12; flash('#ff7a2a', 0.25);

@@ -26,7 +26,7 @@ function spawnHerald(w) {
   if (!pool.length) return;
   const def = pool[Math.floor(Math.random() * pool.length)];
   const a = rand(0, TAU), h = { x: Math.max(80, Math.min(WORLD_W - 80, player.x + Math.cos(a) * 170)), y: Math.max(90, Math.min(WORLD_H - 70, player.y + Math.sin(a) * 120)) };
-  pushOutOfTrees(h, 16);
+  pushOutOfTrees(h, 16); pushOutOfHouses(h, 16);
   herald = { ...h, type: 'herald', ally: true, fem: Math.random() < 0.5, facing: 0, walkPhase: 0, vx: 0, vy: 0, hitFlash: 0, invuln: 0, r: 16, st: 'offer', def, fade: 1 };
 }
 function acceptQuest() {

@@ -93,7 +93,7 @@ function stepSimulation(dt) {
     player.x += player.vx * dt; player.y += player.vy * dt;
   }
   player.x = Math.max(40, Math.min(WORLD_W - 40, player.x)); player.y = Math.max(50, Math.min(WORLD_H - 40, player.y));
-  pushOutOfTrees(player, 10);
+  pushOutOfTrees(player, 10); pushOutOfHouses(player, 12);
   const sp = Math.hypot(player.vx, player.vy);
   if (sp > 18) {
     player.walkPhase += dt * sp * 0.055;
@@ -196,6 +196,7 @@ function stepSimulation(dt) {
     else updateMelee(e, edt);
   });
   separateEnemies();
+  if (village) forEachEnemy(e => { if (!e.flying) pushOutOfHouses(e, e.r * 0.6, edt); });
   stepRare(edt); stepQuest(dt);
 
   // --- projectiles ---
@@ -288,6 +289,37 @@ function pushOutOfTrees(ent, radius) {
   }
 }
 
+// Houses are solid. The footprint is the ground under the walls, so you walk round
+// behind them (hidden by the walls) or in front, never through. Pass dt to make AI
+// that walks into a wall slide along it: the way round is picked on first contact
+// (towards the nearer corner) and kept round corners, so a target pulling the other way can't pin it.
+const HOUSE_HW = 36, HOUSE_TOP = -20, HOUSE_BOT = 8;
+function pushOutOfHouses(ent, radius, dt) {
+  if (!village) return;
+  if (ent.hslT > 0) ent.hslT -= dt || 0;
+  for (const h of village.houses) {
+    if (h.dead) continue;
+    const x0 = h.x - HOUSE_HW, x1 = h.x + HOUSE_HW, y0 = h.y + HOUSE_TOP, y1 = h.y + HOUSE_BOT;
+    if (ent.x < x0 - radius || ent.x > x1 + radius || ent.y < y0 - radius || ent.y > y1 + radius) continue;
+    const cx = Math.max(x0, Math.min(x1, ent.x)), cy = Math.max(y0, Math.min(y1, ent.y));
+    const dx = ent.x - cx, dy = ent.y - cy, d = Math.hypot(dx, dy);
+    if (d >= radius) continue;
+    if (d > 0.001) {
+      ent.x = cx + dx / d * radius; ent.y = cy + dy / d * radius;
+      if (dt) { // slide round the walls (and corners) in one rotation sense
+        const tx = -dy / d, ty = dx / d;
+        if (!(ent.hslT > 0) || ent.hslH !== h) { ent.hslH = h; ent.hslS = ((ent.x - h.x) * tx + (ent.y - h.y - (HOUSE_TOP + HOUSE_BOT) / 2) * ty) < 0 ? -1 : 1; }
+        ent.hslT = 0.5;
+        const step = Math.max(radius - d, 220 * dt) * ent.hslS;
+        ent.x += tx * step; ent.y += ty * step;
+      }
+    } else { // centre inside the footprint: leave by the nearest side
+      const l = ent.x - x0, r = x1 - ent.x, t = ent.y - y0, b = y1 - ent.y, m = Math.min(l, r, t, b);
+      if (m === l) ent.x = x0 - radius; else if (m === r) ent.x = x1 + radius; else if (m === t) ent.y = y0 - radius; else ent.y = y1 + radius;
+    }
+  }
+}
+
 // ======================= ENEMY AI =======================
 function updateMelee(e, dt) {
   e.atkCd = Math.max(0, e.atkCd - dt);
@@ -342,7 +374,7 @@ function updateDragon(d, dt) {
     d.x += Math.cos(ang) * d.speed * rage * dt; d.y += Math.sin(ang) * d.speed * rage * dt; d.walkPhase += dt * 6;
     if (Math.hypot(player.x - d.x, player.y - d.y) < d.r + 36) { damagePlayer(d.damage, d.x, d.y); d.aiState = 'recover'; d.aiTimer = 1.5; }
     else if (d.aiTimer <= 0) {
-      const opts = ['breath', 'fly']; if (d.enraged) opts.push('barrage', 'nova', 'barrage');
+      const opts = ['breath', 'breath', 'fly']; if (d.enraged) opts.push('barrage', 'nova', 'barrage', 'breath');
       const pick = opts[Math.floor(Math.random() * opts.length)];
       if (pick === 'breath') { d.aiState = 'breath_telegraph'; d.aiTimer = 1.1 / rage; d.facing = Math.atan2(player.y - d.y, player.x - d.x); sfx('roar'); }
       else if (pick === 'fly') { d.aiState = 'fly_telegraph'; d.flying = true; d.aiTimer = 1.4; d.targetX = d.x; d.targetY = d.y; }
@@ -350,17 +382,21 @@ function updateDragon(d, dt) {
       else { d.aiState = 'nova_telegraph'; d.aiTimer = 1.0; }
     }
   } else if (st === 'breath_telegraph') {
-    if (d.aiTimer <= 0) { d.aiState = 'breath_fire'; d.aiTimer = 0.85; shake = 10; }
+    if (d.aiTimer <= 0) { d.aiState = 'breath_fire'; d.aiTimer = d.enraged ? 1.6 : 1.35; shake = 10; }
   } else if (st === 'breath_fire') {
-    for (let k = 0; k < 4; k++) {
-      const sp = d.facing + (Math.random() - 0.5) * 0.55, v = 280 + Math.random() * 190;
+    // the flame sweeps slowly after the hero, so stepping aside is not enough on its own
+    d.facing += Math.max(-1, Math.min(1, normalizeAngle(Math.atan2(player.y - d.y, player.x - d.x) - d.facing))) * (d.enraged ? 0.75 : 0.5) * dt;
+    for (let k = 0; k < 7; k++) {
+      const sp = d.facing + (Math.random() - 0.5) * 0.75, v = 300 + Math.random() * 240;
       if (particles.length < MAXP) particles.push({ x: d.x + Math.cos(d.facing) * 45, y: d.y + Math.sin(d.facing) * 45 - 40, vx: Math.cos(sp) * v, vy: Math.sin(sp) * v, life: 0.45, maxLife: 0.45, color: Math.random() > 0.4 ? d.skin.fire[0] : d.skin.fire[1], size: rand(7, 11), kind: 'ember', g: 0 });
     }
     sfx('fire'); shake = Math.max(shake, 4);
     const pd = Math.hypot(player.x - d.x, player.y - d.y), pa = Math.atan2(player.y - d.y, player.x - d.x);
-    if (pd < 260 && Math.abs(normalizeAngle(pa - d.facing)) < 0.36) damagePlayer(d.damage, d.x, d.y);
-    for (const c of companions) if (!c.down && Math.hypot(c.x - d.x, c.y - d.y) < 260 && Math.abs(normalizeAngle(Math.atan2(c.y - d.y, c.x - d.x) - d.facing)) < 0.4) damageComp(c, d.damage, d.x, d.y);
-    if (d.aiTimer <= 0) { d.aiState = 'recover'; d.aiTimer = 2.1; addFloatText(d.x, d.y - 100, 'EXHAUSTED! STRIKE NOW!', '#69db7c', 18); }
+    if (pd < 340 && Math.abs(normalizeAngle(pa - d.facing)) < 0.42) damagePlayer(Math.round(d.damage * 1.15), d.x, d.y);
+    for (const c of companions) if (!c.down && Math.hypot(c.x - d.x, c.y - d.y) < 340 && Math.abs(normalizeAngle(Math.atan2(c.y - d.y, c.x - d.x) - d.facing)) < 0.46) damageComp(c, d.damage, d.x, d.y);
+    if (d.aiTimer <= 0) { // the breath leaves the ground burning along its line
+      for (const r of [120, 215, 310]) dragonFirePool(d, d.x + Math.cos(d.facing) * r, d.y + Math.sin(d.facing) * r, 50, 4.5);
+      d.aiState = 'recover'; d.aiTimer = 2.1; addFloatText(d.x, d.y - 100, 'EXHAUSTED! STRIKE NOW!', '#69db7c', 18); }
   } else if (st === 'fly_telegraph') {
     d.targetX += (player.x - d.targetX) * 4 * dt; d.targetY += (player.y - d.targetY) * 4 * dt;
     if (d.aiTimer <= 0) {
@@ -368,6 +404,7 @@ function updateDragon(d, dt) {
       explosionFx(d.x, d.y, 115, d.skin.glow, true);
       if (Math.hypot(player.x - d.x, player.y - d.y) < 115) damagePlayer(d.damage + 6, d.x, d.y);
       hurtAllies(d.x, d.y, 115, d.damage + 6);
+      dragonFirePool(d, d.x, d.y, 80, 3.5);
       d.aiState = 'recover'; d.aiTimer = 2.2; addFloatText(d.x, d.y - 100, 'VULNERABLE!', '#69db7c', 18);
     }
   } else if (st === 'barrage_telegraph') {
@@ -375,7 +412,7 @@ function updateDragon(d, dt) {
     if (d.aiTimer <= 0) { fireVolley(d, d.volley); d.volley++; d.aiState = 'barrage_wait'; d.aiTimer = 0.5; }
   } else if (st === 'barrage_wait') {
     if (d.aiTimer <= 0) {
-      if (d.volley < 3) { d.facing = Math.atan2(player.y - d.y, player.x - d.x); fireVolley(d, d.volley); d.volley++; d.aiTimer = 0.5; }
+      if (d.volley < (d.enraged ? 4 : 3)) { d.facing = Math.atan2(player.y - d.y, player.x - d.x); fireVolley(d, d.volley); d.volley++; d.aiTimer = 0.5; }
       else { d.aiState = 'recover'; d.aiTimer = 1.6; }
     }
   } else if (st === 'nova_telegraph') {
@@ -389,12 +426,16 @@ function updateDragon(d, dt) {
   }
 }
 function fireVolley(d, n) {
-  const base = Math.atan2(player.y - d.y, player.x - d.x), count = 5, spread = 0.9;
+  const base = Math.atan2(player.y - d.y, player.x - d.x), count = 7, spread = 1.1;
   for (let i = 0; i < count; i++) {
     const a = base + (i - (count - 1) / 2) * (spread / (count - 1)) + (n % 2 ? 0.08 : 0);
-    shootProjectile('fire', d.x + Math.cos(a) * 40, d.y + Math.sin(a) * 30, a, 290, Math.round(d.damage * 0.7), 3.2, 14);
+    shootProjectile('fire', d.x + Math.cos(a) * 40, d.y + Math.sin(a) * 30, a, 300, Math.round(d.damage * 0.8), 3.2, 14);
   }
   sfx('fire'); sfx('roar'); shake = Math.max(shake, 6);
+}
+// Burning ground left by dragon fire (shares the rare hunts' fire pools, so it ticks and draws the same way)
+function dragonFirePool(d, x, y, r, life) {
+  rarePools.push({ x: Math.max(60, Math.min(WORLD_W - 60, x)), y: Math.max(60, Math.min(WORLD_H - 60, y)), r, warn: 0.25, life, tick: 0, dmg: Math.round(d.damage * 0.45) });
 }
 function enrageDragon(d) {
   d.enraged = true; d.aiState = 'recover'; d.aiTimer = 1.4; d.flying = false;

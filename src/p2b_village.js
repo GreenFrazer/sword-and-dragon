@@ -79,6 +79,7 @@ function makeVillage() {
     props = props.filter(p => Math.hypot(p.x - s.x, p.y - s.y) > 210);
     hazards = hazards.filter(h => Math.hypot(h.x - s.x, h.y - s.y) > 210);
   });
+  for (const v of village.villagers) { pushOutOfHouses(v, 7); v.hx = v.x; v.hy = v.y; } // nobody lives inside a wall
   raidN = 0;
 }
 function townName(t) { return village && village.towns.length > 1 ? 'TOWN ' + 'AB'[t.idx] : 'THE VILLAGE'; }
@@ -220,6 +221,7 @@ function updateVillagers(dt) {
       const d = Math.hypot(tx - v.x, ty - v.y);
       if (d > 5) { v.x += (tx - v.x) / d * sp * dt; v.y += (ty - v.y) / d * sp * dt; v.moving = true; v.face = tx < v.x ? -1 : 1; }
     }
+    pushOutOfHouses(v, 7, dt);
   }
 }
 function updateVillage(dt) {
@@ -359,7 +361,7 @@ function updateCompanion(c, dt) {
     }
   }
   c.x = Math.max(45, Math.min(WORLD_W - 45, c.x)); c.y = Math.max(55, Math.min(WORLD_H - 45, c.y));
-  pushOutOfTrees(c, 10);
+  pushOutOfTrees(c, 10); pushOutOfHouses(c, 12, dt);
 }
 function updateCompanions(dt) { for (const c of companions) updateCompanion(c, dt); }
 

@@ -52,9 +52,9 @@ function resetGame() {
 }
 function startGame() {
   if (state !== 'title') return;
-  initAudio(); $('title-modal').style.display = 'none'; state = 'play'; resetGame(); sfx('wave');
+  initAudio(); $('title-modal').style.display = 'none'; state = 'play'; resetGame(); applyProvisions(); sfx('wave');
 }
-function restartGame() { initAudio(); resetGame(); state = 'play'; sfx('wave'); }
+function restartGame() { initAudio(); resetGame(); state = 'play'; applyProvisions(); sfx('wave'); }
 // RISE AGAIN: get back up where you fell, mid-wave. It costs a share of your gold (dearer each time);
 // if you can't meet the price you rise anyway, penniless and permanently weakened for the rest of the run.
 var rises = 0;

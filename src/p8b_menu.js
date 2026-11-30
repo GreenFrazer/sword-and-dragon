@@ -60,6 +60,9 @@ function renderMenu() {
     h = `<div class="tm-ph">THE FORGE <span class="tm-bal" style="margin-left:auto">${SVG_EMBER}${meta.embers}</span></div><div class="tm-pd">Embers are earned on every run, win or lose. What you temper here stays with you forever.</div><div class="tm-forge">` + FORGE.map((f, i) => {
       const lvl = meta[f.id] || 0, mx = lvl >= f.max, cost = f.cost(lvl);
       return `<div class="tm-f${panelFocus && subIdx === i ? ' hi' : ''}" data-f="${i}">${SVGF[f.id]}<div><div class="fn">${f.name.toUpperCase()}</div><div class="fd">${f.desc}</div><div class="fp">${pips(lvl, f.max)}</div></div><button class="tm-buy" ${mx || meta.embers < cost ? 'disabled' : ''}>${mx ? 'MASTERED' : 'TEMPER · ' + cost}</button></div>`;
+    }).join('') + `</div><div class="tm-ph" style="margin-top:18px;font-size:15px">PROVISIONS</div><div class="tm-pd">Once the Forge is mastered, embers still buy supplies. Packed provisions ride out with your next new hunt only; pack again after.</div><div class="tm-forge">` + PROVS.map((v, j) => {
+      const i = FORGE.length + j, packed = !!(meta.prov && meta.prov[v.id]);
+      return `<div class="tm-f tm-pv${panelFocus && subIdx === i ? ' hi' : ''}" data-f="${i}"><span class="pv-ico">${v.icon}</span><div><div class="fn">${v.name.toUpperCase()}</div><div class="fd">${v.desc}</div></div><button class="tm-buy" ${packed || meta.embers < v.cost ? 'disabled' : ''}>${packed ? 'PACKED ✔' : 'PACK · ' + v.cost}</button></div>`;
     }).join('') + `</div><div class="tm-pd" style="margin:16px 0 6px">${storageOK ? '✔ Progress saves automatically in this browser.' : '⚠ This viewer blocks saving.'} Back it up or move it to another device:</div><div class="tm-xfer"><button class="tm-buy" id="tm-saves">💾 SAVE &amp; LOAD</button></div>`;
   } else {
     const K = [['W A S D', 'Move'], ['SPACE', 'Dash'], ['E', 'Spin'], ['Q', 'Meteor Storm'], ['F', 'Cast (3 charges)'], ['P', 'Pause'], ['M', 'Mute'], ['G', 'Hero (title screen)']];
@@ -72,7 +75,7 @@ function renderMenu() {
   p.querySelectorAll('#hero-seg button').forEach(b => { b.onclick = () => setHero(b.dataset.h); });
   const bk = $('tm-back'); if (bk) bk.onclick = () => { panelFocus = false; menuIdx = 0; uiTone(400); renderMenu(); const ml2 = $('menu-list'); if (ml2 && ml2.scrollIntoView) ml2.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   p.querySelectorAll('.tm-w').forEach((el, i) => { el.onclick = () => { initAudio(); subIdx = i; panelFocus = true; pickWeapon(keys[i]); }; });
-  p.querySelectorAll('.tm-f').forEach((el, i) => { el.onclick = () => { initAudio(); subIdx = i; panelFocus = true; buyForge(i); }; });
+  p.querySelectorAll('.tm-f').forEach((el, i) => { el.onclick = () => { initAudio(); subIdx = i; panelFocus = true; forgeAct(i); }; });
   $('embers-text').textContent = meta.embers;
   $('title-best').textContent = !storageOK ? '⚠ PROGRESS CANNOT SAVE IN THIS VIEWER — OPEN IN YOUR BROWSER' : (bestWave > 1 ? `BEST RUN · WAVE ${bestWave}` : 'NO RUN YET — THE WYRM AWAITS');
 }
@@ -84,6 +87,7 @@ function loadCode(str) {
     meta.embers = num(o.m.embers, 1e7);
     for (const f of FORGE) meta[f.id] = num(o.m[f.id], f.max);
     meta.hero = o.m.hero === 'f' ? 'f' : 'm';
+    meta.prov = {}; if (o.m.prov) for (const v of PROVS) if (o.m.prov[v.id] === true) meta.prov[v.id] = true;
     meta.feats = {}; if (o.m.feats) for (const f of FEATS) if (o.m.feats[f.id] === true) meta.feats[f.id] = true;
     meta.unlocked = { sword: true };
     for (const k of Object.keys(WEAPONS)) if (o.m.unlocked && o.m.unlocked[k] === true) meta.unlocked[k] = true;
@@ -119,6 +123,31 @@ function pickWeapon(k) {
   else { selectedWeapon = k; sfx('block'); }
   renderMenu();
 }
+// ---------- provisions: an ember sink that never runs out ----------
+// bought at the Forge, packed for the next NEW hunt (not a resumed saga), then used up
+const PROVS = [
+  { id: 'logs', icon: '🪵', name: 'Bundle of Logs', desc: 'Start with 6 logs: a barricade and a campfire, or a tower', cost: 60 },
+  { id: 'chest', icon: '💰', name: 'War Chest', desc: 'Start with 150 gold for the first merchant', cost: 90 },
+  { id: 'brew', icon: '🍺', name: "Berserker's Flask", desc: 'Start with Berserker Brew (+12% damage) for 2 waves', cost: 70 },
+  { id: 'sword', icon: '⚔️', name: 'Sworn Sellsword', desc: 'A hired sellsword marches with you for the first 3 waves', cost: 120 }
+];
+function forgeAct(i) { if (i < FORGE.length) buyForge(i); else buyProv(i - FORGE.length); }
+function buyProv(j) {
+  const v = PROVS[j]; if (!v) return;
+  if (!meta.prov) meta.prov = {};
+  if (meta.prov[v.id] || meta.embers < v.cost) { uiTone(140, 0.12, 0.08); return; }
+  meta.embers -= v.cost; meta.prov[v.id] = true; saveMeta(); sfx('coin'); renderMenu();
+}
+function applyProvisions() {
+  const pv = meta.prov || {}, got = [];
+  if (pv.logs) { wood = Math.min(WOOD_MAX, wood + 6); got.push('6 🪵'); }
+  if (pv.chest) { gold += 150; got.push('150 gold'); }
+  if (pv.brew) { activeBuffs.brew = Math.max(activeBuffs.brew || 0, 2); renderBuffHud(); got.push('Berserker Brew'); }
+  if (pv.sword && companions.length < 3) { recruitCompanion('squire', { hired: true, name: 'Sworn Sellsword', wavesLeft: 3 }); got.push('a sellsword'); }
+  if (!got.length) return;
+  meta.prov = {}; saveMeta();
+  addFloatText(player.x, player.y - 90, 'PROVISIONS: ' + got.join(' · '), '#ffd76a', 16);
+}
 function buyForge(i) {
   const f = FORGE[i], lvl = meta[f.id] || 0, cost = f.cost(lvl);
   if (lvl >= f.max || meta.embers < cost) { uiTone(140, 0.12, 0.08); return; }
@@ -141,7 +170,7 @@ function menuKey(e) {
     else if (ok) { pickWeapon(wk[subIdx]); return; }
     uiTone(600); renderMenu();
   } else if (id === 'forge') {
-    if (up) subIdx = Math.max(0, subIdx - 1); else if (dn) subIdx = Math.min(FORGE.length - 1, subIdx + 1); else if (ok) { buyForge(subIdx); return; }
+    if (up) subIdx = Math.max(0, subIdx - 1); else if (dn) subIdx = Math.min(FORGE.length + PROVS.length - 1, subIdx + 1); else if (ok) { forgeAct(subIdx); return; }
     uiTone(600); renderMenu();
   }
 }
@@ -259,6 +288,7 @@ function renderGoOffer(earned, bought) {
   let h = `<div class="go-emb">${earned ? `<span class="go-plus">+${earned}</span>` : ''}${SVG_EMBER}<b>${meta.embers}</b><i>EMBERS</i></div>`;
   if (bought) h += `<div class="go-done">✔ ${bought.toUpperCase()} TEMPERED · IT RIDES WITH YOU NEXT RUN</div>`;
   if (can.length) h += `<div class="go-tp">Temper your hero for the next hunt:</div><div class="go-fx">` + can.map(o => `<button class="go-f" data-f="${o.i}">${SVGF[o.f.id] || ''}<span><b>${o.f.name.toUpperCase()} ${ROMAN[o.lvl + 1] || ''}</b><em>${o.f.desc}</em></span><u>${o.cost}${SVG_EMBER}</u></button>`).join('') + '</div>';
+  else if (!opts.length) { const left = PROVS.filter(v => !(meta.prov && meta.prov[v.id])); if (left.length) h += `<div class="go-tp">The Forge is mastered. Pack <b>provisions</b> for the next hunt at the Forge (from ${Math.min(...left.map(v => v.cost))} embers).</div>`; }
   else if (opts.length) { const o = opts[0], pct = Math.min(100, Math.round(meta.embers / o.cost * 100)); h += `<div class="go-prog">${o.cost - meta.embers} more embers to temper ${o.f.name} ${ROMAN[o.lvl + 1] || ''}.</div><div class="go-bar"><i style="width:${pct}%"></i></div>`; }
   else h += '<div class="go-done">THE FORGE HAS NOTHING LEFT TO TEACH YOU</div>';
   box.innerHTML = h;

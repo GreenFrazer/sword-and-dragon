@@ -7,7 +7,7 @@ const WEAPONS = {
   greatsword: { name: 'Greatsword', icon: '🗡️', desc: 'Slow, enormous arcs. Hits like a falling tower.', rate: 0.80, range: 120, dmg: 1.9, crit: 0.05, cone: 0, cost: 900, reqWave: 20 }
 };
 let selectedWeapon = 'sword', bossKills = 0, waveTotal = 1;
-let meta = { hero: 'm', embers: 0, vit: 0, might: 0, fort: 0, wind: 0, unlocked: { sword: true } };
+let meta = { hero: 'm', embers: 0, vit: 0, might: 0, fort: 0, wind: 0, unlocked: { sword: true }, prov: {} };
 function loadMeta() {
   try { const m = JSON.parse(localStorage.getItem('swordDragonMeta') || 'null'); if (m) { meta = Object.assign(meta, m); meta.unlocked = Object.assign({ sword: true }, m.unlocked || {}); } } catch (e) {}
 }

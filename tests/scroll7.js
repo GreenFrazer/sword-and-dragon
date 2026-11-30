@@ -68,4 +68,6 @@ const e0=a.run('meta.embers');a.run(`applyScroll(readScroll('junk'),t=>{})`);ok(
 a.run("menuIdx=MENU.findIndex(m=>m.id==='saves');renderMenu()");
 ok(!!a.els['scr-save'].onclick&&!!a.els['scr-load'].onclick&&!!a.els['scr-paste-go'].onclick,'SAVE & LOAD panel wired');
 a.run("var __x='';exportScroll(t=>{__x=t})");ok(typeof a.run('__x')==='string','export without file support fails gently');
+a.run("meta.prov={logs:true,sword:true}");const pvc=a.run('metaCode()');a.run("meta.prov={}");a.run(`loadCode('${pvc}')`);ok(a.run('!!(meta.prov.logs&&meta.prov.sword&&!meta.prov.chest)'),'save codes carry packed provisions');
+a.run("meta.prov={}");
 console.log('scroll: all checks passed');

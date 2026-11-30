@@ -118,4 +118,10 @@ run("state='play';clearTimer=null;hitStop=0;props=[{x:player.x+300,y:player.y+30
 run("startWave(4);state='play';clearTimer=null;hitStop=0;enemies.length=0;spawnEnemy('grunt');enemies[0].stun=99;props=[{x:enemies[0].x+30,y:enemies[0].y,type:'tnt',r:22}];player.x=enemies[0].x+600;player.y=enemies[0].y");step();ok(run("props.length===0||props[0].fuse!==undefined"),'a foe walking up to TNT lights its fuse');
 run("state='play';clearTimer=null;hitStop=0;enemies.length=0;props=[{x:player.x+30,y:player.y,type:'tnt',r:22}]");step();ok(run("props[0]&&props[0].fuse!==undefined"),'the hero walking up to TNT lights a short fuse');
 run("state='play';clearTimer=null;hitStop=0;props=[{x:player.x+300,y:player.y,type:'tnt',r:22}]");step();ok(run("props[0].fuse===undefined"),'TNT left alone stays quiet');
+// fuses burn at half time; timber sells for real gold and says so
+run("props=[{x:5,y:5,type:'tnt',r:22}];lightFuse(props[0],1.1)");ok(Math.abs(run('props[0].fuse')-0.55)<1e-9,'walk-up fuse is halved to 0.55s');run('props=[]');
+run("wood=7;gold=100");ok(run("timberShopItems().map(t=>t.earn).join()")==='28,12','timber rows show +28 (all 7) and +12 (half) gold');
+run("timberShopItems()[1].fn()");ok(run('gold')===112&&run('wood')===4,'sell half: 3 logs for 12 gold, 4 kept');
+run("timberShopItems()[0].fn()");ok(run('gold')===128&&run('wood')===0,'sell all: 4 logs for 16 gold');
+run("$('merchant-modal').style.display='none';state='play'");
 console.log(process.exitCode?'shop: FAILED':'shop: all checks passed');

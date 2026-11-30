@@ -158,6 +158,7 @@
   .si-price.poor { background: rgba(0,0,0,0.4); color: #c9b98f; border: 1px solid #4a3d3a; }
   .si-price.no { background: rgba(0,0,0,0.4); color: #a99d88; border: 1px solid #4a3d3a; font-size: 11px; max-width: 84px; text-align: center; }
   .si-price.no small { font-size: 10px; letter-spacing: 0.02em; opacity: 1; }
+  .si-price.earn { background: linear-gradient(180deg, #b2f2bb, #51cf66); color: #0b2e13; }
   .shop-item .hire-seg { padding: 0 10px 9px; gap: 6px; }
   .shop-item .hire-n { min-height: 34px; font-family: var(--serif); border-radius: 4px; }
   /* the waystone (run saves) */
@@ -1425,8 +1426,10 @@ function checkPropsInRadius(cx, cy, rad, noTrees, tntReach) {
   }
 }
 // TNT is touchy: anything that walks up to a barrel (hero, foe, companion, villager, worker) lights a short fuse
+const LOG_PRICE = 4; // gold per log at the merchant
 const TNT_PROX = 14, TNT_PROX_FUSE = 1.1, TNT_BLAST = 240; // TNT_BLAST: radius that hurts everyone, shown as the warning circle
-function lightFuse(o, t) { o.fuse = t; o.fuse0 = Math.max(0.01, t); }
+const TNT_FUSE_MUL = 0.5; // every fuse burns at half its listed time: barrels go off fast
+function lightFuse(o, t) { o.fuse = t * TNT_FUSE_MUL; o.fuse0 = Math.max(0.01, o.fuse); }
 function tntDisturbed(p) {
   const near = (x, y, r) => Math.hypot(x - p.x, y - p.y) < p.r + r + TNT_PROX;
   if (state === 'play' && near(player.x, player.y, 18)) return true;
@@ -1713,6 +1716,13 @@ function tickWaveTimers() {
   renderBuffHud();
 }
 var shopFlash = '';
+// the merchant buys logs: rows show what you get (earn), not a price
+function timberShopItems() {
+  return [
+    { key: 'w1', icon: '🪵', name: 'Sell all timber', desc: `All ${wood} log${wood === 1 ? '' : 's'} at ${LOG_PRICE}G each (villages need logs for repairs!)`, tag: '', cost: 0, earn: wood * LOG_PRICE, ok: () => wood > 0, no: 'No logs', fn: () => { gold += wood * LOG_PRICE; wood = 0; } },
+    { key: 'w2', icon: '🪓', name: 'Sell half', desc: `Sell ${Math.floor(wood / 2)}, keep ${wood - Math.floor(wood / 2)} for repairs`, tag: '', cost: 0, earn: Math.floor(wood / 2) * LOG_PRICE, ok: () => wood >= 2, no: 'Need 2+ logs', fn: () => { const n = Math.floor(wood / 2); gold += n * LOG_PRICE; wood -= n; } }
+  ];
+}
 function renderShop() {
   const box = $('shop-box'), scrollY = $('merchant-modal').scrollTop; $('shop-gold').textContent = gold; box.innerHTML = '';
   const hireItems = shopOffer.hires.map(o => { const k = o.k, h = HIRES[k], t = CTYPES[k], n = hireWavesFor(k);
@@ -1724,9 +1734,7 @@ function renderShop() {
       return { key: 'b' + k, icon: b.icon, name: b.name, desc: b.desc, tag: (n > 1 ? '2 waves' : '1 wave') + (hasBuff(k) ? ` · ${activeBuffs[k]}w left now` : ''), cost: Math.round((b.cost + wave * b.per) * (n > 1 ? 1 : 0.6)), ok: () => !shopOffer.buffBought, no: 'One per visit',
         fn: () => { activeBuffs[k] = Math.max(activeBuffs[k] || 0, n); shopOffer.buffBought = true; renderBuffHud(); } }; })],
     [twinBlades() ? '🥋 Your vambraces' : '🛡️ Your shield', `${guardName()} · blocks ${Math.round(blockChance() * 100)}%`, shieldShopItems()],
-    ['🪵 Timber', `${wood} logs carried`, [
-      { key: 'w1', icon: '🪵', name: 'Sell timber', desc: `${wood} logs → ${wood * 4}G (keep some for village repairs!)`, tag: '', cost: 0, ok: () => wood > 0, no: 'No logs', fn: () => { gold += wood * 4; wood = 0; } }
-    ]],
+    ['🪵 Timber', `${wood} logs carried`, timberShopItems()],
     ['🩹 Supplies', 'Instant', [
       { key: 's1', icon: '🧪', name: 'Healing Draught', desc: 'Heal 25% HP', cost: 30 + wave * 5, ok: () => player.hp < player.maxHp, no: 'Already healthy', fn: () => healPlayer(Math.round(player.maxHp * 0.25)) },
       { key: 's2', icon: '🩹', name: 'Field Medic', desc: 'Heal & revive all companions', cost: 250, ok: () => companions.some(c => c.down || c.hp < c.maxHp), no: 'No one needs it', fn: () => { for (const c of companions) { c.down = false; c.hp = c.maxHp; c.invuln = 1; } } }
@@ -1739,7 +1747,7 @@ function renderShop() {
       const card = document.createElement('div'); card.className = 'shop-item' + (off ? ' off' : '') + (shopFlash === it.key ? ' bought' : '');
       const b = document.createElement('button'); b.className = 'shop-buy'; b.disabled = off;
       const why = blocked ? it.no : '';
-      b.innerHTML = `<span class="si-ico">${it.icon}</span><span class="si-txt"><b>${it.name}</b><em>${it.desc}</em>${it.tag ? `<u>${it.tag}</u>` : ''}</span><span class="si-price${blocked ? ' no' : poor ? ' poor' : ''}">${why ? `<small>${why}</small>` : `${it.cost}<small>${poor ? `short ${it.cost - gold}` : 'GOLD'}</small>`}</span>`;
+      b.innerHTML = `<span class="si-ico">${it.icon}</span><span class="si-txt"><b>${it.name}</b><em>${it.desc}</em>${it.tag ? `<u>${it.tag}</u>` : ''}</span><span class="si-price${blocked ? ' no' : poor ? ' poor' : it.earn !== undefined ? ' earn' : ''}">${why ? `<small>${why}</small>` : it.earn !== undefined ? `+${it.earn}<small>YOU GET</small>` : `${it.cost}<small>${poor ? `short ${it.cost - gold}` : 'GOLD'}</small>`}</span>`;
       b.onclick = ev => { if (ev) ev.stopPropagation(); if (gold < it.cost || !it.ok()) return; gold -= it.cost; it.fn(); sfx('coin'); shopFlash = it.key; renderShop(); };
       card.appendChild(b);
       if (it.hire && !it.fixed) {

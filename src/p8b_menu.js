@@ -52,9 +52,9 @@ function renderMenu() {
   } else if (id === 'cont') {
     h = sagaPanelHtml();
   } else if (id === 'armoury') {
-    h = `<div class="tm-ph">THE ARMOURY</div><div class="tm-pd">Every blade fights differently. Unlock new steel with embers earned in battle.</div><div class="tm-weps">` + keys.map((k, i) => {
+    h = `<div class="tm-ph">THE ARMOURY</div><div class="tm-pd">Every blade fights differently. Mightier steel must be earned: reach the wave it names, then pay its price in embers.</div><div class="tm-weps">` + keys.map((k, i) => {
       const w = WEAPONS[k], un = !!meta.unlocked[k], eq = selectedWeapon === k;
-      return `<div class="tm-w${eq ? ' eq' : ''}${un ? '' : ' locked'}${panelFocus && subIdx === i ? ' hi' : ''}" data-k="${k}" style="--wc:${WCOL[k]}">${SVGW[k]}<div class="nm">${w.name.toUpperCase()}</div><div class="ds">${w.desc}</div><div class="tm-st">${wStat(k)}</div>${eq ? '<div class="tm-tag">EQUIPPED</div>' : ''}${un ? '' : `<div class="tm-lock">${SVG_LOCK}<span>${w.cost}</span><span class="tm-bal" style="display:inline-flex">${SVG_EMBER}</span><em>${meta.embers >= w.cost ? 'CLICK TO UNLOCK' : 'NEED MORE EMBERS'}</em></div>`}</div>`;
+      return `<div class="tm-w${eq ? ' eq' : ''}${un ? '' : ' locked'}${panelFocus && subIdx === i ? ' hi' : ''}" data-k="${k}" style="--wc:${WCOL[k]}">${SVGW[k]}<div class="nm">${w.name.toUpperCase()}</div><div class="ds">${w.desc}</div><div class="tm-st">${wStat(k)}</div>${eq ? '<div class="tm-tag">EQUIPPED</div>' : ''}${un ? '' : `<div class="tm-lock">${SVG_LOCK}<span>${w.cost}</span><span class="tm-bal" style="display:inline-flex">${SVG_EMBER}</span><em>${!wepReady(k) ? 'REACH WAVE ' + w.reqWave : meta.embers >= w.cost ? 'CLICK TO UNLOCK' : 'NEED MORE EMBERS'}</em></div>`}</div>`;
     }).join('') + '</div>';
   } else if (id === 'forge') {
     h = `<div class="tm-ph">THE FORGE <span class="tm-bal" style="margin-left:auto">${SVG_EMBER}${meta.embers}</span></div><div class="tm-pd">Embers are earned on every run, win or lose. What you temper here stays with you forever.</div><div class="tm-forge">` + FORGE.map((f, i) => {
@@ -131,7 +131,7 @@ function importSaveFromHash() {
 function setHero(h) { meta.hero = h === 'f' ? 'f' : 'm'; saveMeta(); sfx('block'); renderMenu(); }
 function pickWeapon(k) {
   const w = WEAPONS[k];
-  if (!meta.unlocked[k]) { if (meta.embers >= w.cost) { meta.embers -= w.cost; meta.unlocked[k] = true; selectedWeapon = k; saveMeta(); sfx('legend'); } else { uiTone(140, 0.12, 0.08); } }
+  if (!meta.unlocked[k]) { if (wepReady(k) && meta.embers >= w.cost) { meta.embers -= w.cost; meta.unlocked[k] = true; selectedWeapon = k; saveMeta(); sfx('legend'); } else { uiTone(140, 0.12, 0.08); } }
   else { selectedWeapon = k; sfx('block'); }
   renderMenu();
 }

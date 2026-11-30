@@ -1,9 +1,10 @@
 // ======================= WEAPONS / FORGE / LOOT / ELITES / EVOLUTIONS / CAST =======================
 const WEAPONS = {
   sword: { name: 'Longsword', icon: '⚔️', desc: 'Balanced 360° cleave. A reliable all-rounder.', rate: 0.48, range: 92, dmg: 1.0, crit: 0.10, cone: 0, cost: 0 },
-  greatsword: { name: 'Greatsword', icon: '🗡️', desc: 'Slow, enormous arcs. Hits like a falling tower.', rate: 0.80, range: 120, dmg: 1.9, crit: 0.05, cone: 0, cost: 70 },
-  daggers: { name: 'Twin Daggers', icon: '🔪', desc: 'Blinding speed and huge crit chance. Short reach.', rate: 0.25, range: 72, dmg: 0.5, crit: 0.28, cone: 0, cost: 90 },
-  spear: { name: 'Spear', icon: '🔱', desc: 'Long piercing thrust in a line. Keeps foes at bay.', rate: 0.52, range: 150, dmg: 1.1, crit: 0.12, cone: 0.5, cost: 90 }
+  // stronger steel is earned twice over: a heavy ember price AND a best wave you must first reach
+  spear: { name: 'Spear', icon: '🔱', desc: 'Long piercing thrust in a line. Keeps foes at bay.', rate: 0.52, range: 150, dmg: 1.1, crit: 0.12, cone: 0.5, cost: 400, reqWave: 10 },
+  daggers: { name: 'Twin Daggers', icon: '🔪', desc: 'Blinding speed and huge crit chance. Short reach.', rate: 0.25, range: 72, dmg: 0.5, crit: 0.28, cone: 0, cost: 650, reqWave: 15 },
+  greatsword: { name: 'Greatsword', icon: '🗡️', desc: 'Slow, enormous arcs. Hits like a falling tower.', rate: 0.80, range: 120, dmg: 1.9, crit: 0.05, cone: 0, cost: 900, reqWave: 20 }
 };
 let selectedWeapon = 'sword', bossKills = 0, waveTotal = 1;
 let meta = { hero: 'm', embers: 0, vit: 0, might: 0, fort: 0, wind: 0, unlocked: { sword: true } };
@@ -55,6 +56,7 @@ function initPlayerExtras(p) {
   return p;
 }
 const gM = () => player.g || zeroG();
+const wepReady = k => !WEAPONS[k].reqWave || bestWave >= WEAPONS[k].reqWave;
 function atkDmg() { return Math.round(player.damage * (1 + gM().dmg + meta.might * 0.05) * (hasBuff('brew') ? 1.12 : 1) * (frenzyT > 0 ? 1.4 : 1)); }
 function critCh() { return Math.min(0.85, player.crit + gM().crit + (hasBuff('mark') ? 0.07 : 0)); }
 function vampAmt() { return player.vamp + gM().vamp; }
@@ -183,8 +185,10 @@ function openUpgradeModal() {
   state = 'upgrade'; sfx('upgrade'); tickWaveTimers();
   const box = $('card-container'); box.innerHTML = '';
   const evo = availableEvos()[0];
-  const pool = UPGRADES.filter(u => (player.upg[u.id] || 0) < u.max && (u.id !== 'squad' || companions.length > 0)).sort(() => Math.random() - 0.5).slice(0, evo ? 2 : 3);
+  const pool = UPGRADES.filter(u => (player.upg[u.id] || 0) < u.max && (u.id !== 'squad' || companions.length > 0)).sort(() => Math.random() - 0.5).slice(0, evo ? 1 : 2);
+  // only two blessings are offered, in a fresh order every time (an evolution, when ready, takes one of the two places)
   const cards = []; if (evo) cards.push(Object.assign({ evo: true }, evo)); pool.forEach(u => cards.push(u));
+  if (Math.random() < 0.5) cards.reverse();
   let picked = false;
   cards.forEach((u, ci) => {
     const taken = player.upg[u.id] || 0, cat = u.evo ? BLESS_CAT.evo : (BLESS_CAT[u.id] || BLESS_CAT.swift);

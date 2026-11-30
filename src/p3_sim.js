@@ -122,7 +122,7 @@ function stepSimulation(dt) {
         if (hit) healPlayer(vampAmt());
         if (hit && crit && player.evo && player.evo.tempest && !tempestUsed) { tempestUsed = true; lightningStrike(e.x, e.y); }
         if (hit && player.lightning > 0) {
-          const zap = Math.round(atkDmg() * (0.5 + 0.1 * player.lightning));
+          const zap = Math.round(atkDmg() * (0.3 + 0.05 * player.lightning));
           const others = enemies.filter(o => o !== e && !o.flying && Math.hypot(o.x - e.x, o.y - e.y) < 190)
             .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y)).slice(0, player.lightning);
           for (const o of others) {

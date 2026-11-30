@@ -48,4 +48,12 @@ run(`$('shop-box').children[${n()-2}].children[0].onclick()`);ok(run('player.hp'
 run('companions.length=0;recruitCompanion("squire");companions[0].down=true;gold=260;renderShop()');
 run(`$('shop-box').children[${n()-1}].children[0].onclick()`);ok(run('gold')===10&&!run('companions[0].down'),'field medic costs 250 gold and revives');
 run('wave=10;openMerchant()');
+// blessings: always two cards, order varies
+run('$("merchant-modal").style.display="none"');const firsts=new Set();
+for(let i=0;i<40;i++){run('player.evo={};openUpgradeModal()');ok(run("$('card-container').children.length")===2,'');firsts.add(run("$('card-container').children[0].innerHTML"));}
+ok(run("(()=>{const p0=player.damage;applyUpgrade('dmg');return player.damage<=Math.round(p0*1.1)})()"),'Sharpened Steel is +10%');
+// armoury: locked by best wave, then by embers
+run("meta.unlocked={sword:true};meta.embers=99999;bestWave=5;pickWeapon('greatsword')");ok(!run('meta.unlocked.greatsword'),'greatsword refused before wave 20');
+run("bestWave=20;meta.embers=100;pickWeapon('greatsword')");ok(!run('meta.unlocked.greatsword'),'greatsword refused without 900 embers');
+run("meta.embers=900;pickWeapon('greatsword')");ok(run('meta.unlocked.greatsword')&&run('meta.embers')===0,'greatsword unlocked at wave 20 for 900 embers');
 console.log(process.exitCode?'shop: FAILED':'shop: all checks passed');

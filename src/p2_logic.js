@@ -13,15 +13,15 @@ const cam = { x: 0, y: 0 };
 const MAXP = 650;
 
 const UPGRADES = [
-  { id: 'dmg', max: 99, icon: '⚔️', title: 'Sharpened Steel', desc: '+25% Sword Damage & +1 Sword Tier' },
-  { id: 'cleave', max: 4, icon: '🌪️', title: 'Titan Reach', desc: '+22% Sword Swing Range & Spin Radius' },
-  { id: 'vamp', max: 5, icon: '🩸', title: 'Vampiric Edge', desc: 'Heal +3 HP on every sword hit' },
-  { id: 'lightning', max: 3, icon: '⚡', title: 'Storm Blade', desc: 'Attacks chain lightning (+1 target per level)' },
-  { id: 'armor', max: 3, icon: '🛡️', title: 'Knight Plate', desc: '+45 Max HP, full heal & 15% damage reduction' },
-  { id: 'swift', max: 3, icon: '👢', title: 'Windstrider Boots', desc: '+15% Move Speed & faster Dash/Spin cooldown' },
-  { id: 'crit', max: 4, icon: '🎯', title: "Assassin's Eye", desc: '+12% Critical Hit chance (crits deal double)' },
-  { id: 'squad', max: 3, icon: '🤝', title: 'Squad Drills', desc: 'Companions gain +25% damage and +30% health' },
-  { id: 'arcane', max: 3, icon: '☄️', title: 'Arcane Surge', desc: 'Meteor Storm charges 40% faster and drops 3 more meteors' }
+  { id: 'dmg', max: 99, icon: '⚔️', title: 'Sharpened Steel', desc: '+10% Sword Damage & +1 Sword Tier' },
+  { id: 'cleave', max: 4, icon: '🌪️', title: 'Titan Reach', desc: '+8% Sword Swing Range & Spin Radius' },
+  { id: 'vamp', max: 5, icon: '🩸', title: 'Vampiric Edge', desc: 'Heal +1 HP on every sword hit' },
+  { id: 'lightning', max: 3, icon: '⚡', title: 'Storm Blade', desc: 'Attacks chain a weak spark of lightning (+1 target per level)' },
+  { id: 'armor', max: 3, icon: '🛡️', title: 'Knight Plate', desc: '+20 Max HP, heal 20 HP & 6% damage reduction' },
+  { id: 'swift', max: 3, icon: '👢', title: 'Windstrider Boots', desc: '+6% Move Speed & 8% faster Dash/Spin cooldown' },
+  { id: 'crit', max: 4, icon: '🎯', title: "Assassin's Eye", desc: '+5% Critical Hit chance (crits deal double)' },
+  { id: 'squad', max: 3, icon: '🤝', title: 'Squad Drills', desc: 'Companions gain +10% damage and +12% health' },
+  { id: 'arcane', max: 3, icon: '☄️', title: 'Arcane Surge', desc: 'Meteor Storm charges 15% faster and drops 2 more meteors' }
 ];
 
 function newPlayer() {
@@ -255,13 +255,13 @@ function triggerSpin() {
 // Dragons toughen up against offence-heavy builds so a strong build still gets a real fight.
 function dragonPowerMul() {
   const u = player.upg || {}, evos = Object.keys(player.evo || {}).length;
-  return 1 + 0.2 * (u.dmg || 0) + 0.15 * (u.arcane || 0) + 0.1 * (u.crit || 0) + 0.35 * evos + 0.05 * (u.lightning || 0);
+  return 1 + 0.08 * (u.dmg || 0) + 0.06 * (u.arcane || 0) + 0.04 * (u.crit || 0) + 0.35 * evos + 0.05 * (u.lightning || 0);
 }
 let stormId = 0;
 function triggerUlt() {
   if (state !== 'play' || player.ult < 100) return;
   player.ult = 0; ultReadyShown = false;
-  const n = (10 + 3 * (player.upg.arcane || 0)) * (player.evo && player.evo.comet ? 2 : 1), dmg = Math.round(60 + atkDmg() * 1.4);
+  const n = (10 + 2 * (player.upg.arcane || 0)) * (player.evo && player.evo.comet ? 2 : 1), dmg = Math.round(60 + atkDmg() * 1.4);
   const targets = enemies.filter(e => !e.flying); stormId++;
   for (let i = 0; i < n; i++) {
     let x, y;
@@ -591,14 +591,14 @@ function closeMerchant() {
 $('merchant-go').addEventListener('click', closeMerchant);
 function applyUpgrade(id) {
   player.upg[id] = (player.upg[id] || 0) + 1;
-  if (id === 'dmg') { player.damage = Math.round(player.damage * 1.25); player.swordTier++; }
-  if (id === 'cleave') player.range = Math.round(player.range * 1.22);
-  if (id === 'vamp') player.vamp += 3;
+  if (id === 'dmg') { player.damage = Math.round(player.damage * 1.1); player.swordTier++; }
+  if (id === 'cleave') player.range = Math.round(player.range * 1.08);
+  if (id === 'vamp') player.vamp += 1;
   if (id === 'lightning') player.lightning++;
-  if (id === 'armor') { player.maxHp += 45; player.hp = player.maxHp; player.armor = Math.min(0.5, player.armor + 0.15); }
-  if (id === 'swift') { player.speed = Math.round(player.speed * 1.15); player.dashMaxCd *= 0.8; player.spinMaxCd *= 0.8; }
-  if (id === 'crit') player.crit = Math.min(0.7, player.crit + 0.12);
-  if (id === 'arcane') player.ultGain *= 1.4;
+  if (id === 'armor') { player.maxHp += 20; player.hp = Math.min(player.maxHp, player.hp + 20); player.armor = Math.min(0.3, player.armor + 0.06); }
+  if (id === 'swift') { player.speed = Math.round(player.speed * 1.06); player.dashMaxCd *= 0.92; player.spinMaxCd *= 0.92; }
+  if (id === 'crit') player.crit = Math.min(0.5, player.crit + 0.05);
+  if (id === 'arcane') player.ultGain *= 1.15;
   if (id === 'squad') for (const c of companions) { const old = c.maxHp; c.maxHp = compMaxHp(c); if (!c.down) c.hp += c.maxHp - old; }
 }
 function togglePause() {

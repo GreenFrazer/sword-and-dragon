@@ -36,13 +36,16 @@ function quadNormal(q, t) {
 }
 
 // rolling land: height-shaded, moisture-painted, baked small and smoothly upscaled
+const landCache = {}; // one small land canvas per biome (about 0.6 MB each); roads and details are re-baked every time
 function bakeLand(g, T) {
+  const hit = landCache[T.lo];
+  if (hit) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(hit, 0, 0, WORLD_W, WORLD_H); return; }
   const S = 4, w = Math.ceil(WORLD_W / S), h = Math.ceil(WORLD_H / S), seed = (Math.random() * 1e6) | 0;
   const hn = tNoise(seed), mn = tNoise(seed + 77), dn = tNoise(seed + 151);
   const H = new Float32Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) H[y * w + x] = tFbm(hn, x * S / 420, y * S / 420, 4);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const c = cv.getContext('2d'), img = c.createImageData(w, h), D = img.data;
+  const c = cv.getContext('2d'), img = c.createImageData(w, h), D = new Uint8ClampedArray(w * h * 4); // fill a plain buffer, copy once
   const lo = cRgb(T.lo), mid = cRgb(T.mid), hi = cRgb(T.hi), dry = cRgb(T.dry);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, hh = H[i];
@@ -58,7 +61,8 @@ function bakeLand(g, T) {
     const o = i * 4;
     D[o] = Math.max(0, Math.min(255, col[0] * lit)); D[o + 1] = Math.max(0, Math.min(255, col[1] * lit)); D[o + 2] = Math.max(0, Math.min(255, col[2] * lit)); D[o + 3] = 255;
   }
-  c.putImageData(img, 0, 0);
+  img.data.set(D); c.putImageData(img, 0, 0);
+  landCache[T.lo] = cv;
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(cv, 0, 0, WORLD_W, WORLD_H);
 }

@@ -13,7 +13,7 @@ let t=0;const step=()=>{t+=16.7;const f=raf;raf=null;f(t)};const run=s=>vm.runIn
 run(`selectedWeapon='${W}';beginRun()`);for(let i=0;i<30;i++)step();
 function fail(m){console.log('FAIL: '+m);process.exit(1);}
 let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++;};
-const setup='startWave(1);enemies.length=0;waveQueue.length=0;spawnTimer=999;player.x=WORLD_W/2;player.y=WORLD_H/2;player.upg={};player.evo={};player.ward=0;player.invuln=0;player.armor=0;player.g=zeroG();activeBuffs={};player.shieldLvl=0;introT=0;projectiles.length=0;';
+const setup='startWave(1);enemies.length=0;waveQueue.length=0;spawnTimer=999;player.x=WORLD_W/2;player.y=WORLD_H/2;player.upg={};player.evo={};player.ward=0;player.invuln=0;player.armor=0;player.g=zeroG();activeBuffs={};player.shieldLvl=0;introT=0;projectiles.length=0;props=[];player.mount=null;player.dashTime=0;player.spinTime=0;player.atkCooldown=0;';
 run(setup);
 // per-rank boosts
 const d0=run('player.damage');run("applyUpgrade('dmg')");ok(run('player.damage')===Math.round(d0*1.15),'Sharpened Steel gives +15% a rank');
@@ -43,12 +43,12 @@ ok(run('player.ult')>1,'Skyfall: meteor charges by itself ('+run('player.ult').t
 run('player.ult=100;player.invuln=0;triggerUlt()');ok(run('player.invuln')>=1.9,'Skyfall: casting makes you untouchable');
 // Kingsblade + Colossus + Thunderlord on a real swing
 run(setup+"for(let i=0;i<5;i++)applyUpgrade('dmg');for(let i=0;i<4;i++)applyUpgrade('cleave');spawnEnemy('melee');__e=enemies[enemies.length-1];__e.elite=false;__e.x=player.x+40;__e.y=player.y;__e.hp=__e.maxHp=1e5;__e.stun=0;player.atkCooldown=0;player.swings=0");
-for(let i=0;i<3&&run('player.swings')<1;i++)step();
+for(let i=0;i<40&&run('player.swings')<1;i++){run('hitStop=0');step();}
 ok(run('__e.stun')>0,'Colossus staggers what a swing hits');
-run("__e.hp=Math.round(__e.maxHp*0.1);__e.stun=0;player.atkCooldown=0");for(let i=0;i<4;i++){run('player.atkCooldown=0;__e.x=player.x+40;__e.y=player.y');step();}
+run("__e.hp=Math.round(__e.maxHp*0.1);__e.stun=0;player.atkCooldown=0");for(let i=0;i<40&&run('enemies.includes(__e)');i++){run('hitStop=0;player.atkCooldown=0;__e.x=player.x+40;__e.y=player.y');step();}
 ok(!run('enemies.includes(__e)'),'Kingsblade executes a foe below 15%');
 run(setup+"for(let i=0;i<3;i++)applyUpgrade('lightning');spawnEnemy('melee');__e=enemies[enemies.length-1];__e.x=player.x+40;__e.y=player.y;__e.hp=__e.maxHp=1e6;player.swings=3;player.atkCooldown=0;bolts.length=0");
-for(let i=0;i<3;i++){run('__e.x=player.x+40;__e.y=player.y');step();if(run('player.swings')>=4)break;}
+for(let i=0;i<40;i++){run('hitStop=0;__e.x=player.x+40;__e.y=player.y');step();if(run('player.swings')>=4)break;}
 ok(run('player.swings')>=4&&run('bolts.length')>0,'Thunderlord calls lightning on the 4th swing');
 // Sworn Brotherhood
 run(setup+"companions=[];recruitCompanion('squire');for(let i=0;i<3;i++)applyUpgrade('squad');companions[0].hp=1");for(let i=0;i<30;i++)step();

@@ -49,6 +49,7 @@ Your weapon attacks automatically. Arrows and fireballs are not turned aside on 
 - **Combo moves:** chain the action buttons quickly. **Shield Bash** (Dash into foes), **Whirlwind Rush** (Dash → Spin), **Arcane Fan** (Spin → Cast) and **Starcall** (Cast → Meteor). They're listed in the Chronicle and on the pause screen.
 - **Potions** are picked up only when you're hurt; at full health they wait on the ground.
 - **Blessings and Evolutions:** after each wave pick one of two small blessings (shuffled every time), plus special Evolutions when a build is complete. Every blessing grows stronger with each rank and, at its last rank, crowns into a **Mastery** that changes how the hero fights: Kingsblade (execute), Colossus (stagger), Blood Tide (overflow healing becomes a ward), Thunderlord (lightning every 4th swing), Unbreakable (no blow takes more than 10% of your life), Phantom Stride, Deathmark (triple crits), Sworn Brotherhood and Skyfall. The card shows the Mastery waiting at the end of each line. A shield tempered to level 5 gains **Retribution** (vambraces: **Blade Storm**): every 4th block blasts nearby foes. The Forge runs to level 10, and maxing a row forges a **Masterwork** (Heartwood, Forgemaster's Edge, Golden Touch, Phoenix Wind). Every value before and after is recorded in `docs/POWER_LEDGER.md`; `docs/POWER_REVIEW.md` explains the balance.
+- **The Wyrm's Pact:** once your hero has outgrown the hunt, choose a Pact rank in the Hunt Briefing. Each of the ten ranks adds a harsher rule (tougher, faster, keener foes; more elites; fiercer dragons; weaker healing; no second chances; a Rare Hunt every wave) and multiplies the run's embers (+15% a rank, ×2.5 at Pact X). Reach wave 10 under a rank to **seal** it, earn its bounty and open the next. Your best sealed Pact shows on the title screen.
 - **Warhorse and Cavalry Charge:** walk with no foe nearby and the hero whistles up a warhorse (a short cast bar over their head). Mounted, you ride about 70% faster, which makes crossing between two towns quick. Gallop into a foe for a **Cavalry Charge**: a big hit to everything nearby that stuns, flings foes and shatters shields, then the hero leaps from the saddle. Taking a hit throws you off (dazed), reining in beside a foe makes you dismount to fight, and reining in (stopping) beside a tree hops you down with the axe. Riding past trees never throws you off, and while you've been chopping lately the hero won't whistle the horse back, so you can work a grove on foot; walk away for a few seconds and it returns. No button needed, so it works the same on touch.
 - **Rare Hunts:** on some non-boss waves (from wave 2) a named **Rare Elite** stalks in with a silver nameplate, a ★ on the minimap and an off-screen arrow. It fights like a raid boss in miniature, with telegraphed abilities you beat by where you stand: **Flame Pools** under your feet (they burn other foes too, so lure the pack in), a **Leaping Slam** onto your spot and a **Frontal Cleave**. At half health it rallies minions; at a quarter it runs for the map edge, and if it gets there it escapes with its hoard. Slay it for a high-rarity loot drop, a gold shower and +30 embers.
 - **Herald's Bounties (quests):** on non-boss waves from wave 2, a Herald waits near you with a glowing gold **!**. Walk up to accept a bounty suited to the wave (slay archers or brutes, break shields, fell trees, smash crates, land Cavalry Charges, hit a combo, kill the rare, or slay foes without being hit). A quest tracker shows progress; when it's done the Herald shows a gold **?**: walk back for gold, an item, a heal and +15 embers. A finished bounty is still paid if the wave ends first; an unfinished one is lost.
@@ -93,6 +94,7 @@ src/              Source parts, concatenated in order by build.sh
   p5g_party.js    Party cards, buff orbs, compact phone crests, see-through HUD
   p5h_command.js  Command wheel: skill rings, cooldown sweeps, cast gems, combo prompts
   p5i_mastery.js  Blessing Mastery: capstone powers at each blessing's last rank
+  p5j_pact.js     The Wyrm's Pact: opt-in difficulty ladder with ember rewards
   p6_fx.js        Lighting, bloom, weather, fog, music
   p6b_ambience.js Ambient life and sound
   p6c_canopy.js   Wind, gusts, painterly trees, grass and drifting leaves
@@ -118,6 +120,7 @@ tests/quest7.js   Headless quest test (every bounty type, turn-in, courier, fail
 tests/build7.js   Headless barricade, campfire and watchtower test
 tests/cast7.js    Headless cast-bolt test (pierce three foes, then burst)
 tests/mastery7.js Headless blessing rank and Mastery test
+tests/pact7.js    Headless Wyrm's Pact test (rules, rewards, sealing, saves)
 tests/house7.js   Headless solid-house and dragon-fire test
 tests/parry7.js   Headless parry test (timing, reflection, no cooldown)
 tests/shop7.js    Headless merchant, blessings and armoury gate test
@@ -135,7 +138,7 @@ node tests/saga7.js sword         # run saves: waystone, resume, carry link
 node tests/scroll7.js sword       # save scrolls: file round trip, old codes and links
 ```
 
-Other suites (`towns7`, `mount7`, `dive7`, `rare7`, `quest7`, `house7`, `build7`, `shop7`, `parry7`, `cast7`, `mastery7`) run the same way; see `CLAUDE.md` for what each covers.
+Other suites (`towns7`, `mount7`, `dive7`, `rare7`, `quest7`, `house7`, `build7`, `shop7`, `parry7`, `cast7`, `mastery7`, `pact7`) run the same way; see `CLAUDE.md` for what each covers.
 
 The test drives the game loop with a stubbed canvas and DOM and walks through menu navigation, waves, loot, evolutions and game over. It prints `errors: 0` on success. Valid weapons are `sword`, `greatsword`, `daggers` and `spear`.
 

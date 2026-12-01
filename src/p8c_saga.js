@@ -14,7 +14,7 @@ function sagaSnapshot(w) {
   return {
     v: 1, id: runId, w, t: Date.now(), wp: player.weapon || selectedWeapon, hero: meta.hero,
     gold, kills, bc: bestCombo, bm: bloodMoons, fc: frenzyCount, bk: bossKills, rk: rareKills, qd: questsDone, tf: treesFelled, wood, cs: campStock,
-    buffs: Object.assign({}, activeBuffs), omen: runOmen ? runOmen.id : '', paid: runPaid,
+    buffs: Object.assign({}, activeBuffs), omen: runOmen ? runOmen.id : '', pact: runPact, paid: runPaid,
     p: Object.assign(primsOf(player), { upg: Object.assign({}, player.upg), evo: Object.assign({}, player.evo) }),
     gear: SLOTS.map(s => gear[s] ? { slot: s, rarity: gear[s].rarity, name: gear[s].name, power: gear[s].power, aff: gear[s].aff.map(a => ({ k: a.k, v: a.v })) } : null),
     comp: companions.map(primsOf)
@@ -56,7 +56,7 @@ function resumeSaga(s) {
   selectedWeapon = s.wp; state = 'play';
   resetGame(); // a fresh world; everything below is laid over it
   runId = String(s.id || newRunId()).slice(0, 24); runPaid = sagaNum(s.paid, 0, 1e7, 0);
-  runOmen = OMENS.find(o => o.id === s.omen) || null;
+  runOmen = OMENS.find(o => o.id === s.omen) || null; runPact = Math.floor(sagaNum(s.pact, 0, PACT_MAX, 0));
   gold = Math.floor(sagaNum(s.gold, 0, 1e9, 0)); kills = Math.floor(sagaNum(s.kills, 0, 1e7, 0)); bestCombo = Math.floor(sagaNum(s.bc, 0, 1e6, 0));
   bloodMoons = Math.floor(sagaNum(s.bm, 0, 999, 0)); frenzyCount = Math.floor(sagaNum(s.fc, 0, 9999, 0)); bossKills = Math.floor(sagaNum(s.bk, 0, 999, 0));
   rareKills = Math.floor(sagaNum(s.rk, 0, 999, 0)); questsDone = Math.floor(sagaNum(s.qd, 0, 999, 0)); treesFelled = Math.floor(sagaNum(s.tf, 0, 1e5, 0));

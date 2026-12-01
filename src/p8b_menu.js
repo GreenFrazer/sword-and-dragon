@@ -45,8 +45,9 @@ function renderMenu() {
   if (id === 'play') {
     const w = WEAPONS[selectedWeapon];
     h = `<div class="tm-ph">HUNT BRIEFING</div><div class="tm-pd">The Wyrm's ash blots out the sun. Villages burn, and something vast circles above them. Hold the line as long as you can.</div>
-      <div class="tm-brief"><div class="tm-stat"><b>${w.name}</b><span>EQUIPPED</span></div><div class="tm-stat"><b>${bestWave > 1 ? 'WAVE ' + bestWave : '—'}</b><span>BEST RUN</span></div><div class="tm-stat"><b>${meta.embers}</b><span>EMBERS IN HAND</span></div><div class="tm-stat"><b>4 · 4</b><span>REALMS · WYRMS</span></div></div>
+      <div class="tm-brief"><div class="tm-stat"><b>${w.name}</b><span>EQUIPPED</span></div><div class="tm-stat"><b>${bestWave > 1 ? 'WAVE ' + bestWave : '—'}</b><span>BEST RUN</span></div><div class="tm-stat"><b>${meta.embers}</b><span>EMBERS IN HAND</span></div><div class="tm-stat"><b>${meta.pactBest ? 'PACT ' + ROMAN[meta.pactBest] : '—'}</b><span>PACT SEALED</span></div></div>
       ${omenCard()}
+      ${pactCard()}
       <div class="tm-pd" style="margin:14px 0 4px">Hero</div><div class="hire-seg" id="hero-seg"><button class="hire-n${meta.hero !== 'f' ? ' on' : ''}" data-h="m">♂ MALE</button><button class="hire-n${meta.hero === 'f' ? ' on' : ''}" data-h="f">♀ FEMALE</button></div>
       <div class="tm-pd" style="margin:16px 0 0">${TIPS[Math.floor(time * 0.1 + menuIdx) % TIPS.length].replace(/<\/?b>/g, '')}</div>`;
   } else if (id === 'cont') {
@@ -72,12 +73,13 @@ function renderMenu() {
   p.innerHTML = h; if (id === 'cont') bindSagaPanel();
   const tsv = $('tm-saves'); if (tsv) tsv.onclick = () => { menuIdx = MENU.findIndex(m => m.id === 'saves'); panelFocus = true; uiTone(660); renderMenu(); };
   const ob = $('omen-btn'); if (ob) ob.onclick = () => { meta.omenOn = !meta.omenOn; saveMeta(); sfx(meta.omenOn ? 'legend' : 'block'); renderMenu(); };
+  bindPactCard(p);
   p.querySelectorAll('#hero-seg button').forEach(b => { b.onclick = () => setHero(b.dataset.h); });
   const bk = $('tm-back'); if (bk) bk.onclick = () => { panelFocus = false; menuIdx = 0; uiTone(400); renderMenu(); const ml2 = $('menu-list'); if (ml2 && ml2.scrollIntoView) ml2.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   p.querySelectorAll('.tm-w').forEach((el, i) => { el.onclick = () => { initAudio(); subIdx = i; panelFocus = true; pickWeapon(keys[i]); }; });
   p.querySelectorAll('.tm-f').forEach((el, i) => { el.onclick = () => { initAudio(); subIdx = i; panelFocus = true; forgeAct(i); }; });
   $('embers-text').textContent = meta.embers;
-  $('title-best').textContent = !storageOK ? '⚠ PROGRESS CANNOT SAVE IN THIS VIEWER — OPEN IN YOUR BROWSER' : (bestWave > 1 ? `BEST RUN · WAVE ${bestWave}` : 'NO RUN YET — THE WYRM AWAITS');
+  $('title-best').textContent = !storageOK ? '⚠ PROGRESS CANNOT SAVE IN THIS VIEWER — OPEN IN YOUR BROWSER' : (bestWave > 1 ? `BEST RUN · WAVE ${bestWave}${meta.pactBest ? ' · PACT ' + ROMAN[meta.pactBest] + ' SEALED' : ''}` : 'NO RUN YET — THE WYRM AWAITS');
 }
 function metaCode() { try { return btoa(JSON.stringify({ m: meta, b: bestWave })); } catch (e) { return ''; } }
 function loadCode(str) {
@@ -87,6 +89,7 @@ function loadCode(str) {
     meta.embers = num(o.m.embers, 1e7);
     for (const f of FORGE) meta[f.id] = num(o.m[f.id], f.max);
     meta.hero = o.m.hero === 'f' ? 'f' : 'm';
+    meta.pactBest = num(o.m.pactBest, PACT_MAX); meta.pact = Math.min(num(o.m.pact, PACT_MAX), Math.min(PACT_MAX, meta.pactBest + 1));
     meta.prov = {}; if (o.m.prov) for (const v of PROVS) if (o.m.prov[v.id] === true) meta.prov[v.id] = true;
     meta.feats = {}; if (o.m.feats) for (const f of FEATS) if (o.m.feats[f.id] === true) meta.feats[f.id] = true;
     meta.unlocked = { sword: true };

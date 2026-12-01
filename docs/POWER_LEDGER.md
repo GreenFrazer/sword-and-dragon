@@ -160,3 +160,25 @@ Costs unchanged (60 / 90 / 70 / 120).
 - **Hero base stats** and **brews**: brews were raised in v2; base stats are the floor every build starts from.
 - **Enemy damage and health**: unchanged. Foes still scale +14% HP and +8% damage a wave, elites ×2.4 HP / ×1.3 damage,
   blood-moon champions ×2.2 / ×1.8, and dragons grow with the build. See `docs/POWER_REVIEW.md`.
+
+---
+
+# Round 3 (2026-12-01): the Wyrm's Pact
+
+Hero power is unchanged from v3. The Pact is opt-in: Pact 0 (the default) plays exactly as v3.
+Each rank keeps every rule below it. Embers earned are multiplied by 1 + 0.15 × rank (Pact X = ×2.5, which
+stacks with the daily omen). A rank is sealed by reaching wave 10 under it; sealing pays a one-off bounty of
+40 + 30 × rank embers and opens the next rank.
+
+| Rank | Rule | Embers |
+|---|---|---|
+| I | Hardened Hides: foes +20% health | ×1.15 |
+| II | Swarming Dark: +25% foes on waves without a dragon, +1 foe alive at a time | ×1.30 |
+| III | Champions Rise: elite chance ×2 | ×1.45 |
+| IV | Wyrm's Fury: dragons +30% health, +20% damage | ×1.60 |
+| V | Cracked Aegis: Unbreakable cap 10% → 15% of max HP, blood ward cap 30% → 20% | ×1.75 |
+| VI | Keen Blades: foes +20% damage | ×1.90 |
+| VII | Scarce Mercy: all healing −25% | ×2.05 |
+| VIII | Relentless: foes +15% move speed | ×2.20 |
+| IX | No Second Chances: Phoenix Heart and Second Wind do not raise you | ×2.35 |
+| X | The Hunt Is On: a Rare Hunt on every wave without a dragon (from wave 2) | ×2.50 |

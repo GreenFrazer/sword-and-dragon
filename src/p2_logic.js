@@ -45,7 +45,7 @@ function resetGame() {
   runId = newRunId(); runPaid = 0;
   biomeIdx = -1; companions = []; village = null; pendingRecruit = false; villageResult = null;
   rebuildParty();
-  runOmen = meta.omenOn ? todaysOmen() : null;
+  runOmen = meta.omenOn ? todaysOmen() : null; runPact = chosenPact();
   if (runOmen && runOmen.plHp) { player.maxHp = Math.round(player.maxHp * runOmen.plHp); player.hp = player.maxHp; }
   startWave(wave); // biomeIdx = -1 forces startWave to rebuild ground + ambient
   cam.x = player.x - W / 2; cam.y = player.y - H / 2; updateCamera(1, true);
@@ -183,11 +183,12 @@ function startWave(w) {
     bannerText = 'BLOOD MOON'; bannerSub = 'The dark hungers · double gold';
     sfx('roar'); flash('#b0001a', 0.4); shake = Math.max(shake, 8);
   }
+  pactWave(w);
   if (village) { camp = null; deliverCampStock(true); } else makeCamp();
   spawnTimer = 0.4; bannerT = 3; waveTotal = waveQueue.length;
   spawnHerald(w);
 }
-function maxAlive() { const two = village && village.towns.length > 1; return Math.min(two ? 15 : 12, 4 + Math.floor(wave / 2) + (village ? 1 : 0) + (two ? 3 : 0) + (bloodMoon ? 2 : 0)); }
+function maxAlive() { const two = village && village.towns.length > 1; return Math.min(two ? 15 : 12, 4 + Math.floor(wave / 2) + (village ? 1 : 0) + (two ? 3 : 0) + (bloodMoon ? 2 : 0)) + pactAlive(); }
 
 function spawnEnemy(type) {
   let ex = 100, ey = 90, raid = null, tw = null;
@@ -237,7 +238,8 @@ function spawnEnemy(type) {
   }
   if (bmH !== 1 && type !== 'dragon' && type !== 'rare') { en.hp = en.maxHp = Math.round(en.hp * bmH); en.damage = Math.round(en.damage * bmD); if (type === 'brute') { en.r = Math.round(en.r * 1.15); en.bmChamp = true; addFloatText(ex, ey - 80, 'BLOOD CHAMPION', '#ff1a2e', 16); } }
   if (runOmen) { if (runOmen.spd) en.speed *= runOmen.spd; const hm = type === 'dragon' ? (runOmen.drg || 1) : (runOmen.hp || 1); if (hm !== 1) { en.hp = Math.round(en.hp * hm); en.maxHp = en.hp; } }
-  if (type !== 'dragon' && type !== 'rare' && wave >= 3 && Math.random() < (bloodMoon ? 0.22 : Math.min(0.2, 0.04 + wave * 0.012))) makeElite(en);
+  pactFoe(en, type);
+  if (type !== 'dragon' && type !== 'rare' && wave >= 3 && Math.random() < (bloodMoon ? 0.22 : Math.min(0.2, 0.04 + wave * 0.012)) * pactEliteMul()) makeElite(en);
   if (type === 'dragon') introT = 2.8;
   enemies.push(en);
   spawnBurst(ex, ey - 10, '#c9a227', 10, 'spark');
@@ -313,7 +315,7 @@ function gainUlt(n) {
     ultReadyShown = true; sfx('ready'); addFloatText(player.x, player.y - 70, 'METEOR READY! [Q]', '#ffd43b', 18);
   }
 }
-function healPlayer(n) { if (n > 0) { const room = player.maxHp - player.hp; player.hp = Math.min(player.maxHp, player.hp + n); if (n > room) wardOverflow(n - Math.max(0, room)); } }
+function healPlayer(n) { n *= pactHealMul(); if (n > 0) { const room = player.maxHp - player.hp; player.hp = Math.min(player.maxHp, player.hp + n); if (n > room) wardOverflow(n - Math.max(0, room)); } }
 
 // ======================= PROPS / EXPLOSIONS =======================
 // tntReach: how close a strike must be to set off a TNT barrel (a hero's swing has to be right next to it;
@@ -482,11 +484,11 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
   player.vx += Math.cos(ang) * 260; player.vy += Math.sin(ang) * 260;
   spawnBurst(player.x, player.y - 24, '#ff2a2a', 14, 'spark'); sfx('hurt');
   addFloatText(player.x, player.y - 46, `-${dmg}`, '#ff6b6b', 20);
-  if (player.hp <= 0 && player.g && player.g.phoenix && !player.phoenixUsed) {
+  if (player.hp <= 0 && player.g && player.g.phoenix && !player.phoenixUsed && !pactNoRise()) {
     player.phoenixUsed = true; player.hp = Math.round(player.maxHp * 0.7); player.invuln = 2.5; risingBlast('#ff922b');
     addFloatText(player.x, player.y - 80, 'PHOENIX HEART!', '#ff922b', 24); flash('#ff922b', 0.6); explosionFx(player.x, player.y, 150, '#ff922b', true); return;
   }
-  if (player.hp <= 0 && meta.wind && !player.windUsed) {
+  if (player.hp <= 0 && meta.wind && !player.windUsed && !pactNoRise()) {
     player.windUsed = true; player.hp = Math.round(player.maxHp * (meta.wind >= 2 ? 0.7 : 0.4)); player.invuln = 2; if (meta.wind >= 2) risingBlast('#69db7c');
     addFloatText(player.x, player.y - 80, 'SECOND WIND!', '#69db7c', 24); flash('#69db7c', 0.5); addRing(player.x, player.y, 160, '#69db7c', 0.6, 8); return;
   }
@@ -496,7 +498,7 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
     const prevBest = bestWave;
     if (wave > bestWave) { bestWave = wave; try { localStorage.setItem('swordDragonBestWave', String(bestWave)); } catch (e) {} }
     // the share card already shows wave, kills, combo, gold and embers; this line carries only the extras
-    $('gameover-stats').textContent = [bloodMoons ? `🌑 ${bloodMoons} blood moon${bloodMoons > 1 ? 's' : ''}` : '', frenzyCount ? `🔥 ${frenzyCount} frenz${frenzyCount > 1 ? 'ies' : 'y'}` : '', runOmen ? `${runOmen.name} ×${runOmen.mul}` : '', logEmbers() ? `🪵 logs burnt for the Forge +${logEmbers()}` : '', re.daily ? `🌅 daily hunt +${re.daily} · ${meta.streak}-day streak` : ''].filter(Boolean).join(' • ');
+    $('gameover-stats').textContent = [bloodMoons ? `🌑 ${bloodMoons} blood moon${bloodMoons > 1 ? 's' : ''}` : '', frenzyCount ? `🔥 ${frenzyCount} frenz${frenzyCount > 1 ? 'ies' : 'y'}` : '', runOmen ? `${runOmen.name} ×${runOmen.mul}` : '', runPact ? `🐉 Pact ${ROMAN[runPact]} ×${pactMul().toFixed(2)}` : '', logEmbers() ? `🪵 logs burnt for the Forge +${logEmbers()}` : '', re.daily ? `🌅 daily hunt +${re.daily} · ${meta.streak}-day streak` : ''].filter(Boolean).join(' • ');
     $('gameover-modal').style.display = 'flex'; if (typeof drawRunCard === 'function') drawRunCard(earned);
     if (typeof renderGameOver === 'function') renderGameOver(earned, prevBest);
     renderRiseBtn();

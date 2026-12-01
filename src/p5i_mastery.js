@@ -34,12 +34,12 @@ function masteryGained(id) {
 // Blood Tide: what a heal can't fit into HP tops up the ward instead
 function wardOverflow(n) {
   if (!mastered('vamp') || n <= 0) return;
-  const cap = Math.round(player.maxHp * WARD_MAX);
+  const cap = Math.round(player.maxHp * wardMax());
   player.ward = Math.min(cap, (player.ward || 0) + n);
 }
 // damagePlayer: Unbreakable caps the blow, then the ward soaks what it can. Returns the HP still lost.
 function masteryMitigate(dmg) {
-  if (mastered('armor')) dmg = Math.min(dmg, Math.max(4, Math.round(player.maxHp * BLOW_CAP)));
+  if (mastered('armor')) dmg = Math.min(dmg, Math.max(4, Math.round(player.maxHp * blowCap())));
   if (player.ward > 0) {
     const soak = Math.min(player.ward, dmg); player.ward -= soak; dmg -= soak;
     if (soak > 0) spawnBurst(player.x, player.y - 26, '#ff6b81', 8, 'spark');
@@ -74,7 +74,7 @@ function stepMastery(dt) {
   }
   if (mastered('arcane') && player.ult < 100) gainUlt(dt * 2 / Math.max(0.01, player.ultGain * (1 + gM().ult)));
   if (mastered('squad')) for (const c of companions) if (!c.down && c.hp < c.maxHp) c.hp = Math.min(c.maxHp, c.hp + c.maxHp * 0.02 * dt);
-  if (player.ward > 0 && player.ward > player.maxHp * WARD_MAX) player.ward = Math.round(player.maxHp * WARD_MAX);
+  if (player.ward > 0 && player.ward > player.maxHp * wardMax()) player.ward = Math.round(player.maxHp * wardMax());
 }
 // card text: what the next rank brings, and the mastery waiting at the end of the line
 function masteryCardHtml(u) {

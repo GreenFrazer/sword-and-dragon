@@ -293,6 +293,9 @@
   .tm-xfer { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; } .tm-xfer .tm-buy { flex: 1 1 110px; }
   #tm-code { width: 100%; background: rgba(0,0,0,0.4); color: #cbbfae; border: 1px solid #4a3d3a; font-family: monospace; font-size: 10px; padding: 6px; resize: none; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
   .omen { margin-top: 14px; padding: 10px 12px; border: 1px solid rgba(255,120,30,0.35); background: linear-gradient(90deg, rgba(120,20,10,0.35), rgba(0,0,0,0.3)); } .omen.on { border-color: #ff7a1a; box-shadow: 0 0 22px rgba(255,100,20,0.3); } .omen-h { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 10px; letter-spacing: 0.22em; color: #ffb347; } .omen-h em { font-style: normal; color: #ffd76a; } .omen-b { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; } .omen-b b { display: block; color: var(--gold); font-size: 17px; letter-spacing: 0.06em; } .omen-b small { color: #b8ac98; font-size: 12px; } .omen-b button { flex: none; min-height: 44px; } .omen-b button small { display: block; font-size: 9px; letter-spacing: 0.2em; color: inherit; opacity: .8; }
+  .pact { margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(176,0,26,0.45); background: linear-gradient(90deg, rgba(70,0,12,0.45), rgba(0,0,0,0.3)); } .pact.on { border-color: #e03131; box-shadow: 0 0 22px rgba(224,49,49,0.3); }
+  .pk-seg { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; touch-action: manipulation; } .pk-r { min-width: 40px; min-height: 40px; padding: 0 8px; font-family: var(--serif); font-weight: 800; font-size: 13px; color: #d9c7b0; background: rgba(0,0,0,0.45); border: 1px solid #5a2a2a; cursor: pointer; } .pk-r.sealed { color: #ffb3b3; border-color: #8a2a2a; } .pk-r.on { color: #fff3d6; background: linear-gradient(180deg, #a3121f, #5c0710); border-color: #ff6b6b; box-shadow: 0 0 12px rgba(255,80,80,0.5); }
+  .pk-mul { margin-top: 8px; font-size: 12px; letter-spacing: 0.12em; color: #ffd76a; } .pk-rules { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; color: #c9b8a6; } .pk-rules li { padding: 3px 0; border-top: 1px solid rgba(255,255,255,0.05); } .pk-rules li span { display: inline-block; width: 20px; } .pk-rules li b { color: #f1d9c0; } .pk-rules li.new b { color: #ff8787; } .pk-rules li.none { font-style: italic; } .pk-next { margin-top: 6px; font-size: 11px; font-style: italic; color: #a89c88; }
 
   /* ======================= IN-GAME HUD v5: heraldic plate (mobile first) ======================= */
   #hud { top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; font-family: var(--serif); }
@@ -1234,7 +1237,7 @@ function resetGame() {
   runId = newRunId(); runPaid = 0;
   biomeIdx = -1; companions = []; village = null; pendingRecruit = false; villageResult = null;
   rebuildParty();
-  runOmen = meta.omenOn ? todaysOmen() : null;
+  runOmen = meta.omenOn ? todaysOmen() : null; runPact = chosenPact();
   if (runOmen && runOmen.plHp) { player.maxHp = Math.round(player.maxHp * runOmen.plHp); player.hp = player.maxHp; }
   startWave(wave); // biomeIdx = -1 forces startWave to rebuild ground + ambient
   cam.x = player.x - W / 2; cam.y = player.y - H / 2; updateCamera(1, true);
@@ -1372,11 +1375,12 @@ function startWave(w) {
     bannerText = 'BLOOD MOON'; bannerSub = 'The dark hungers · double gold';
     sfx('roar'); flash('#b0001a', 0.4); shake = Math.max(shake, 8);
   }
+  pactWave(w);
   if (village) { camp = null; deliverCampStock(true); } else makeCamp();
   spawnTimer = 0.4; bannerT = 3; waveTotal = waveQueue.length;
   spawnHerald(w);
 }
-function maxAlive() { const two = village && village.towns.length > 1; return Math.min(two ? 15 : 12, 4 + Math.floor(wave / 2) + (village ? 1 : 0) + (two ? 3 : 0) + (bloodMoon ? 2 : 0)); }
+function maxAlive() { const two = village && village.towns.length > 1; return Math.min(two ? 15 : 12, 4 + Math.floor(wave / 2) + (village ? 1 : 0) + (two ? 3 : 0) + (bloodMoon ? 2 : 0)) + pactAlive(); }
 
 function spawnEnemy(type) {
   let ex = 100, ey = 90, raid = null, tw = null;
@@ -1426,7 +1430,8 @@ function spawnEnemy(type) {
   }
   if (bmH !== 1 && type !== 'dragon' && type !== 'rare') { en.hp = en.maxHp = Math.round(en.hp * bmH); en.damage = Math.round(en.damage * bmD); if (type === 'brute') { en.r = Math.round(en.r * 1.15); en.bmChamp = true; addFloatText(ex, ey - 80, 'BLOOD CHAMPION', '#ff1a2e', 16); } }
   if (runOmen) { if (runOmen.spd) en.speed *= runOmen.spd; const hm = type === 'dragon' ? (runOmen.drg || 1) : (runOmen.hp || 1); if (hm !== 1) { en.hp = Math.round(en.hp * hm); en.maxHp = en.hp; } }
-  if (type !== 'dragon' && type !== 'rare' && wave >= 3 && Math.random() < (bloodMoon ? 0.22 : Math.min(0.2, 0.04 + wave * 0.012))) makeElite(en);
+  pactFoe(en, type);
+  if (type !== 'dragon' && type !== 'rare' && wave >= 3 && Math.random() < (bloodMoon ? 0.22 : Math.min(0.2, 0.04 + wave * 0.012)) * pactEliteMul()) makeElite(en);
   if (type === 'dragon') introT = 2.8;
   enemies.push(en);
   spawnBurst(ex, ey - 10, '#c9a227', 10, 'spark');
@@ -1502,7 +1507,7 @@ function gainUlt(n) {
     ultReadyShown = true; sfx('ready'); addFloatText(player.x, player.y - 70, 'METEOR READY! [Q]', '#ffd43b', 18);
   }
 }
-function healPlayer(n) { if (n > 0) { const room = player.maxHp - player.hp; player.hp = Math.min(player.maxHp, player.hp + n); if (n > room) wardOverflow(n - Math.max(0, room)); } }
+function healPlayer(n) { n *= pactHealMul(); if (n > 0) { const room = player.maxHp - player.hp; player.hp = Math.min(player.maxHp, player.hp + n); if (n > room) wardOverflow(n - Math.max(0, room)); } }
 
 // ======================= PROPS / EXPLOSIONS =======================
 // tntReach: how close a strike must be to set off a TNT barrel (a hero's swing has to be right next to it;
@@ -1671,11 +1676,11 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
   player.vx += Math.cos(ang) * 260; player.vy += Math.sin(ang) * 260;
   spawnBurst(player.x, player.y - 24, '#ff2a2a', 14, 'spark'); sfx('hurt');
   addFloatText(player.x, player.y - 46, `-${dmg}`, '#ff6b6b', 20);
-  if (player.hp <= 0 && player.g && player.g.phoenix && !player.phoenixUsed) {
+  if (player.hp <= 0 && player.g && player.g.phoenix && !player.phoenixUsed && !pactNoRise()) {
     player.phoenixUsed = true; player.hp = Math.round(player.maxHp * 0.7); player.invuln = 2.5; risingBlast('#ff922b');
     addFloatText(player.x, player.y - 80, 'PHOENIX HEART!', '#ff922b', 24); flash('#ff922b', 0.6); explosionFx(player.x, player.y, 150, '#ff922b', true); return;
   }
-  if (player.hp <= 0 && meta.wind && !player.windUsed) {
+  if (player.hp <= 0 && meta.wind && !player.windUsed && !pactNoRise()) {
     player.windUsed = true; player.hp = Math.round(player.maxHp * (meta.wind >= 2 ? 0.7 : 0.4)); player.invuln = 2; if (meta.wind >= 2) risingBlast('#69db7c');
     addFloatText(player.x, player.y - 80, 'SECOND WIND!', '#69db7c', 24); flash('#69db7c', 0.5); addRing(player.x, player.y, 160, '#69db7c', 0.6, 8); return;
   }
@@ -1685,7 +1690,7 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
     const prevBest = bestWave;
     if (wave > bestWave) { bestWave = wave; try { localStorage.setItem('swordDragonBestWave', String(bestWave)); } catch (e) {} }
     // the share card already shows wave, kills, combo, gold and embers; this line carries only the extras
-    $('gameover-stats').textContent = [bloodMoons ? `🌑 ${bloodMoons} blood moon${bloodMoons > 1 ? 's' : ''}` : '', frenzyCount ? `🔥 ${frenzyCount} frenz${frenzyCount > 1 ? 'ies' : 'y'}` : '', runOmen ? `${runOmen.name} ×${runOmen.mul}` : '', logEmbers() ? `🪵 logs burnt for the Forge +${logEmbers()}` : '', re.daily ? `🌅 daily hunt +${re.daily} · ${meta.streak}-day streak` : ''].filter(Boolean).join(' • ');
+    $('gameover-stats').textContent = [bloodMoons ? `🌑 ${bloodMoons} blood moon${bloodMoons > 1 ? 's' : ''}` : '', frenzyCount ? `🔥 ${frenzyCount} frenz${frenzyCount > 1 ? 'ies' : 'y'}` : '', runOmen ? `${runOmen.name} ×${runOmen.mul}` : '', runPact ? `🐉 Pact ${ROMAN[runPact]} ×${pactMul().toFixed(2)}` : '', logEmbers() ? `🪵 logs burnt for the Forge +${logEmbers()}` : '', re.daily ? `🌅 daily hunt +${re.daily} · ${meta.streak}-day streak` : ''].filter(Boolean).join(' • ');
     $('gameover-modal').style.display = 'flex'; if (typeof drawRunCard === 'function') drawRunCard(earned);
     if (typeof renderGameOver === 'function') renderGameOver(earned, prevBest);
     renderRiseBtn();
@@ -3614,6 +3619,7 @@ function logEmbers() { return Math.max(0, (wood || 0) * 2 + (campStock || 0)); }
 function runEmbers() {
   let e = Math.floor(wave * 8 + kills * 0.4 + bossKills * 40 + bloodMoons * 25 + rareKills * 30 + questsDone * 15 + logEmbers());
   if (runOmen) e = Math.floor(e * runOmen.mul);
+  if (runPact) e = Math.floor(e * pactMul());
   const base = Math.max(0, e - runPaid); runPaid += base; // a resumed saga is never paid twice
   return { base, daily: claimDaily() };
 }
@@ -5074,12 +5080,12 @@ function masteryGained(id) {
 // Blood Tide: what a heal can't fit into HP tops up the ward instead
 function wardOverflow(n) {
   if (!mastered('vamp') || n <= 0) return;
-  const cap = Math.round(player.maxHp * WARD_MAX);
+  const cap = Math.round(player.maxHp * wardMax());
   player.ward = Math.min(cap, (player.ward || 0) + n);
 }
 // damagePlayer: Unbreakable caps the blow, then the ward soaks what it can. Returns the HP still lost.
 function masteryMitigate(dmg) {
-  if (mastered('armor')) dmg = Math.min(dmg, Math.max(4, Math.round(player.maxHp * BLOW_CAP)));
+  if (mastered('armor')) dmg = Math.min(dmg, Math.max(4, Math.round(player.maxHp * blowCap())));
   if (player.ward > 0) {
     const soak = Math.min(player.ward, dmg); player.ward -= soak; dmg -= soak;
     if (soak > 0) spawnBurst(player.x, player.y - 26, '#ff6b81', 8, 'spark');
@@ -5114,7 +5120,7 @@ function stepMastery(dt) {
   }
   if (mastered('arcane') && player.ult < 100) gainUlt(dt * 2 / Math.max(0.01, player.ultGain * (1 + gM().ult)));
   if (mastered('squad')) for (const c of companions) if (!c.down && c.hp < c.maxHp) c.hp = Math.min(c.maxHp, c.hp + c.maxHp * 0.02 * dt);
-  if (player.ward > 0 && player.ward > player.maxHp * WARD_MAX) player.ward = Math.round(player.maxHp * WARD_MAX);
+  if (player.ward > 0 && player.ward > player.maxHp * wardMax()) player.ward = Math.round(player.maxHp * wardMax());
 }
 // card text: what the next rank brings, and the mastery waiting at the end of the line
 function masteryCardHtml(u) {
@@ -5170,6 +5176,86 @@ function stepHeartwood(dt) {
   if (!forgeMastered('vit') || player.hp >= player.maxHp) return;
   for (const e of enemies) if (!e.flying && Math.hypot(e.x - player.x, e.y - player.y) < 280) return;
   player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.015 * dt);
+}
+
+// ======================= THE WYRM'S PACT =======================
+// An opt-in difficulty ladder for heroes who have outgrown the hunt (see docs/POWER_REVIEW.md). Each rank adds one
+// more rule on top of the ranks below it and multiplies the embers the run earns. A rank is SEALED by reaching
+// PACT_SEAL wave (the third wyrm slain) under it; sealing pays a bounty once and opens the next rank.
+// meta.pact is the rank chosen on the title screen, meta.pactBest the highest sealed; runPact is this run's rank.
+const PACT_MAX = 10, PACT_SEAL = 10, PACT_EMBER = 0.15;
+const PACT = [
+  { icon: '🪨', name: 'Hardened Hides', desc: 'Foes have 20% more health' },
+  { icon: '🌑', name: 'Swarming Dark', desc: '25% more foes each wave, and one more at a time' },
+  { icon: '⚔️', name: 'Champions Rise', desc: 'Elites appear twice as often' },
+  { icon: '🐉', name: "Wyrm's Fury", desc: 'Dragons have 30% more health and hit 20% harder' },
+  { icon: '🛡️', name: 'Cracked Aegis', desc: 'Unbreakable lets blows through up to 15% of max HP; the blood ward holds only 20%' },
+  { icon: '🗡️', name: 'Keen Blades', desc: 'Foes deal 20% more damage' },
+  { icon: '🩸', name: 'Scarce Mercy', desc: 'All healing is 25% weaker' },
+  { icon: '💨', name: 'Relentless', desc: 'Foes move 15% faster' },
+  { icon: '💀', name: 'No Second Chances', desc: 'Phoenix Heart and Second Wind cannot raise you' },
+  { icon: '👁️', name: 'The Hunt Is On', desc: 'A Rare Hunt stalks every wave without a dragon' }
+];
+var runPact = 0;
+const pactAt = r => runPact >= r;
+function pactOpen() { return Math.min(PACT_MAX, (meta.pactBest || 0) + 1); } // highest rank that may be chosen
+function chosenPact() { return Math.max(0, Math.min(pactOpen(), Math.floor(meta.pact || 0))); }
+function pactMul(r) { return 1 + PACT_EMBER * (r === undefined ? runPact : r); }
+function pactBounty(r) { return 40 + 30 * r; }
+
+// enemy-side hooks (spawnEnemy, maxAlive, the elite roll)
+function pactFoe(en, type) {
+  if (!runPact) return;
+  let hp = 1, dm = 1;
+  if (pactAt(1)) hp *= 1.2;
+  if (pactAt(4) && type === 'dragon') { hp *= 1.3; dm *= 1.2; }
+  if (pactAt(6)) dm *= 1.2;
+  if (pactAt(8)) en.speed *= 1.15;
+  if (hp !== 1) { en.hp = Math.round(en.hp * hp); en.maxHp = en.hp; }
+  if (dm !== 1) en.damage = Math.round(en.damage * dm);
+}
+function pactAlive() { return pactAt(2) ? 1 : 0; }
+function pactEliteMul() { return pactAt(3) ? 2 : 1; }
+// hero-side hooks (masteryMitigate, healPlayer, the rising powers)
+function blowCap() { return pactAt(5) ? 0.15 : BLOW_CAP; }
+function wardMax() { return pactAt(5) ? 0.2 : WARD_MAX; }
+function pactHealMul() { return pactAt(7) ? 0.75 : 1; }
+function pactNoRise() { return pactAt(9); }
+
+// called by startWave once the queue is built: more foes, the Hunt, and the seal
+function pactWave(w) {
+  if (!runPact) return;
+  const boss = waveQueue.includes('dragon');
+  if (pactAt(2) && !boss) {
+    const extra = Math.ceil(waveQueue.length * 0.25);
+    for (let i = 0; i < extra; i++) waveQueue.push(i % 4 === 3 ? 'brute' : (w >= 3 && i % 3 === 2 ? 'archer' : 'grunt'));
+  }
+  if (pactAt(10) && !boss && w >= 2 && !waveQueue.includes('rare')) waveQueue.splice(Math.floor(waveQueue.length * 0.35), 0, 'rare');
+  if (w === 1) bannerSub = `Wyrm's Pact ${ROMAN[runPact]} · embers ×${pactMul().toFixed(2)}`;
+  if (w >= PACT_SEAL && runPact > (meta.pactBest || 0)) sealPact(runPact);
+}
+function sealPact(r) {
+  meta.pactBest = r; const b = pactBounty(r); meta.embers += b;
+  saveMeta();
+  bannerText = `PACT ${ROMAN[r]} SEALED`; bannerSub = `+${b} embers · Pact ${r < PACT_MAX ? ROMAN[r + 1] + ' awaits' : 'mastered'}`; bannerT = bannerMax = 3.5;
+  if (player) { addRing(player.x, player.y, 200, '#ff4d4d', 0.7, 10); spawnBurst(player.x, player.y - 24, '#ff6b6b', 26, 'ember'); }
+  flash('#b0001a', 0.35); sfx('legend');
+}
+
+// ---------- title screen: the Pact picker (lives in the Hunt Briefing, under the omen) ----------
+function pactCard() {
+  const open = pactOpen(), r = chosenPact(), best = meta.pactBest || 0;
+  let seg = '';
+  for (let i = 0; i <= open; i++) seg += `<button class="pk-r${i === r ? ' on' : ''}${i && i <= best ? ' sealed' : ''}" data-r="${i}" aria-label="Pact rank ${i}">${i ? ROMAN[i] : '—'}</button>`;
+  const rules = r ? PACT.slice(0, r).map((p, i) => `<li class="${i === r - 1 ? 'new' : ''}"><span>${p.icon}</span><b>${p.name}</b> ${p.desc}</li>`).join('') : '<li class="none">No pact: the hunt as it was meant to be.</li>';
+  const next = open > best && open <= PACT_MAX ? `Seal Pact ${ROMAN[open]} by reaching wave ${PACT_SEAL} under it (+${pactBounty(open)} embers).` : 'Every rank is sealed. You are the Wyrm\'s equal.';
+  return `<div class="pact${r ? ' on' : ''}"><div class="omen-h"><span>THE WYRM'S PACT</span><em>${best ? 'BEST SEALED · ' + ROMAN[best] : 'NONE SEALED YET'}</em></div>
+    <div class="pk-seg" id="pact-seg">${seg}</div>
+    <div class="pk-mul">${r ? `Pact ${ROMAN[r]} · embers ×${pactMul(r).toFixed(2)}` : 'Choose harsher rules for more embers'}</div>
+    <ul class="pk-rules">${rules}</ul><div class="pk-next">${next}</div></div>`;
+}
+function bindPactCard(p) {
+  p.querySelectorAll('#pact-seg button').forEach(b => { b.onclick = ev => { if (ev) ev.stopPropagation(); initAudio(); meta.pact = +b.dataset.r; saveMeta(); sfx(meta.pact ? 'roar' : 'block'); renderMenu(); }; });
 }
 // ======================= VISUAL FX: lighting, bloom, weather, fog, grass, ponds, intro, music =======================
 var impactT = 0, impactX = 0, impactY = 0, impactCd = 0, slainT = 0, slainX = 0, slainY = 0, slainName = '';
@@ -7256,8 +7342,9 @@ function renderMenu() {
   if (id === 'play') {
     const w = WEAPONS[selectedWeapon];
     h = `<div class="tm-ph">HUNT BRIEFING</div><div class="tm-pd">The Wyrm's ash blots out the sun. Villages burn, and something vast circles above them. Hold the line as long as you can.</div>
-      <div class="tm-brief"><div class="tm-stat"><b>${w.name}</b><span>EQUIPPED</span></div><div class="tm-stat"><b>${bestWave > 1 ? 'WAVE ' + bestWave : '—'}</b><span>BEST RUN</span></div><div class="tm-stat"><b>${meta.embers}</b><span>EMBERS IN HAND</span></div><div class="tm-stat"><b>4 · 4</b><span>REALMS · WYRMS</span></div></div>
+      <div class="tm-brief"><div class="tm-stat"><b>${w.name}</b><span>EQUIPPED</span></div><div class="tm-stat"><b>${bestWave > 1 ? 'WAVE ' + bestWave : '—'}</b><span>BEST RUN</span></div><div class="tm-stat"><b>${meta.embers}</b><span>EMBERS IN HAND</span></div><div class="tm-stat"><b>${meta.pactBest ? 'PACT ' + ROMAN[meta.pactBest] : '—'}</b><span>PACT SEALED</span></div></div>
       ${omenCard()}
+      ${pactCard()}
       <div class="tm-pd" style="margin:14px 0 4px">Hero</div><div class="hire-seg" id="hero-seg"><button class="hire-n${meta.hero !== 'f' ? ' on' : ''}" data-h="m">♂ MALE</button><button class="hire-n${meta.hero === 'f' ? ' on' : ''}" data-h="f">♀ FEMALE</button></div>
       <div class="tm-pd" style="margin:16px 0 0">${TIPS[Math.floor(time * 0.1 + menuIdx) % TIPS.length].replace(/<\/?b>/g, '')}</div>`;
   } else if (id === 'cont') {
@@ -7283,12 +7370,13 @@ function renderMenu() {
   p.innerHTML = h; if (id === 'cont') bindSagaPanel();
   const tsv = $('tm-saves'); if (tsv) tsv.onclick = () => { menuIdx = MENU.findIndex(m => m.id === 'saves'); panelFocus = true; uiTone(660); renderMenu(); };
   const ob = $('omen-btn'); if (ob) ob.onclick = () => { meta.omenOn = !meta.omenOn; saveMeta(); sfx(meta.omenOn ? 'legend' : 'block'); renderMenu(); };
+  bindPactCard(p);
   p.querySelectorAll('#hero-seg button').forEach(b => { b.onclick = () => setHero(b.dataset.h); });
   const bk = $('tm-back'); if (bk) bk.onclick = () => { panelFocus = false; menuIdx = 0; uiTone(400); renderMenu(); const ml2 = $('menu-list'); if (ml2 && ml2.scrollIntoView) ml2.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   p.querySelectorAll('.tm-w').forEach((el, i) => { el.onclick = () => { initAudio(); subIdx = i; panelFocus = true; pickWeapon(keys[i]); }; });
   p.querySelectorAll('.tm-f').forEach((el, i) => { el.onclick = () => { initAudio(); subIdx = i; panelFocus = true; forgeAct(i); }; });
   $('embers-text').textContent = meta.embers;
-  $('title-best').textContent = !storageOK ? '⚠ PROGRESS CANNOT SAVE IN THIS VIEWER — OPEN IN YOUR BROWSER' : (bestWave > 1 ? `BEST RUN · WAVE ${bestWave}` : 'NO RUN YET — THE WYRM AWAITS');
+  $('title-best').textContent = !storageOK ? '⚠ PROGRESS CANNOT SAVE IN THIS VIEWER — OPEN IN YOUR BROWSER' : (bestWave > 1 ? `BEST RUN · WAVE ${bestWave}${meta.pactBest ? ' · PACT ' + ROMAN[meta.pactBest] + ' SEALED' : ''}` : 'NO RUN YET — THE WYRM AWAITS');
 }
 function metaCode() { try { return btoa(JSON.stringify({ m: meta, b: bestWave })); } catch (e) { return ''; } }
 function loadCode(str) {
@@ -7298,6 +7386,7 @@ function loadCode(str) {
     meta.embers = num(o.m.embers, 1e7);
     for (const f of FORGE) meta[f.id] = num(o.m[f.id], f.max);
     meta.hero = o.m.hero === 'f' ? 'f' : 'm';
+    meta.pactBest = num(o.m.pactBest, PACT_MAX); meta.pact = Math.min(num(o.m.pact, PACT_MAX), Math.min(PACT_MAX, meta.pactBest + 1));
     meta.prov = {}; if (o.m.prov) for (const v of PROVS) if (o.m.prov[v.id] === true) meta.prov[v.id] = true;
     meta.feats = {}; if (o.m.feats) for (const f of FEATS) if (o.m.feats[f.id] === true) meta.feats[f.id] = true;
     meta.unlocked = { sword: true };
@@ -7614,7 +7703,7 @@ function sagaSnapshot(w) {
   return {
     v: 1, id: runId, w, t: Date.now(), wp: player.weapon || selectedWeapon, hero: meta.hero,
     gold, kills, bc: bestCombo, bm: bloodMoons, fc: frenzyCount, bk: bossKills, rk: rareKills, qd: questsDone, tf: treesFelled, wood, cs: campStock,
-    buffs: Object.assign({}, activeBuffs), omen: runOmen ? runOmen.id : '', paid: runPaid,
+    buffs: Object.assign({}, activeBuffs), omen: runOmen ? runOmen.id : '', pact: runPact, paid: runPaid,
     p: Object.assign(primsOf(player), { upg: Object.assign({}, player.upg), evo: Object.assign({}, player.evo) }),
     gear: SLOTS.map(s => gear[s] ? { slot: s, rarity: gear[s].rarity, name: gear[s].name, power: gear[s].power, aff: gear[s].aff.map(a => ({ k: a.k, v: a.v })) } : null),
     comp: companions.map(primsOf)
@@ -7656,7 +7745,7 @@ function resumeSaga(s) {
   selectedWeapon = s.wp; state = 'play';
   resetGame(); // a fresh world; everything below is laid over it
   runId = String(s.id || newRunId()).slice(0, 24); runPaid = sagaNum(s.paid, 0, 1e7, 0);
-  runOmen = OMENS.find(o => o.id === s.omen) || null;
+  runOmen = OMENS.find(o => o.id === s.omen) || null; runPact = Math.floor(sagaNum(s.pact, 0, PACT_MAX, 0));
   gold = Math.floor(sagaNum(s.gold, 0, 1e9, 0)); kills = Math.floor(sagaNum(s.kills, 0, 1e7, 0)); bestCombo = Math.floor(sagaNum(s.bc, 0, 1e6, 0));
   bloodMoons = Math.floor(sagaNum(s.bm, 0, 999, 0)); frenzyCount = Math.floor(sagaNum(s.fc, 0, 9999, 0)); bossKills = Math.floor(sagaNum(s.bk, 0, 999, 0));
   rareKills = Math.floor(sagaNum(s.rk, 0, 999, 0)); questsDone = Math.floor(sagaNum(s.qd, 0, 999, 0)); treesFelled = Math.floor(sagaNum(s.tf, 0, 1e5, 0));

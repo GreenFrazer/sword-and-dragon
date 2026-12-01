@@ -98,3 +98,7 @@ rewarding.
 keep dragons and rare hunts as real fights, and add an opt-in ladder such as the **Wyrm's Pact**. Each rank adds a
 rule (for example: foes +20% health, elites twice as often, dragons breathe twice, the Unbreakable cap rises to 15%,
 no Phoenix Wind) and multiplies embers. The highest rank cleared goes on the title screen, like a Mythic+ key.
+
+**Update (2026-12-01): the Wyrm's Pact is built** (`src/p5j_pact.js`, rules in `docs/POWER_LEDGER.md` round 3).
+Pact V raises the Unbreakable cap to 15% and Pact VI makes foes hit 20% harder, so damage growth matters again at the
+frontier; Pact IX removes the safety nets. The best sealed rank shows on the title screen and in the Hunt Briefing.

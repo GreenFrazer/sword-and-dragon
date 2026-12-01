@@ -250,9 +250,9 @@ function stepSimulation(dt) {
   // --- meteors ---
   for (let i = meteors.length - 1; i >= 0; i--) {
     const m = meteors[i]; m.delay -= dt;
-    if (m.delay < 0.3 && Math.random() < 0.8 && particles.length < MAXP) particles.push({ x: m.x + rand(-10, 10), y: m.y - (m.delay / 0.3) * 520, vx: rand(-20, 20), vy: rand(-10, 20), life: 0.3, maxLife: 0.3, color: '#ff922b', size: rand(6, 10), kind: 'ember', g: 0 });
+    if (m.delay < STORM_FALL && Math.random() < 0.8 && particles.length < MAXP) { const q = meteorPos(m); particles.push({ x: q.x + rand(-10, 10), y: q.y - 10, vx: rand(-20, 20), vy: rand(-10, 20), life: 0.3, maxLife: 0.3, color: '#ff922b', size: rand(6, 10), kind: 'ember', g: 0 }); }
     if (m.delay <= 0) {
-      explosionFx(m.x, m.y, m.r, '#ffa94d', true); sfx('meteor');
+      explosionFx(m.x, m.y, m.r, '#ffa94d', true); sfx('meteor'); meteorLanded(m);
       suppressUlt = true;
       forEachEnemy(e => { if (!e.flying && Math.hypot(e.x - m.x, e.y - m.y) <= m.r + e.r) { e.hasShield = false;
     let md = m.dmg;

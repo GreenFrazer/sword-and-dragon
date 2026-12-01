@@ -30,6 +30,7 @@ function render() {
     ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r, s.r * 0.7, 0, 0, TAU); ctx.fill();
   }
   ctx.globalAlpha = 1;
+  drawArtsGround();
   drawLeaves(true);
 
   if (village) for (const tw of village.towns) {
@@ -144,11 +145,7 @@ function render() {
   }
   ctx.restore();
 
-  // spin ring
-  if (player.spinTime > 0) {
-    const R = player.range * 1.45; ctx.strokeStyle = 'rgba(255,230,102,0.85)'; ctx.lineWidth = 10;
-    ctx.beginPath(); ctx.ellipse(player.x, player.y - 14, R, R * 0.78, 0, 0, TAU); ctx.stroke();
-  }
+  drawArtsAir(); // spin vortex, dash streak, cast rune, meteor pillar (p6h_arts.js)
   // expanding rings
   for (const r of rings) {
     const p = 1 - r.life / r.maxLife, rad = r.maxR * (1 - Math.pow(1 - p, 3));
@@ -163,12 +160,7 @@ function render() {
   ctx.globalAlpha = 1;
 
   // meteors falling
-  for (const m of meteors) {
-    if (m.delay < 0.3) {
-      const fy = -(m.delay / 0.3) * 520;
-      drawGlow(m.x, m.y + fy - 10, 60, '#ff7a2a', 0.9); drawGlow(m.x, m.y + fy - 10, 28, '#ffffff', 0.95);
-    }
-  }
+  for (const m of meteors) drawMeteorFall(m);
   // glows (additive lighting)
   for (const g of glows) drawGlow(g.x, g.y, g.r, g.color, g.life / g.maxLife * 0.85);
   if (bloodMoon) for (const e of enemies) if (e.type !== 'dragon') { const ex = Math.cos(e.facing) * 4; drawGlow(e.x - 5 + ex, e.y - e.r - 14, 13, '#ff1a2e', 0.9); drawGlow(e.x + 5 + ex, e.y - e.r - 14, 13, '#ff1a2e', 0.9); }
@@ -200,7 +192,7 @@ function render() {
   // ---------- screen-space overlays ----------
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (biome.tint) { ctx.fillStyle = biome.tint; ctx.fillRect(0, 0, W, H); }
-  lightingPass(); drawBloodMoon(); drawFogRays(); drawWeather(); colorGrade();
+  lightingPass(); drawBloodMoon(); drawFogRays(); drawWeather(); colorGrade(); drawArtsSky();
   for (const a of ambient) {
     if (biome.amb === 'ember') drawGlow(a.x, a.y, a.s * 2.5, a.col, 0.55 + 0.3 * Math.sin(a.ph * 3));
     else if (biome.amb === 'snow') { ctx.globalAlpha = 0.85; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(a.x, a.y, a.s * 0.6, 0, TAU); ctx.fill(); }
@@ -221,7 +213,7 @@ function render() {
   drawBanner();
   drawVillageIndicator(); drawRareIndicator(); drawHeraldIndicator();
   drawIntro();
-  drawSlain(); drawImpactScreen();
+  drawSlain(); drawImpactScreen(); drawCutIn();
   if (joy.active) {
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(joy.sx, joy.sy, 55, 0, TAU); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(joy.sx + joy.dx * 55, joy.sy + joy.dy * 55, 22, 0, TAU); ctx.fill();

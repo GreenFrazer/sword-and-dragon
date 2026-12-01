@@ -90,6 +90,7 @@ src/              Source parts, concatenated in order by build.sh
   p5d_quest.js    Herald's Bounties: quest giver, quest pool, tracker
   p5e_shield.js   The hero's shield, blocks, parry and combo moves
   p5f_build.js    Barricades, campfires and watchtowers
+  p5g_party.js    Party cards (HP ring, revive compass) and buff orbs
   p6_fx.js        Lighting, bloom, weather, fog, music
   p6b_ambience.js Ambient life and sound
   p6c_canopy.js   Wind, gusts, painterly trees, grass and drifting leaves

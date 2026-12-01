@@ -804,10 +804,7 @@ function updateHUD() {
   setStyle('ult-charge', 'height', `${player.ult}%`);
   setText('ult-text', player.ult >= 100 ? '[Q] READY' : `[Q] ${Math.floor(player.ult)}%`);
   setClass('btn-ult', 'ready', player.ult >= 100);
-  companions.forEach((c, i) => {
-    setStyle(`pb-${i}`, 'width', `${c.down ? 0 : Math.max(0, c.hp / c.maxHp * 100)}%`);
-    setText(`pl-${i}`, c.down ? `💀 ${c.name} — revive at grave` : `${CTYPES[c.type].icon} ${c.name}`);
-  });
+  updatePartyCards();
   if (village) {
     const alive = housesAlive(), tot = village.houses.reduce((a, h) => a + h.hp, 0), mx = village.houses.reduce((a, h) => a + h.maxHp, 0);
     setStyle('village-hud', 'display', 'block');

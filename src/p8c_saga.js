@@ -14,7 +14,7 @@ function sagaSnapshot(w) {
   return {
     v: 1, id: runId, w, t: Date.now(), wp: player.weapon || selectedWeapon, hero: meta.hero,
     gold, kills, bc: bestCombo, bm: bloodMoons, fc: frenzyCount, bk: bossKills, rk: rareKills, qd: questsDone, tf: treesFelled, wood, cs: campStock,
-    buffs: Object.assign({}, activeBuffs), omen: runOmen ? runOmen.id : '', pact: runPact, paid: runPaid,
+    buffs: Object.assign({}, activeBuffs), omen: runOmen ? runOmen.id : '', pact: runPact, paid: runPaid, road: typeof pendingRoad === 'string' ? pendingRoad : '',
     p: Object.assign(primsOf(player), { upg: Object.assign({}, player.upg), evo: Object.assign({}, player.evo) }),
     gear: SLOTS.map(s => gear[s] ? { slot: s, rarity: gear[s].rarity, name: gear[s].name, power: gear[s].power, aff: gear[s].aff.map(a => ({ k: a.k, v: a.v })) } : null),
     comp: companions.map(primsOf)
@@ -80,6 +80,7 @@ function resumeSaga(s) {
   }
   rebuildParty(); renderBuffHud();
   wave = s.w; biomeIdx = -1; enemies = []; pickups = []; projectiles = []; floatTexts = []; particles = [];
+  pendingRoad = typeof WAYS !== 'undefined' && WAYS[s.road] ? s.road : null;
   startWave(wave);
   bannerSub = 'The saga continues · ' + bannerSub; bannerT = 3.4;
   cam.x = player.x - W / 2; cam.y = player.y - H / 2; updateCamera(1, true);

@@ -383,7 +383,7 @@ window.addEventListener('keydown', e => {
   if (e.repeat) return;
   keys[e.code] = true;
   if (state === 'title') { menuKey(e); return; }
-  if (e.code === 'Enter' && state === 'gameover') { riseAgain(); return; }
+  if (e.code === 'Enter' && state === 'gameover') { if (fallOn()) fallTap = true; else riseAgain(); return; }
   if (state === 'upgrade' && /^(Digit|Numpad)[1-3]$/.test(e.code)) { const c = $('card-container').children[+e.code.slice(-1) - 1]; if (c && c.onclick) c.onclick(); return; }
   if (e.code === 'Space') triggerDash();
   if (e.code === 'KeyE') triggerSpin();

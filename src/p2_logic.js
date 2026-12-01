@@ -35,7 +35,7 @@ function newPlayer() {
 
 function resetGame() {
   ['gameover-modal', 'upgrade-modal', 'merchant-modal', 'pause-modal'].forEach(id => $(id).style.display = 'none');
-  activeBuffs = {}; renderBuffHud(); rises = 0;
+  activeBuffs = {}; renderBuffHud(); rises = 0; hurtLog = []; fall = null;
   bloodMoon = false; bloodMoons = 0; bmT = 0; wave = 1; gold = 0; kills = 0; combo = 0; comboT = 0; bestCombo = 0; frenzyT = frenzyCd = frenzyTick = frenzyCount = 0;
   shake = hitStop = slowT = zoomKick = flashA = slainT = impactT = impactCd = 0; clearTimer = null; ultReadyShown = false;
   player = initPlayerExtras(newPlayer());
@@ -478,7 +478,7 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
   let dmg = Math.max(4, Math.round(amount * Math.max(0.15, 1 - player.armor - gM().dr - (hasBuff('salve') ? 0.15 : 0)) * (player.barrier > 0 ? 0.5 : 1)));
   dmg = masteryMitigate(dmg);
   if (dmg <= 0) { player.invuln = 0.35; addFloatText(player.x, player.y - 46, 'WARDED', '#ff8fa3', 16); return; }
-  player.hp -= dmg; player.invuln = 0.65; player.hitFlash = 0.2; shake = 10; flash('#ff2a2a', 0.28);
+  player.hp -= dmg; noteHurt(dmg, fromX, fromY, unblockable); player.invuln = 0.65; player.hitFlash = 0.2; shake = 10; flash('#ff2a2a', 0.28);
   combo = Math.floor(combo / 2);
   const ang = Math.atan2(player.y - fromY, player.x - fromX);
   player.vx += Math.cos(ang) * 260; player.vy += Math.sin(ang) * 260;
@@ -499,7 +499,7 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
     if (wave > bestWave) { bestWave = wave; try { localStorage.setItem('swordDragonBestWave', String(bestWave)); } catch (e) {} }
     // the share card already shows wave, kills, combo, gold and embers; this line carries only the extras
     $('gameover-stats').textContent = [bloodMoons ? `🌑 ${bloodMoons} blood moon${bloodMoons > 1 ? 's' : ''}` : '', frenzyCount ? `🔥 ${frenzyCount} frenz${frenzyCount > 1 ? 'ies' : 'y'}` : '', runOmen ? `${runOmen.name} ×${runOmen.mul}` : '', runPact ? `🐉 Pact ${ROMAN[runPact]} ×${pactMul().toFixed(2)}` : '', logEmbers() ? `🪵 logs burnt for the Forge +${logEmbers()}` : '', re.daily ? `🌅 daily hunt +${re.daily} · ${meta.streak}-day streak` : ''].filter(Boolean).join(' • ');
-    $('gameover-modal').style.display = 'flex'; if (typeof drawRunCard === 'function') drawRunCard(earned);
+    startFall(); if (typeof drawRunCard === 'function') drawRunCard(earned);
     if (typeof renderGameOver === 'function') renderGameOver(earned, prevBest);
     renderRiseBtn();
   }

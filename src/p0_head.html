@@ -412,6 +412,25 @@
 
   /* ======================= GAME OVER v2: one clear way back in ======================= */
   #gameover-modal { padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); touch-action: pan-y; }
+  body.falling #hud, body.falling #quest-hud, body.falling #party, body.falling #buff-hud, body.falling #village-hud, body.falling #gear-hud, body.falling #combo, body.falling #boss-hud, body.falling #build, body.falling #controls, body.falling #coach, body.falling #hint, body.falling #minimap, body.falling #pausebtn, body.falling #mute, body.falling #music-btn { opacity: 0 !important; transition: opacity .5s; pointer-events: none; }
+  #gameover-modal.fall-in { animation: goFallIn .7s cubic-bezier(.2,.9,.3,1) both; }
+  @keyframes goFallIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  #go-fall { width: min(440px, 92vw); margin: 6px 0 10px; text-align: left; font-family: var(--serif); background: linear-gradient(180deg, rgba(40,6,8,.82), rgba(14,4,6,.9)); border: 1px solid #5a1c1c; border-top: 2px solid #ff3b30; border-radius: 6px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 0 24px rgba(255,40,20,.08); }
+  #go-fall:empty { display: none; }
+  .gf-head { display: flex; align-items: center; gap: 10px; }
+  .gf-skull { font-size: 26px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #5a1414, #1a0406); border: 1px solid #ff3b30; color: #ffd6cf; box-shadow: 0 0 14px rgba(255,59,48,.45); flex: none; }
+  .gf-head em, .gf-tip em, .gf-cap { display: block; font-style: normal; font-size: 9px; letter-spacing: .3em; color: #c9583a; }
+  .gf-head strong { display: block; font-size: 18px; color: #fff3e6; line-height: 1.15; }
+  .gf-dmg { margin-left: auto; font-size: 22px; font-weight: 700; color: #ff6b5a; text-align: right; line-height: 1; }
+  .gf-dmg i { display: block; font-style: normal; font-size: 9px; letter-spacing: .25em; color: #a0786a; }
+  .gf-cap { margin: 10px 0 5px; color: #a0786a; }
+  .gf-row { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 34px; align-items: center; gap: 8px; font-size: 12px; color: #e8d9c4; margin: 3px 0; }
+  .gf-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gf-n i { color: #a0786a; font-style: normal; }
+  .gf-bar { height: 7px; background: rgba(255,255,255,.06); border-radius: 4px; overflow: hidden; }
+  .gf-bar b { display: block; height: 100%; background: linear-gradient(90deg, #8a1a10, #ff5a3a); border-radius: 4px; }
+  .gf-d { text-align: right; color: #ff9a88; font-variant-numeric: tabular-nums; }
+  .gf-tip { margin-top: 9px; padding-top: 8px; border-top: 1px dashed rgba(255,120,90,.25); font-size: 13px; color: #e8d9c4; line-height: 1.4; }
+  .gf-tip em { margin-bottom: 2px; color: #ffb347; } .gf-tip b { color: #ffd98a; }
   .go-kick { font-family: var(--serif); font-size: 10px; letter-spacing: .35em; color: #c9583a; margin-bottom: 6px; }
   #go-title { font-size: clamp(21px, 6.4vw, 40px); white-space: nowrap; margin-bottom: 4px; }
   #go-title.rec { filter: drop-shadow(0 3px 0 #2a0c04) drop-shadow(0 0 26px rgba(255,200,80,.8)); }
@@ -701,6 +720,7 @@
 <div class="modal" id="gameover-modal">
   <div class="go-kick">THE WYRM CLAIMS ANOTHER HERO</div>
   <h2 id="go-title">YOU FELL IN BATTLE</h2>
+  <div id="go-fall"></div>
   <p id="go-hook"></p>
   <div id="go-offer"></div>
   <button class="btn-restart" id="again-btn">RISE AGAIN<span class="kb">ENTER</span></button>

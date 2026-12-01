@@ -444,6 +444,7 @@ function killEnemy(e) {
     if (e.eAff === 'explosive' && !e.exploded) { e.exploded = true; explosionFx(e.x, e.y, 120, '#ff922b', false); if (Math.hypot(player.x - e.x, player.y - e.y) < 128) damagePlayer(e.damage, e.x, e.y); hurtAllies(e.x, e.y, 120, e.damage); }
   } else if (e.type !== 'dragon' && Math.random() < 0.015 * (1 + gM().luck)) spawnLoot(e.x - 16, e.y + 8, 0);
   if (e.rare) rareSlain(e);
+  if (e.nemesis) nemesisSlain(e);
   if (player.evo && player.evo.aegis) { healPlayer(Math.round(player.maxHp * 0.08)); player.barrier = 2.5; }
   if (e.type === 'dragon') { bossKills++; spawnLoot(e.x, e.y + 14, 0.8); }
   if (e.type === 'bomber' && !e.exploded) {

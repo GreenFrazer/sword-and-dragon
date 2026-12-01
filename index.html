@@ -429,6 +429,8 @@
   .gf-bar { height: 7px; background: rgba(255,255,255,.06); border-radius: 4px; overflow: hidden; }
   .gf-bar b { display: block; height: 100%; background: linear-gradient(90deg, #8a1a10, #ff5a3a); border-radius: 4px; }
   .gf-d { text-align: right; color: #ff9a88; font-variant-numeric: tabular-nums; }
+  .gf-nemline { margin-top: 9px; padding: 8px 10px; background: rgba(120,0,16,.28); border-left: 3px solid #ff2a3a; border-radius: 3px; font-size: 13px; line-height: 1.4; color: #f3dcd4; }
+  .gf-nemline b { color: #ffd98a; } .gf-nemline .gf-nem { color: #ff6b6b; }
   .gf-tip { margin-top: 9px; padding-top: 8px; border-top: 1px dashed rgba(255,120,90,.25); font-size: 13px; color: #e8d9c4; line-height: 1.4; }
   .gf-tip em { margin-bottom: 2px; color: #ffb347; } .gf-tip b { color: #ffd98a; }
   .go-kick { font-family: var(--serif); font-size: 10px; letter-spacing: .35em; color: #c9583a; margin-bottom: 6px; }
@@ -1656,6 +1658,7 @@ function killEnemy(e) {
     if (e.eAff === 'explosive' && !e.exploded) { e.exploded = true; explosionFx(e.x, e.y, 120, '#ff922b', false); if (Math.hypot(player.x - e.x, player.y - e.y) < 128) damagePlayer(e.damage, e.x, e.y); hurtAllies(e.x, e.y, 120, e.damage); }
   } else if (e.type !== 'dragon' && Math.random() < 0.015 * (1 + gM().luck)) spawnLoot(e.x - 16, e.y + 8, 0);
   if (e.rare) rareSlain(e);
+  if (e.nemesis) nemesisSlain(e);
   if (player.evo && player.evo.aegis) { healPlayer(Math.round(player.maxHp * 0.08)); player.barrier = 2.5; }
   if (e.type === 'dragon') { bossKills++; spawnLoot(e.x, e.y + 14, 0.8); }
   if (e.type === 'bomber' && !e.exploded) {
@@ -5314,7 +5317,7 @@ function blameHit(fx, fy, unblockable) {
   if (!hit && typeof corpses !== 'undefined') for (const c of corpses) if (Math.abs(c.x - fx) < 2 && Math.abs(c.y - fy) < 2) { hit = Object.assign({}, c.s, { x: c.x, y: c.y }); break; }
   if (hit) {
     const k = hit.rare ? 'rare' : hit.type === 'dragon' ? 'dragon' : (hit.type in FOE_NAME ? hit.type : 'grunt');
-    const n = hit.rare ? (hit.name || 'Rare Beast') : hit.type === 'dragon' ? ((hit.skin && hit.skin.name) || 'The Dragon') : hit.elite && hit.eName ? hit.eName : FOE_NAME[k];
+    const n = hit.nemesis ? hit.nName : hit.rare ? (hit.name || 'Rare Beast') : hit.type === 'dragon' ? ((hit.skin && hit.skin.name) || 'The Dragon') : hit.elite && hit.eName ? hit.eName : FOE_NAME[k];
     return { k, n: fallTitle(n), e: hit };
   }
   for (const h of hazards) if (Math.hypot(h.x - fx, h.y - 30 - fy) < 4) return { k: 'spikes', n: 'Spike Trap', e: null };
@@ -5340,6 +5343,7 @@ function startFall() {
   const kx = last.e ? last.e.x : player.x - 60, ky = last.e ? last.e.y : player.y;
   fall = { t: 0, last, rows, total, worst, run: runId, side: player.x >= kx ? 1 : -1, kx, ky, killer: last.e, beats: 0, motes: [], shown: false };
   fallLast = typeof performance !== 'undefined' ? performance.now() : 0;
+  try { fall.nem = typeof nemesisOnDeath === 'function' ? nemesisOnDeath(last) : ''; } catch (e) { fall.nem = ''; }
   renderFallRecap(); fallHud(true);
   const m = $('gameover-modal'); if (m && m.classList) m.classList.remove('fall-in');
 }
@@ -5357,6 +5361,7 @@ function renderFallRecap() {
   const bars = fall.rows.map(r => `<div class="gf-row"><span class="gf-n">${r.n}${r.hits > 1 ? ` <i>×${r.hits}</i>` : ''}</span><span class="gf-bar"><b style="width:${Math.max(6, Math.round(r.d / max * 100))}%"></b></span><span class="gf-d">${r.d}</span></div>`).join('');
   box.innerHTML = `<div class="gf-head"><span class="gf-skull">☠</span><span><em>KILLING BLOW</em><strong>${L.n}</strong></span><span class="gf-dmg">${L.d}<i>DMG</i></span></div>`
     + (fall.rows.length ? `<div class="gf-cap">LAST ${HURT_WIN} SECONDS · ${fall.total} DAMAGE TAKEN</div>${bars}` : '')
+    + (fall.nem ? `<div class="gf-nemline">${fall.nem}</div>` : '')
     + `<div class="gf-tip"><em>FIELD LESSON</em>${FALL_LESSON[fall.worst.k] || FALL_LESSON.other}</div>`;
 }
 function heartbeat(d, vol) { try { if (actx && !muted && typeof kick === 'function') { kick(actx.currentTime + d, vol, { f: 78, low: 34 }); kick(actx.currentTime + d + 0.2, vol * 0.7, { f: 70, low: 30 }); } } catch (e) {} }
@@ -5443,6 +5448,112 @@ render = (function (orig) { return function () { orig(); if (fall) { stepFall();
   if (typeof window === 'undefined' || !window.addEventListener) return;
   window.addEventListener('pointerdown', () => { if (fallOn()) fallTap = true; }, true);
 })();
+
+// ======================= NEMESIS: the foe that killed you remembers =======================
+// When an ordinary foe lands the killing blow it becomes your Nemesis (`meta.nemesis`): it gets a name, takes your
+// best piece of gear (the relic) and half your purse, and waits for you on the wave where you fell (never a dragon
+// wave). In a later run, reaching that wave brings it back as a named, much stronger foe with a crimson aura.
+// Slay it to take the relic and purse back plus an ember bounty. If it kills you again it ranks up and keeps the
+// better of its relic and your best piece. One nemesis at a time; other deaths leave it waiting.
+const NEM_NAMES = ['Grukk', 'Snagtooth', 'Vexra', 'Morgash', 'Skarn', 'Ulgrik', 'Nazzle', 'Brakka', 'Throg', 'Ziggit', 'Krulla', 'Draven'];
+const NEM_TITLE = { grunt: 'the Herokiller', archer: 'Deadeye', brute: 'the Bonebreaker', shield: 'the Iron Wall' };
+const NEM_MAX = 6;
+var nemSeen = false; // spawned already this run
+function nemKind(e) { return e && !e.rare && NEM_TITLE[e.type] ? e.type : null; }
+function nemFull(n) { return n.name + ' ' + NEM_TITLE[n.type] + (n.rank > 1 ? ' ' + ROMAN[n.rank] : ''); }
+function nemWave(n) { const w = Math.max(2, n.w); return w % 3 === 0 ? w - 1 : w; }
+function nemBounty(n) { return 30 + 25 * n.rank + 2 * n.w; }
+function bestGear() { let b = null; for (const s of SLOTS) { const it = gear[s]; if (it && (!b || itemScore(it) > itemScore(b))) b = it; } return b; }
+function cleanItem(it) {
+  if (!it || SLOTS.indexOf(it.slot) < 0 || !Array.isArray(it.aff)) return null;
+  const aff = it.aff.filter(a => a && AFFIX[a.k] && isFinite(a.v)).slice(0, 4).map(a => ({ k: a.k, v: Math.max(0, Math.min(AFFIX[a.k].pct ? 1 : 500, +a.v)) }));
+  const lg = it.legend && LEGEND[it.slot] && it.legend.id === LEGEND[it.slot].id ? LEGEND[it.slot] : null;
+  return { slot: it.slot, rarity: Math.max(0, Math.min(3, it.rarity | 0)), aff, power: Math.max(0, Math.min(50, +it.power || 0)), legend: lg, name: String(it.name || 'Relic').slice(0, 40) };
+}
+function cleanNemesis(n) {
+  if (!n || !NEM_TITLE[n.type]) return null;
+  const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v)) || lo));
+  return { type: n.type, name: NEM_NAMES.indexOf(n.name) >= 0 ? n.name : NEM_NAMES[0], rank: num(n.rank, 1, NEM_MAX), w: num(n.w, 1, 999), purse: num(n.purse, 0, 5000), relic: cleanItem(n.relic), wins: num(n.wins, 1, 999) };
+}
+// called from startFall(): returns a line for the Killing Blow card (or '')
+function nemesisOnDeath(last) {
+  const killer = last && last.e, cur = meta.nemesis ? cleanNemesis(meta.nemesis) : null, mine = bestGear();
+  const keep = (a, b) => !a ? b : !b ? a : itemScore(b) > itemScore(a) ? b : a;
+  let n, kind;
+  if (killer && killer.nemesis && cur) {
+    n = cur; n.rank = Math.min(NEM_MAX, n.rank + 1); n.wins++; n.relic = cleanItem(keep(n.relic, mine)); n.purse = Math.min(5000, n.purse + Math.floor(gold * 0.5)); n.w = Math.max(n.w, wave); kind = 'up';
+  } else if (!cur && nemKind(killer)) {
+    n = { type: nemKind(killer), name: NEM_NAMES[Math.floor(Math.random() * NEM_NAMES.length)], rank: 1, w: wave, purse: Math.min(5000, Math.floor(gold * 0.5)), relic: cleanItem(mine), wins: 1 }; kind = 'new';
+  } else if (cur) { n = cur; kind = 'wait'; }
+  if (!n) return '';
+  meta.nemesis = n; saveMeta();
+  const took = n.relic ? `your <b>${n.relic.name}</b>` + (n.purse ? ` and ${n.purse} gold` : '') : n.purse ? `${n.purse} of your gold` : 'your pride';
+  const who = `<b class="gf-nem">${nemFull(n)}</b>`, where = `It waits for you on <b>wave ${nemWave(n)}</b>.`;
+  if (kind === 'new') return `🩸 ${who} is now your <b>NEMESIS</b>. It took ${took}. ${where}`;
+  if (kind === 'up') return `🩸 ${who} has beaten you ${n.wins} times and grows stronger. It holds ${took}. ${where}`;
+  return `🩸 Your nemesis ${who} still holds ${took}. ${where}`;
+}
+function nemesisWave(w) {
+  const n = meta.nemesis ? cleanNemesis(meta.nemesis) : null;
+  if (!n || nemSeen || w % 3 === 0 || w < nemWave(n)) return;
+  nemSeen = true;
+  waveQueue.splice(Math.min(waveQueue.length, 2 + Math.floor(waveQueue.length * 0.3)), 0, 'nemesis'); waveTotal++;
+}
+function makeNemesis(en, n) {
+  en.nemesis = true; en.nRank = n.rank; en.nName = nemFull(n); en.elite = false;
+  const hm = 3.5 + 1.5 * n.rank;
+  en.hp = en.maxHp = Math.round(en.maxHp * hm); en.damage = Math.round(en.damage * (1.2 + 0.15 * n.rank)); en.r = Math.round(en.r * 1.15); en.speed *= 1.08;
+  bannerText = 'NEMESIS — ' + en.nName.toUpperCase();
+  bannerSub = n.relic ? `It carries your ${n.relic.name}. Take it back.` : 'It has come to finish what it started.';
+  bannerT = bannerMax = 3.6;
+  sfx('roar'); flash('#8a0010', 0.45); shake = Math.max(shake, 10);
+  addRing(en.x, en.y, 140, '#ff2a3a', 0.8, 8);
+}
+spawnEnemy = (function (orig) {
+  return function (type) {
+    if (type !== 'nemesis') return orig(type);
+    const n = meta.nemesis ? cleanNemesis(meta.nemesis) : null;
+    if (!n) return orig('grunt');
+    orig(n.type);
+    const en = enemies[enemies.length - 1]; if (en) makeNemesis(en, n);
+  };
+})(spawnEnemy);
+startWave = (function (orig) { return function (w) { orig(w); try { nemesisWave(w); } catch (e) {} }; })(startWave);
+resetGame = (function (orig) { return function () { nemSeen = false; orig(); }; })(resetGame);
+// called from killEnemy()
+function nemesisSlain(e) {
+  const n = meta.nemesis ? cleanNemesis(meta.nemesis) : null; if (!n) return;
+  const emb = nemBounty(n);
+  meta.embers += emb; meta.nemesis = null; meta.nemSlain = (meta.nemSlain || 0) + 1; saveMeta();
+  if (n.purse) { gold += n.purse; addFloatText(e.x, e.y - 100, `+${n.purse}G reclaimed`, '#ffd43b', 18); }
+  if (n.relic) pickups.push({ x: e.x, y: e.y + 10, type: 'loot', item: n.relic, bob: 0 });
+  addFloatText(e.x, e.y - 76, 'NEMESIS SLAIN', '#ff6b6b', 26);
+  bannerText = 'NEMESIS SLAIN'; bannerSub = `${e.nName} falls · +${emb} embers` + (n.relic ? ` · your ${n.relic.name} lies on the ground` : '');
+  bannerT = bannerMax = 3.6;
+  flash('#ffd43b', 0.5); shake = Math.max(shake, 14); slowT = Math.max(slowT, 0.8); zoomKick = Math.max(zoomKick, 0.08); sfx('legend');
+  explosionFx(e.x, e.y, 130, '#ff2a3a', true); addRing(e.x, e.y, 200, '#ffd43b', 0.7, 10);
+}
+// a crimson aura, a bigger frame and a nameplate
+drawHumanoid = (function (orig) {
+  return function (ent, isPlayer) {
+    if (!ent || !ent.nemesis || ent.ghost && !ent.dead) return orig(ent, isPlayer);
+    if (!ent.dead) {
+      const p = 0.5 + 0.5 * Math.sin(time * 5);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(ent.x, ent.y, 4, ent.x, ent.y, 62);
+      g.addColorStop(0, `rgba(255,40,50,${0.35 + 0.2 * p})`); g.addColorStop(1, 'rgba(255,40,50,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(ent.x, ent.y, 62, 30, 0, 0, TAU); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.strokeStyle = `rgba(255,70,70,${0.5 + 0.4 * p})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(ent.x, ent.y + 2, 34, 14, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    ctx.save(); ctx.translate(ent.x, ent.y); ctx.scale(1.3, 1.3); ctx.translate(-ent.x, -ent.y); orig(ent, isPlayer); ctx.restore();
+    if (!ent.dead) {
+      ctx.save(); ctx.font = '700 12px Georgia,serif'; ctx.textAlign = 'center';
+      const lbl = '☠ ' + ent.nName.toUpperCase(), w = ctx.measureText(lbl).width + 16, y = ent.y - 86;
+      ctx.fillStyle = 'rgba(30,2,6,.85)'; ctx.fillRect(ent.x - w / 2, y - 14, w, 20); ctx.fillStyle = '#ff2a3a'; ctx.fillRect(ent.x - w / 2, y + 5, w * Math.max(0, ent.hp / ent.maxHp), 2);
+      ctx.fillStyle = '#ffd6cf'; ctx.fillText(lbl, ent.x, y + 1); ctx.restore();
+    }
+  };
+})(drawHumanoid);
 // ======================= VISUAL FX: lighting, bloom, weather, fog, grass, ponds, intro, music =======================
 var impactT = 0, impactX = 0, impactY = 0, impactCd = 0, slainT = 0, slainX = 0, slainY = 0, slainName = '';
 let weather = 'clear', wxDrops = [], fogBlobs = [], flies = [], introT = 0, nextBolt = 4, lightFlash = 0;
@@ -7126,6 +7237,8 @@ function drawVillager(v) {
 var bnCv = null, bnCtx = null, bnDirty = false, bnKey = '', bnTheme = null;
 const BN_FONT = "'Cinzel','Trajan Pro','Palatino Linotype','Book Antiqua',Palatino,Georgia,serif";
 const BN_THEMES = [ // first match on the banner title wins
+  { m: 'NEMESIS SLAIN', cloth: '#7a5410', icon: 'crown' },
+  { m: 'NEMESIS', cloth: '#5a0612', icon: 'skull' },
   { m: 'QUEST COMPLETE', cloth: '#7a5410', icon: 'crown' },
   { m: 'QUEST', cloth: '#18534f', icon: 'scroll' },
   { m: 'BOSS', cloth: '#8a1616', icon: 'flame' },
@@ -7574,6 +7687,7 @@ function loadCode(str) {
     meta.hero = o.m.hero === 'f' ? 'f' : 'm';
     meta.pactBest = num(o.m.pactBest, PACT_MAX); meta.pact = Math.min(num(o.m.pact, PACT_MAX), Math.min(PACT_MAX, meta.pactBest + 1));
     meta.prov = {}; if (o.m.prov) for (const v of PROVS) if (o.m.prov[v.id] === true) meta.prov[v.id] = true;
+    meta.nemesis = cleanNemesis(o.m.nemesis); meta.nemSlain = num(o.m.nemSlain, 9999);
     meta.feats = {}; if (o.m.feats) for (const f of FEATS) if (o.m.feats[f.id] === true) meta.feats[f.id] = true;
     meta.unlocked = { sword: true };
     for (const k of Object.keys(WEAPONS)) if (o.m.unlocked && o.m.unlocked[k] === true) meta.unlocked[k] = true;

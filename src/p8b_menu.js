@@ -91,6 +91,7 @@ function loadCode(str) {
     meta.hero = o.m.hero === 'f' ? 'f' : 'm';
     meta.pactBest = num(o.m.pactBest, PACT_MAX); meta.pact = Math.min(num(o.m.pact, PACT_MAX), Math.min(PACT_MAX, meta.pactBest + 1));
     meta.prov = {}; if (o.m.prov) for (const v of PROVS) if (o.m.prov[v.id] === true) meta.prov[v.id] = true;
+    meta.nemesis = cleanNemesis(o.m.nemesis); meta.nemSlain = num(o.m.nemSlain, 9999);
     meta.feats = {}; if (o.m.feats) for (const f of FEATS) if (o.m.feats[f.id] === true) meta.feats[f.id] = true;
     meta.unlocked = { sword: true };
     for (const k of Object.keys(WEAPONS)) if (o.m.unlocked && o.m.unlocked[k] === true) meta.unlocked[k] = true;

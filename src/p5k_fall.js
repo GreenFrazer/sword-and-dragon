@@ -35,7 +35,7 @@ function blameHit(fx, fy, unblockable) {
   if (!hit && typeof corpses !== 'undefined') for (const c of corpses) if (Math.abs(c.x - fx) < 2 && Math.abs(c.y - fy) < 2) { hit = Object.assign({}, c.s, { x: c.x, y: c.y }); break; }
   if (hit) {
     const k = hit.rare ? 'rare' : hit.type === 'dragon' ? 'dragon' : (hit.type in FOE_NAME ? hit.type : 'grunt');
-    const n = hit.rare ? (hit.name || 'Rare Beast') : hit.type === 'dragon' ? ((hit.skin && hit.skin.name) || 'The Dragon') : hit.elite && hit.eName ? hit.eName : FOE_NAME[k];
+    const n = hit.nemesis ? hit.nName : hit.rare ? (hit.name || 'Rare Beast') : hit.type === 'dragon' ? ((hit.skin && hit.skin.name) || 'The Dragon') : hit.elite && hit.eName ? hit.eName : FOE_NAME[k];
     return { k, n: fallTitle(n), e: hit };
   }
   for (const h of hazards) if (Math.hypot(h.x - fx, h.y - 30 - fy) < 4) return { k: 'spikes', n: 'Spike Trap', e: null };
@@ -61,6 +61,7 @@ function startFall() {
   const kx = last.e ? last.e.x : player.x - 60, ky = last.e ? last.e.y : player.y;
   fall = { t: 0, last, rows, total, worst, run: runId, side: player.x >= kx ? 1 : -1, kx, ky, killer: last.e, beats: 0, motes: [], shown: false };
   fallLast = typeof performance !== 'undefined' ? performance.now() : 0;
+  try { fall.nem = typeof nemesisOnDeath === 'function' ? nemesisOnDeath(last) : ''; } catch (e) { fall.nem = ''; }
   renderFallRecap(); fallHud(true);
   const m = $('gameover-modal'); if (m && m.classList) m.classList.remove('fall-in');
 }
@@ -78,6 +79,7 @@ function renderFallRecap() {
   const bars = fall.rows.map(r => `<div class="gf-row"><span class="gf-n">${r.n}${r.hits > 1 ? ` <i>×${r.hits}</i>` : ''}</span><span class="gf-bar"><b style="width:${Math.max(6, Math.round(r.d / max * 100))}%"></b></span><span class="gf-d">${r.d}</span></div>`).join('');
   box.innerHTML = `<div class="gf-head"><span class="gf-skull">☠</span><span><em>KILLING BLOW</em><strong>${L.n}</strong></span><span class="gf-dmg">${L.d}<i>DMG</i></span></div>`
     + (fall.rows.length ? `<div class="gf-cap">LAST ${HURT_WIN} SECONDS · ${fall.total} DAMAGE TAKEN</div>${bars}` : '')
+    + (fall.nem ? `<div class="gf-nemline">${fall.nem}</div>` : '')
     + `<div class="gf-tip"><em>FIELD LESSON</em>${FALL_LESSON[fall.worst.k] || FALL_LESSON.other}</div>`;
 }
 function heartbeat(d, vol) { try { if (actx && !muted && typeof kick === 'function') { kick(actx.currentTime + d, vol, { f: 78, low: 34 }); kick(actx.currentTime + d + 0.2, vol * 0.7, { f: 70, low: 30 }); } } catch (e) {} }

@@ -8,6 +8,8 @@
 var bnCv = null, bnCtx = null, bnDirty = false, bnKey = '', bnTheme = null;
 const BN_FONT = "'Cinzel','Trajan Pro','Palatino Linotype','Book Antiqua',Palatino,Georgia,serif";
 const BN_THEMES = [ // first match on the banner title wins
+  { m: 'NEMESIS SLAIN', cloth: '#7a5410', icon: 'crown' },
+  { m: 'NEMESIS', cloth: '#5a0612', icon: 'skull' },
   { m: 'QUEST COMPLETE', cloth: '#7a5410', icon: 'crown' },
   { m: 'QUEST', cloth: '#18534f', icon: 'scroll' },
   { m: 'BOSS', cloth: '#8a1616', icon: 'flame' },

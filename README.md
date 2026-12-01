@@ -22,7 +22,7 @@ Or open `index.html` locally in a browser.
 | Spin attack (breaks shields) | E | SPIN button |
 | Parry (reflects arrows and fireballs) | R / Shift | PARRY button |
 | Meteor Storm | Q (charges as you fight) | METEOR button |
-| Cast (piercing bolt, 3 charges) | F | CAST button |
+| Cast (bolt that pierces up to 3 foes, 3 charges) | F | CAST button |
 | Pause | P / Esc | ❚❚ button |
 | Mute | M | 🔊 button |
 
@@ -52,7 +52,7 @@ Your weapon attacks automatically. Arrows and fireballs are not turned aside on 
 - **Warhorse and Cavalry Charge:** walk with no foe nearby and the hero whistles up a warhorse (a short cast bar over their head). Mounted, you ride about 70% faster, which makes crossing between two towns quick. Gallop into a foe for a **Cavalry Charge**: a big hit to everything nearby that stuns, flings foes and shatters shields, then the hero leaps from the saddle. Taking a hit throws you off (dazed), reining in beside a foe makes you dismount to fight, and reining in (stopping) beside a tree hops you down with the axe. Riding past trees never throws you off, and while you've been chopping lately the hero won't whistle the horse back, so you can work a grove on foot; walk away for a few seconds and it returns. No button needed, so it works the same on touch.
 - **Rare Hunts:** on some non-boss waves (from wave 2) a named **Rare Elite** stalks in with a silver nameplate, a ★ on the minimap and an off-screen arrow. It fights like a raid boss in miniature, with telegraphed abilities you beat by where you stand: **Flame Pools** under your feet (they burn other foes too, so lure the pack in), a **Leaping Slam** onto your spot and a **Frontal Cleave**. At half health it rallies minions; at a quarter it runs for the map edge, and if it gets there it escapes with its hoard. Slay it for a high-rarity loot drop, a gold shower and +30 embers.
 - **Herald's Bounties (quests):** on non-boss waves from wave 2, a Herald waits near you with a glowing gold **!**. Walk up to accept a bounty suited to the wave (slay archers or brutes, break shields, fell trees, smash crates, land Cavalry Charges, hit a combo, kill the rare, or slay foes without being hit). A quest tracker shows progress; when it's done the Herald shows a gold **?**: walk back for gold, an item, a heal and +15 embers. A finished bounty is still paid if the wave ends first; an unfinished one is lost.
-- **Cast** ability and the **Meteor Storm** ultimate.
+- **Cast** ability and the **Meteor Storm** ultimate. A Cast bolt pierces up to three foes (full, 80% then 60% damage) and bursts on the third.
 - **The Forge:** embers earned every run buy permanent upgrades (Vitality, Might, Fortune, Second Wind) and unlock weapons. Stronger weapons need a best wave first (Spear wave 10, Twin Daggers wave 15, Greatsword wave 20) as well as their ember price (400 / 650 / 900).
 - **Visual effects:** a sun that arcs across each wave casting long shadows from everything (the dragon's shadow sweeps the ground when it flies), dynamic lighting, bloom, colour grading, weather (rain, storms, blizzards, ash), fog, fireflies, animated grass, a boss intro and a custom animated title screen.
 
@@ -88,7 +88,14 @@ src/              Source parts, concatenated in order by build.sh
   p5b_mount.js    Warhorse mount and Cavalry Charge
   p5c_rare.js     Rare Hunts: named rare elites, their abilities and rewards
   p5d_quest.js    Herald's Bounties: quest giver, quest pool, tracker
+  p5e_shield.js   The hero's shield, blocks, parry and combo moves
+  p5f_build.js    Barricades, campfires and watchtowers
   p6_fx.js        Lighting, bloom, weather, fog, music
+  p6b_ambience.js Ambient life and sound
+  p6c_canopy.js   Wind, gusts, painterly trees, grass and drifting leaves
+  p6d_terrain.js  Baked terrain: hill-shaded land, roads, ponds, biome detail
+  p6e_beasts.js   Articulated dragons and fallen foes
+  p6f_folk.js     Townsfolk with trades (villagers and woodcutters)
   p8a_titlebg.js  Animated title-screen backdrop
   p8b_menu.js     Title menu (Armoury, Forge, Chronicle)
   p8c_saga.js     The Waystone: run saves, Continue, carry-a-run links
@@ -104,6 +111,11 @@ tests/mount7.js   Headless warhorse test (summon, gallop, charge, dazed, tree di
 tests/dive7.js    Headless dragon dive test (landing spot fixed at take-off, dodgeable)
 tests/rare7.js    Headless rare-hunt test (abilities, pools, rally, flee, hoard)
 tests/quest7.js   Headless quest test (every bounty type, turn-in, courier, failure)
+tests/build7.js   Headless barricade, campfire and watchtower test
+tests/cast7.js    Headless cast-bolt test (pierce three foes, then burst)
+tests/house7.js   Headless solid-house and dragon-fire test
+tests/parry7.js   Headless parry test (timing, reflection, no cooldown)
+tests/shop7.js    Headless merchant, blessings and armoury gate test
 ```
 
 `theme.css` is kept as a separate reference; the build uses the copy already inlined in `p0_head.html`, so edit both if you change styles.
@@ -117,6 +129,8 @@ node tests/wood7.js sword         # timber scenario checks
 node tests/saga7.js sword         # run saves: waystone, resume, carry link
 node tests/scroll7.js sword       # save scrolls: file round trip, old codes and links
 ```
+
+Other suites (`towns7`, `mount7`, `dive7`, `rare7`, `quest7`, `house7`, `build7`, `shop7`, `parry7`, `cast7`) run the same way; see `CLAUDE.md` for what each covers.
 
 The test drives the game loop with a stubbed canvas and DOM and walks through menu navigation, waves, loot, evolutions and game over. It prints `errors: 0` on success. Valid weapons are `sword`, `greatsword`, `daggers` and `spear`.
 

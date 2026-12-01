@@ -717,17 +717,6 @@ function drawHouse(h) {
   }
   ctx.restore();
 }
-function drawVillager(v) {
-  const scared = v.scared;
-  const run = scared || v.moving, bob = Math.sin(time * (scared ? 14 : v.moving ? 10 : 2.5) + v.ph) * (scared ? 3 : v.moving ? 2 : 1.2), sx = v.moving || scared ? 0 : Math.sin(time * 1.3 + v.ph) * 2;
-  ctx.save(); ctx.translate(v.x + sx, v.y + bob * 0.3);
-  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0, 3, 7, 3, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = v.col; ctx.fillRect(-4, -14 + bob * 0.2, 8, 13); ctx.fillStyle = '#ffdbac'; ctx.beginPath(); ctx.arc(0, -18 + bob * 0.2, 4.5, 0, TAU); ctx.fill();
-  if (v.carry > 0 && !scared) { ctx.save(); ctx.translate(0, -13 + bob * 0.2); ctx.rotate(0.3); ctx.fillStyle = '#8a5a2b'; ctx.fillRect(-9, -3, 18, 5); ctx.fillStyle = '#d9b27c'; ctx.fillRect(7, -3, 2, 5); ctx.restore(); }
-  ctx.strokeStyle = '#ffdbac'; ctx.lineWidth = 2;
-  if (scared) { ctx.beginPath(); ctx.moveTo(-4, -12); ctx.lineTo(-8, -22 + bob); ctx.moveTo(4, -12); ctx.lineTo(8, -22 - bob); ctx.stroke(); ctx.fillStyle = '#ffd43b'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', 0, -28); }
-  ctx.restore();
-}
 function drawCamp() {
   const c = camp, x = c.x, y = c.y;
   ctx.save(); ctx.translate(x, y);

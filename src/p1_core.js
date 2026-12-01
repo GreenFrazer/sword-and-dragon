@@ -356,70 +356,7 @@ const DRAGON_SKINS = [
 ];
 let biomeIdx = -1, biome = BIOMES[0], ground = null;
 
-// ---- pre-rendered ground (so a rich background costs one drawImage per frame) ----
-function buildGround() {
-  ground = document.createElement('canvas');
-  ground.width = WORLD_W; ground.height = WORLD_H;
-  const g = ground.getContext('2d');
-  g.fillStyle = biome.grass; g.fillRect(0, 0, WORLD_W, WORLD_H);
-  for (let i = 0; i < 150; i++) {
-    g.globalAlpha = 0.16; g.fillStyle = i % 2 ? biome.t1 : biome.t2;
-    const r = rand(40, 130);
-    g.beginPath(); g.ellipse(rand(0, WORLD_W), rand(0, WORLD_H), r, r * 0.7, 0, 0, TAU); g.fill();
-  }
-  g.globalAlpha = 1;
-  for (let i = 0; i < 1100; i++) {
-    g.fillStyle = Math.random() > 0.5 ? biome.t1 : biome.t2;
-    const x = rand(0, WORLD_W), y = rand(0, WORLD_H), s = rand(4, 9);
-    g.fillRect(x, y, s, 3); g.fillRect(x + 2, y - 4, 2, 5);
-  }
-  if (biome.flowers) {
-    for (let i = 0; i < 160; i++) {
-      g.fillStyle = biome.flowers[i % biome.flowers.length];
-      const x = rand(30, WORLD_W - 30), y = rand(30, WORLD_H - 30);
-      g.beginPath(); g.arc(x, y, rand(2, 3.5), 0, TAU); g.fill();
-    }
-  }
-  // path
-  g.lineCap = 'round';
-  const path = () => {
-    g.beginPath();
-    g.moveTo(120, WORLD_H * 0.5); g.quadraticCurveTo(WORLD_W * 0.5, WORLD_H * 0.38, WORLD_W - 120, WORLD_H * 0.52);
-    g.moveTo(WORLD_W * 0.5, 120); g.quadraticCurveTo(WORLD_W * 0.56, WORLD_H * 0.5, WORLD_W * 0.48, WORLD_H - 120);
-  };
-  g.strokeStyle = biome.path; g.lineWidth = 112; path(); g.stroke();
-  g.strokeStyle = biome.path2; g.lineWidth = 76; path(); g.stroke();
-  for (let i = 0; i < 160; i++) { // pebbles on the road
-    g.fillStyle = 'rgba(0,0,0,0.12)'; g.beginPath(); g.arc(rand(100, WORLD_W - 100), WORLD_H * 0.5 + rand(-50, 50), rand(1.5, 3), 0, TAU); g.fill();
-  }
-  // rocks
-  for (let i = 0; i < 22; i++) {
-    const x = rand(80, WORLD_W - 80), y = rand(80, WORLD_H - 80), r = rand(8, 18);
-    g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(x, y + r * 0.4, r * 1.2, r * 0.6, 0, 0, TAU); g.fill();
-    g.fillStyle = biome.lava ? '#3d3030' : '#8d949c'; g.beginPath(); g.ellipse(x, y, r, r * 0.75, 0, 0, TAU); g.fill();
-    g.fillStyle = biome.lava ? '#5a4646' : '#adb5bd'; g.beginPath(); g.ellipse(x - r * 0.25, y - r * 0.25, r * 0.5, r * 0.35, 0, 0, TAU); g.fill();
-  }
-  if (biome.lava) { // glowing lava cracks
-    g.save(); g.shadowColor = '#ff6a1a'; g.shadowBlur = 14; g.strokeStyle = '#ff8a2a'; g.lineWidth = 3; g.lineJoin = 'round';
-    for (let i = 0; i < 16; i++) {
-      let x = rand(80, WORLD_W - 80), y = rand(80, WORLD_H - 80);
-      g.beginPath(); g.moveTo(x, y);
-      for (let k = 0; k < 7; k++) { x += rand(-40, 40); y += rand(-30, 40); g.lineTo(x, y); }
-      g.stroke();
-    }
-    g.restore();
-  }
-  bakePonds(g); buildGrass();
-  lavaLights = [];
-  if (biomeIdx === 3) for (let i = 0; i < 22; i++) lavaLights.push({ x: rand(80, WORLD_W - 80), y: rand(80, WORLD_H - 80) });
-  // bush hedge border
-  for (let x = 10; x < WORLD_W; x += 26) for (const y of [14, WORLD_H - 14]) hedgeBush(g, x, y);
-  for (let y = 10; y < WORLD_H; y += 26) for (const x of [14, WORLD_W - 14]) hedgeBush(g, x, y);
-}
-function hedgeBush(g, x, y) {
-  g.fillStyle = biome.hedge; g.beginPath(); g.arc(x + rand(-3, 3), y + rand(-3, 3), rand(18, 24), 0, TAU); g.fill();
-  g.fillStyle = biome.hedge2; g.beginPath(); g.arc(x - 4, y - 5, rand(9, 13), 0, TAU); g.fill();
-}
+// buildGround() (the pre-rendered ground) lives in p6d_terrain.js
 
 // glow sprites (cached radial gradients, drawn additively)
 const glowCache = {};

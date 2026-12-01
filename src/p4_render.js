@@ -797,13 +797,7 @@ function updateHUD() {
   if (boss) { setStyle('boss-hud', 'display', 'flex'); setText('boss-name', boss.skin.name + (boss.enraged ? ' — ENRAGED' : '')); setStyle('boss-bar-fill', 'width', `${Math.max(0, boss.hp / boss.maxHp * 100)}%`); }
   else if (rare) { setStyle('boss-hud', 'display', 'flex'); setText('boss-name', '★ ' + rare.name + (rare.fleeing ? ' — FLEEING' : (rare.cast ? ' — ' + RARE_ABIL[rare.cast.id] : ' · Rare'))); setStyle('boss-bar-fill', 'width', `${Math.max(0, rare.hp / rare.maxHp * 100)}%`); }
   else setStyle('boss-hud', 'display', 'none');
-  if (player.dashCd > 0) { setStyle('cd-dash', 'display', 'flex'); setText('cd-dash', player.dashCd.toFixed(1)); } else setStyle('cd-dash', 'display', 'none');
-  setClass('btn-parry', 'up', player.parryT > 0);
-  if (player.spinCd > 0) { setStyle('cd-spin', 'display', 'flex'); setText('cd-spin', player.spinCd.toFixed(1)); } else setStyle('cd-spin', 'display', 'none');
-  setText('cast-pips', '●'.repeat(player.cast) + '○'.repeat(3 - player.cast));
-  setStyle('ult-charge', 'height', `${player.ult}%`);
-  setText('ult-text', player.ult >= 100 ? '[Q] READY' : `[Q] ${Math.floor(player.ult)}%`);
-  setClass('btn-ult', 'ready', player.ult >= 100);
+  updateSkillHud();
   updatePartyCards(); hudGhostStep(1 / 60);
   if (village) {
     const alive = housesAlive(), tot = village.houses.reduce((a, h) => a + h.hp, 0), mx = village.houses.reduce((a, h) => a + h.maxHp, 0);

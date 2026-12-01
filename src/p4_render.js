@@ -118,9 +118,11 @@ function render() {
     else dr.push({ y: e.y, f: () => drawHumanoid(e, false) });
   }
   for (const p of projectiles) dr.push({ y: p.y, f: () => drawProjectile(p) });
+  for (const c of corpses) dr.push({ y: c.y - 2, f: () => drawCorpse(c) });
   dr.sort((a, b) => a.y - b.y);
   for (const d of dr) d.f();
   drawLeaves(false);
+  drawFlyingWyrms();
 
   // slash crescents
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -664,7 +666,7 @@ function drawHumanoid(ent, isPlayer) {
   ctx.globalAlpha = 1;
 
   if (an) ctx.restore();
-  if (type === 'herald') { /* no health bar */ }
+  if (type === 'herald' || ent.dead) { /* no health bar */ }
   else if (ent.ally) {
     const bw = 42, pct = Math.max(0, ent.hp / ent.maxHp);
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(-bw / 2, -66, bw, 6);
@@ -688,44 +690,7 @@ function drawDagger(bf, glow) {
   if (glow) drawGlow(26, 0, 12, glow, 0.8);
 }
 
-function drawDragon(d) {
-  const sk = d.skin, fl = d.hitFlash > 0, C = c => fl ? '#fff' : c;
-  ctx.save(); ctx.translate(d.x, d.y);
-  const stride = Math.sin(d.walkPhase) * 10, wing = Math.sin(d.wingPhase) * (d.enraged ? 24 : 18);
-  ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, 10, 58, 30, 0, 0, TAU); ctx.fill();
-  if (d.enraged) drawGlow(0, -40, 130, '#ff2a2a', 0.3 + 0.15 * Math.sin(time * 8));
-  // tail
-  for (let i = d.tail.length - 1; i >= 0; i--) {
-    const s = d.tail[i], r = 11 - i * 1.05, tx = s.x - d.x, ty = s.y - d.y - 22;
-    ctx.fillStyle = C(sk.body); ctx.beginPath(); ctx.arc(tx, ty, Math.max(3, r), 0, TAU); ctx.fill();
-    ctx.fillStyle = C(sk.belly); ctx.beginPath(); ctx.moveTo(tx - 3, ty - r + 1); ctx.lineTo(tx, ty - r - 7); ctx.lineTo(tx + 3, ty - r + 1); ctx.fill();
-  }
-  ctx.fillStyle = C(sk.leg); ctx.fillRect(-28, -22 + stride, 16, 26); ctx.fillRect(12, -22 - stride, 16, 26);
-  ctx.fillStyle = '#f1f3f5'; for (const x of [-28, -22, -16, 12, 18, 24]) { ctx.beginPath(); ctx.moveTo(x, 4 + (x < 0 ? stride : -stride)); ctx.lineTo(x + 3, 10 + (x < 0 ? stride : -stride)); ctx.lineTo(x + 6, 4 + (x < 0 ? stride : -stride)); ctx.fill(); }
-  // wings with ribs
-  for (const s of [-1, 1]) {
-    ctx.fillStyle = C(sk.wing); ctx.beginPath(); ctx.moveTo(18 * s, -45); ctx.lineTo(86 * s, -78 + wing); ctx.lineTo(70 * s, -48 + wing * 0.4); ctx.lineTo(56 * s, -24); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(18 * s, -45); ctx.lineTo(86 * s, -78 + wing); ctx.moveTo(18 * s, -45); ctx.lineTo(70 * s, -48 + wing * 0.4); ctx.moveTo(18 * s, -45); ctx.lineTo(56 * s, -24); ctx.stroke();
-  }
-  // torso & spikes
-  ctx.fillStyle = C(sk.body); ctx.beginPath(); ctx.ellipse(0, -38, 36, 28, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#1a0505'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.fillStyle = C(sk.belly); ctx.beginPath(); ctx.ellipse(0, -34, 20, 18, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = C(sk.belly); for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 12 - 5, -62); ctx.lineTo(i * 12, -74); ctx.lineTo(i * 12 + 5, -62); ctx.fill(); }
-  // head
-  const hx = Math.cos(d.facing) * 26, hy = -70 + Math.sin(d.facing) * 11;
-  const mouth = d.aiState === 'breath_telegraph' || d.aiState === 'breath_fire' || d.aiState === 'barrage_telegraph';
-  ctx.fillStyle = C(sk.head); ctx.beginPath(); ctx.arc(hx, hy, 20, 0, TAU); ctx.fill(); ctx.strokeStyle = '#1a0505'; ctx.stroke();
-  const sx = hx + Math.cos(d.facing) * 15, sy = hy + 5 + Math.sin(d.facing) * 4;
-  ctx.fillStyle = C(sk.head); ctx.beginPath(); ctx.ellipse(sx, sy, 14, 9, 0, 0, TAU); ctx.fill(); ctx.stroke();
-  if (mouth) { drawGlow(sx + Math.cos(d.facing) * 8, sy + 2, 34, sk.glow, 0.9); ctx.fillStyle = sk.fire[1]; ctx.beginPath(); ctx.ellipse(sx + Math.cos(d.facing) * 8, sy + 2, 7, 4, 0, 0, TAU); ctx.fill(); }
-  ctx.fillStyle = '#ffd43b';
-  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(hx + 10 * s, hy - 14); ctx.lineTo(hx + 22 * s, hy - 36); ctx.lineTo(hx + 3 * s, hy - 18); ctx.fill(); }
-  ctx.fillStyle = d.enraged ? '#ff2a2a' : '#ffe066';
-  ctx.beginPath(); ctx.arc(hx - 7, hy - 3, 3.8, 0, TAU); ctx.arc(hx + 7, hy - 3, 3.8, 0, TAU); ctx.fill();
-  drawGlow(hx, hy - 3, 18, d.enraged ? '#ff2a2a' : '#ffe066', 0.5);
-  if (d.aiState === 'recover') { ctx.fillStyle = '#69db7c'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VULNERABLE!', 0, -112); }
-  ctx.restore();
-}
+// drawDragon lives in p6e_beasts.js (articulated, lit wyrm)
 
 function drawHouse(h) {
   ctx.save(); ctx.translate(h.x, h.y);

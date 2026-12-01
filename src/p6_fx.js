@@ -142,7 +142,7 @@ function updateFx(dt) {
   for (const b of fogBlobs) { b.x += b.v * dt * (weather === 'blizzard' ? 5 : 1); if (b.x - b.r > W) b.x = -b.r; }
   for (const f of flies) { f.a += rand(-1, 1) * dt * 3; f.x += Math.cos(f.a) * 18 * dt; f.y += Math.sin(f.a) * 12 * dt; f.x = Math.max(40, Math.min(WORLD_W - 40, f.x)); f.y = Math.max(40, Math.min(WORLD_H - 40, f.y)); }
   lightFlash = Math.max(0, lightFlash - dt * 2.5);
-  stepWind(dt);
+  stepWind(dt); stepCorpses(dt);
   if (weather === 'storm' && state === 'play') {
     nextBolt -= dt;
     if (nextBolt <= 0) { nextBolt = rand(4, 9); lightFlash = 0.9; flash('#dfe9ff', 0.5); setTimeout(() => sfx('thunder'), 350); }

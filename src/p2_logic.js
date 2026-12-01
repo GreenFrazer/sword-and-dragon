@@ -423,7 +423,7 @@ function igniteFrenzy() {
 }
 function killEnemy(e) {
   const idx = enemies.indexOf(e); if (idx === -1) return;
-  enemies.splice(idx, 1); questEvent('kill', e);
+  enemies.splice(idx, 1); addCorpse(e); questEvent('kill', e);
   kills++; combo++; comboT = 3.2; bestCombo = Math.max(bestCombo, combo);
   if (frenzyT > 0) frenzyT = Math.min(14, frenzyT + 0.6);
   else if (combo >= FRENZY_AT && frenzyCd <= 0) igniteFrenzy();

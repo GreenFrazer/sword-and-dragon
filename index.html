@@ -520,7 +520,7 @@
   <button class="skill-btn build fire" id="btn-fire" tabindex="-1">FIRE<span class="bc">🪵2</span><span class="kb">[C]</span></button>
 </div>
 <div id="controls">
-  <button class="skill-btn parry" id="btn-parry" tabindex="-1">PARRY<span class="kb" style="font-size:10px;opacity:0.8;">[R]</span><div class="cd-overlay" id="cd-parry" style="display:none;"></div></button>
+  <button class="skill-btn parry" id="btn-parry" tabindex="-1">PARRY<span class="kb" style="font-size:10px;opacity:0.8;">[R]</span></button>
   <button class="skill-btn" id="btn-dash" tabindex="-1">DASH<span class="kb" style="font-size:10px;opacity:0.8;">[SPACE]</span><div class="cd-overlay" id="cd-dash" style="display:none;"></div></button>
   <button class="skill-btn spin" id="btn-spin" tabindex="-1">SPIN<span class="kb" style="font-size:10px;opacity:0.8;">[E]</span><div class="cd-overlay" id="cd-spin" style="display:none;"></div></button>
   <button class="skill-btn cast" id="btn-cast" tabindex="-1">CAST<span id="cast-pips">●●●</span><span class="kb" style="font-size:10px;opacity:0.8;">[F]</span></button>
@@ -3438,7 +3438,6 @@ function updateHUD() {
   else if (rare) { setStyle('boss-hud', 'display', 'flex'); setText('boss-name', '★ ' + rare.name + (rare.fleeing ? ' — FLEEING' : (rare.cast ? ' — ' + RARE_ABIL[rare.cast.id] : ' · Rare'))); setStyle('boss-bar-fill', 'width', `${Math.max(0, rare.hp / rare.maxHp * 100)}%`); }
   else setStyle('boss-hud', 'display', 'none');
   if (player.dashCd > 0) { setStyle('cd-dash', 'display', 'flex'); setText('cd-dash', player.dashCd.toFixed(1)); } else setStyle('cd-dash', 'display', 'none');
-  if (player.parryCd > 0) { setStyle('cd-parry', 'display', 'flex'); setText('cd-parry', player.parryCd.toFixed(1)); } else setStyle('cd-parry', 'display', 'none');
   setClass('btn-parry', 'up', player.parryT > 0);
   if (player.spinCd > 0) { setStyle('cd-spin', 'display', 'flex'); setText('cd-spin', player.spinCd.toFixed(1)); } else setStyle('cd-spin', 'display', 'none');
   setText('cast-pips', '●'.repeat(player.cast) + '○'.repeat(3 - player.cast));
@@ -4390,30 +4389,26 @@ function shieldShopItems() {
 // ---------- Parry: a timed guard that sends arrows and fireballs back ----------
 // Ordinary swings no longer reflect shots on their own. PARRY raises the guard for a brief window: any foe's
 // shot that reaches the hero in that window is struck back at the nearest foe, and a frontal blow is turned
-// aside entirely. A parry that catches something comes back almost at once (so a volley can be met shot by
-// shot); a parry that catches nothing leaves the hero open for the full cooldown, so mashing it doesn't pay.
-const PARRY_WIN = 0.3, PARRY_CD = 1.6, PARRY_REFUND = 0.3, PARRY_R = 74;
+// aside entirely. There is no cooldown: it works every time the button is pressed (pressing again re-raises it).
+const PARRY_WIN = 0.3, PARRY_R = 74;
 function triggerParry() {
-  if (state !== 'play' || !player || player.parryCd > 0 || player.parryT > 0) return;
+  if (state !== 'play' || !player) return;
   // turn to meet the nearest incoming shot, so a parry on touch needs no aiming
   let near = null, nd = 260;
   for (const p of projectiles) { if (p.friendly) continue; const d = Math.hypot(p.x - player.x, p.y - player.y); if (d < nd) { nd = d; near = p; } }
   if (near) player.facing = Math.atan2(near.y - player.y, near.x - player.x);
-  player.parryT = PARRY_WIN; player.parryCd = PARRY_CD; player.parryHit = 0;
+  player.parryT = PARRY_WIN; player.parryHit = 0;
   noteMove('parry'); sfx('dash');
   addRing(player.x, player.y, PARRY_R * 0.8, '#a5d8ff', 0.22, 3);
 }
 function stepParry(dt) {
-  if (!player) return;
-  if (player.parryCd > 0) player.parryCd = Math.max(0, player.parryCd - dt / cdrMul());
-  if (!(player.parryT > 0)) return;
+  if (!player || !(player.parryT > 0)) return;
   player.parryT = Math.max(0, player.parryT - dt);
   const n = deflectProjectiles(player.x, player.y, PARRY_R, true);
   if (n) parryLanded(n);
 }
 function parryLanded(n) {
-  if (!player.parryHit) { // the first catch of this guard refunds the cooldown
-    player.parryCd = Math.min(player.parryCd, PARRY_REFUND);
+  if (!player.parryHit) { // the first catch of this guard
     addFloatText(player.x, player.y - 72, 'PARRY!', '#a5d8ff', 18);
     shake = Math.max(shake, 5); zoomKick = Math.max(zoomKick, 0.02);
     if (twinBlades()) { player.riposte = RIPOSTE_T; addFloatText(player.x, player.y - 94, 'RIPOSTE!', '#ffd43b', 15); }
@@ -4429,7 +4424,7 @@ function parryBlock(fromX, fromY) {
   parryLanded(1);
   return true;
 }
-COMBOS.unshift({ id: 'parry', name: 'Parry', keys: 'PARRY [R] as a shot or blow lands', desc: 'A brief guard that strikes arrows and fireballs back at your foes and turns aside a frontal blow. Land it and it is ready again almost at once; miss and you wait.' });
+COMBOS.unshift({ id: 'parry', name: 'Parry', keys: 'PARRY [R] as a shot or blow lands', desc: 'A brief guard that strikes arrows and fireballs back at your foes and turns aside a frontal blow. No cooldown: it works whenever you press it.' });
 // ======================= BUILDING WITH TIMBER: BARRICADES & CAMPFIRES =======================
 // Logs (from felled trees) can be spent in the field. WALL (B) drops a wooden barricade across the hero's facing:
 // foes can't walk through it, so they hack at it or go round, and it stops arrows and fireballs. FIRE (C) lights a
@@ -6357,7 +6352,7 @@ const SVGF = {
 };
 const SVG_EMBER = '<svg viewBox="0 0 24 24"><path d="M12 2 C13 7 19 9 19 15 A7 7 0 0 1 5 15 C5 11 8 10 9 6 C10 8 11 8 11 8 C11 6 11 4 12 2Z" fill="#ff7a1a"/><path d="M12 11 C13 14 16 15 15 18 A3.5 3.5 0 0 1 9 18 C9 15 12 14 12 11Z" fill="#ffd76a"/></svg>';
 const SVG_LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="#ffb347"/><path d="M8 11 V7 a4 4 0 0 1 8 0 V11" stroke="#ffb347" stroke-width="2.2" fill="none"/></svg>';
-const TIPS = ['Spend <b>logs</b>: WALL builds a <b>barricade</b> (3), FIRE a <b>campfire</b> that heals you and scares foes (2).', 'Time a <b>PARRY</b> as an arrow or fireball lands to strike it back. Land it and it is ready again at once.', 'Shielded foes fall to <b>Spin</b> or a hit from <b>behind</b>.', 'Shoot a <b>bomber</b> when it stands among its friends.', 'Every <b>third wave</b> a dragon descends — learn its tells.', 'Villagers reward you. <b>Defend</b> their homes and a hero may join you.', 'Elites drop <b>loot</b>. Legendary gear changes how you play.', 'Complete a build to unlock an <b>Evolution</b> at level-up.'];
+const TIPS = ['Spend <b>logs</b>: WALL builds a <b>barricade</b> (3), FIRE a <b>campfire</b> that heals you and scares foes (2).', 'Time a <b>PARRY</b> as an arrow or fireball lands to strike it back. It has no cooldown.', 'Shielded foes fall to <b>Spin</b> or a hit from <b>behind</b>.', 'Shoot a <b>bomber</b> when it stands among its friends.', 'Every <b>third wave</b> a dragon descends — learn its tells.', 'Villagers reward you. <b>Defend</b> their homes and a hero may join you.', 'Elites drop <b>loot</b>. Legendary gear changes how you play.', 'Complete a build to unlock an <b>Evolution</b> at level-up.'];
 let menuIdx = 0, subIdx = 0, panelFocus = false, beginning = false;
 
 function pips(n, max) { let s = ''; for (let i = 0; i < max; i++) s += `<i class="${i < n ? 'on' : ''}"></i>`; return s; }

@@ -26,7 +26,7 @@ Or open `index.html` locally in a browser.
 | Pause | P / Esc | ❚❚ button |
 | Mute | M | 🔊 button |
 
-Your weapon attacks automatically. Arrows and fireballs are not turned aside on their own: time a **PARRY** (R or Shift, or the PARRY button) as one lands to strike it back at your foes. A parry that catches a shot (or a frontal blow) is ready again almost at once; one that catches nothing leaves you waiting 1.6s. Spin still sweeps shots away too.
+Your weapon attacks automatically. Arrows and fireballs are not turned aside on their own: time a **PARRY** (R or Shift, or the PARRY button) as one lands to strike it back at your foes. It also turns aside a frontal blow, and it has no cooldown: it works whenever you press it. Spin still sweeps shots away too.
 
 ## Features
 

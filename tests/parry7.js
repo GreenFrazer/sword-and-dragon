@@ -21,23 +21,23 @@ if(run('player.hp')>=hp)fail('unparried arrow did not hit');
 if(run('projectiles.some(p=>p.friendly)'))fail('arrow was reflected without a parry');
 console.log('no parry: hit');
 // 2. parry too early: the guard drops before the arrow arrives, full cooldown
-run('player.parryCd=0;player.hp=player.maxHp;player.invuln=0');shot();run('triggerParry()');
+run('player.hp=player.maxHp;player.invuln=0');shot();run('triggerParry()');
 if(!(run('player.parryT')>0))fail('parry did not raise guard');
 hp=run('player.hp');fly(50,'player.invuln=0');
 if(run('player.hp')>=hp)fail('early parry still blocked');
-console.log('early parry: hit, cooldown',run('player.parryCd').toFixed(2));
+console.log('early parry: hit');
 // 3. timed parry: arrow comes back as a friendly shot, cooldown refunded
-run('player.parryCd=0;player.hp=player.maxHp;player.invuln=0');shot();
+run('player.parryT=0;player.hp=player.maxHp;player.invuln=0');shot();
 let reflected=false;hp=run('player.hp');
 for(let i=0;i<60;i++){const d=run('projectiles.length?Math.hypot(projectiles[0].x-player.x,projectiles[0].y-player.y):0');if(d&&d<130){run('triggerParry()');}
   run('introT=0;__a.stun=99');step();if(run('projectiles.some(p=>p.friendly)')){reflected=true;break;}}
 if(!reflected)fail('timed parry did not reflect');
 if(run('player.hp')<hp)fail('parried arrow still hurt');
-if(!(run('player.parryCd')<=0.31))fail('cooldown not refunded: '+run('player.parryCd'));
-console.log('timed parry: reflected, cooldown',run('player.parryCd').toFixed(2));
+console.log('timed parry: reflected');
 // 4. mashing on cooldown does nothing
-run('player.parryT=0;player.parryCd=1');run('triggerParry()');if(run('player.parryT')>0)fail('parry on cooldown');
+// 4. no cooldown: a parry straight after another raises the guard again
+run('player.parryT=0;triggerParry();player.parryT=0;triggerParry()');if(!(run('player.parryT')>0))fail('back-to-back parry refused');
 // 5. a frontal melee blow is turned aside during the guard
-run('player.parryT=0;player.parryCd=0;player.invuln=0;player.hp=player.maxHp;player.facing=0;triggerParry();player.facing=0');hp=run('player.hp');
+run('player.parryT=0;player.invuln=0;player.hp=player.maxHp;player.facing=0;triggerParry();player.facing=0');hp=run('player.hp');
 run('damagePlayer(30,player.x+30,player.y)');if(run('player.hp')<hp)fail('frontal blow not parried');
 console.log('parry: all checks passed');

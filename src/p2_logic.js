@@ -13,15 +13,15 @@ const cam = { x: 0, y: 0 };
 const MAXP = 650;
 
 const UPGRADES = [
-  { id: 'dmg', max: 99, icon: '⚔️', title: 'Sharpened Steel', desc: '+10% Sword Damage & +1 Sword Tier' },
-  { id: 'cleave', max: 4, icon: '🌪️', title: 'Titan Reach', desc: '+8% Sword Swing Range & Spin Radius' },
-  { id: 'vamp', max: 5, icon: '🩸', title: 'Vampiric Edge', desc: 'Heal +1 HP on every sword hit' },
-  { id: 'lightning', max: 3, icon: '⚡', title: 'Storm Blade', desc: 'Attacks chain a weak spark of lightning (+1 target per level)' },
-  { id: 'armor', max: 3, icon: '🛡️', title: 'Knight Plate', desc: '+20 Max HP, heal 20 HP & 6% damage reduction' },
-  { id: 'swift', max: 3, icon: '👢', title: 'Windstrider Boots', desc: '+6% Move Speed & 8% faster Dash/Spin cooldown' },
-  { id: 'crit', max: 4, icon: '🎯', title: "Assassin's Eye", desc: '+5% Critical Hit chance (crits deal double)' },
-  { id: 'squad', max: 3, icon: '🤝', title: 'Squad Drills', desc: 'Companions gain +10% damage and +12% health' },
-  { id: 'arcane', max: 3, icon: '☄️', title: 'Arcane Surge', desc: 'Meteor Storm charges 15% faster and drops 2 more meteors' }
+  { id: 'dmg', max: 99, icon: '⚔️', title: 'Sharpened Steel', desc: '+15% Sword Damage & +1 Sword Tier' },
+  { id: 'cleave', max: 4, icon: '🌪️', title: 'Titan Reach', desc: '+12% Sword Swing Range & Spin Radius' },
+  { id: 'vamp', max: 5, icon: '🩸', title: 'Vampiric Edge', desc: 'Heal +2 HP on every sword hit' },
+  { id: 'lightning', max: 3, icon: '⚡', title: 'Storm Blade', desc: 'Attacks chain a spark of lightning (+1 target and stronger sparks per level)' },
+  { id: 'armor', max: 3, icon: '🛡️', title: 'Knight Plate', desc: '+30 Max HP, heal 30 HP & 8% damage reduction' },
+  { id: 'swift', max: 3, icon: '👢', title: 'Windstrider Boots', desc: '+8% Move Speed & 12% faster Dash/Spin cooldown' },
+  { id: 'crit', max: 4, icon: '🎯', title: "Assassin's Eye", desc: '+7% Critical Hit chance (crits deal double)' },
+  { id: 'squad', max: 3, icon: '🤝', title: 'Squad Drills', desc: 'Companions gain +15% damage and +18% health' },
+  { id: 'arcane', max: 3, icon: '☄️', title: 'Arcane Surge', desc: 'Meteor Storm charges 20% faster and drops 3 more meteors' }
 ];
 
 function newPlayer() {
@@ -250,7 +250,7 @@ function triggerDash() {
   const inp = getInput();
   const dir = inp.mag > 0.15 ? Math.atan2(inp.iy, inp.ix) : player.facing;
   player.facing = dir; player.dashCd = player.dashMaxCd; player.dashTime = 0.18; player.bashHit = []; noteMove('dash');
-  player.invuln = Math.max(player.invuln, 0.3);
+  player.invuln = Math.max(player.invuln, 0.3); masteryDash();
   player.dashVx = Math.cos(dir) * 680; player.dashVy = Math.sin(dir) * 680;
   if (gM().warp) { player.warpT = 1.2; addRing(player.x, player.y, 120, '#ffd76a', 0.5, 4); } // Hourglass legendary: foes and their shots slow down
   addRing(player.x, player.y, 70, '#74c0fc', 0.3, 5);
@@ -273,7 +273,7 @@ function triggerSpin() {
         addFloatText(e.x, e.y - 38, 'SHIELD SHATTERED!', '#ffd43b'); spawnBurst(e.x, e.y, '#adb5bd', 14);
       }
       const crit = Math.random() < critCh();
-      damageEnemy(e, Math.round(base * (crit ? 2 : 1)), Math.atan2(e.y - player.y, e.x - player.x), 340, true, crit);
+      damageEnemy(e, Math.round(base * (crit ? critMul() : 1)), Math.atan2(e.y - player.y, e.x - player.x), 340, true, crit);
     }
   });
   if (hits > 0) healPlayer(vampAmt());
@@ -286,14 +286,14 @@ function triggerSpin() {
 // Dragons toughen up against offence-heavy builds so a strong build still gets a real fight.
 function dragonPowerMul() {
   const u = player.upg || {}, evos = Object.keys(player.evo || {}).length;
-  return 1 + 0.08 * (u.dmg || 0) + 0.06 * (u.arcane || 0) + 0.04 * (u.crit || 0) + 0.35 * evos + 0.05 * (u.lightning || 0);
+  return 1 + 0.08 * (u.dmg || 0) + 0.06 * (u.arcane || 0) + 0.04 * (u.crit || 0) + 0.35 * evos + 0.05 * (u.lightning || 0) + 0.12 * masteryCount();
 }
 let stormId = 0;
 function triggerUlt() {
   if (state !== 'play' || player.ult < 100) return;
   player.ult = 0; ultReadyShown = false;
   const star = comboReady('cast', 'star'); noteMove('ult'); if (star) comboMove('Starcall', '#b197fc');
-  const n = Math.round((10 + 2 * (player.upg.arcane || 0)) * (player.evo && player.evo.comet ? 2 : 1) * (star ? 1.5 : 1)), dmg = Math.round(60 + atkDmg() * 1.4);
+  const n = Math.round((10 + 3 * (player.upg.arcane || 0)) * (player.evo && player.evo.comet ? 2 : 1) * (star ? 1.5 : 1)), dmg = Math.round(60 + atkDmg() * 1.4);
   const targets = enemies.filter(e => !e.flying); stormId++;
   for (let i = 0; i < n; i++) {
     let x, y;
@@ -303,7 +303,7 @@ function triggerUlt() {
     const d = 0.55 + i * 0.11;
     meteors.push({ x, y, delay: d, total: d, dmg, r: 105, trail: 0, storm: stormId });
   }
-  sfx('ult'); flash('#ffb347', 0.4); shake = 12; zoomKick = 0.06;
+  masteryUlt(); sfx('ult'); flash('#ffb347', 0.4); shake = 12; zoomKick = 0.06;
   addFloatText(player.x, player.y - 70, 'METEOR STORM!', '#ffb347', 22);
 }
 function gainUlt(n) {
@@ -313,7 +313,7 @@ function gainUlt(n) {
     ultReadyShown = true; sfx('ready'); addFloatText(player.x, player.y - 70, 'METEOR READY! [Q]', '#ffd43b', 18);
   }
 }
-function healPlayer(n) { if (n > 0) player.hp = Math.min(player.maxHp, player.hp + n); }
+function healPlayer(n) { if (n > 0) { const room = player.maxHp - player.hp; player.hp = Math.min(player.maxHp, player.hp + n); if (n > room) wardOverflow(n - Math.max(0, room)); } }
 
 // ======================= PROPS / EXPLOSIONS =======================
 // tntReach: how close a strike must be to set off a TNT barrel (a hero's swing has to be right next to it;
@@ -473,7 +473,9 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
   if (!unblockable) { const soak = shieldBlock(fromX, fromY); if (soak >= 1) { player.invuln = 0.35; return; } if (soak > 0) amount = Math.round(amount * (1 - soak)); }
   if (player.mount) dismount('dazed');
   questEvent('hurt');
-  let dmg = Math.max(4, Math.round(amount * Math.max(0.15, 1 - player.armor - gM().dr - (hasBuff('salve') ? 0.1 : 0)) * (player.barrier > 0 ? 0.5 : 1)));
+  let dmg = Math.max(4, Math.round(amount * Math.max(0.15, 1 - player.armor - gM().dr - (hasBuff('salve') ? 0.15 : 0)) * (player.barrier > 0 ? 0.5 : 1)));
+  dmg = masteryMitigate(dmg);
+  if (dmg <= 0) { player.invuln = 0.35; addFloatText(player.x, player.y - 46, 'WARDED', '#ff8fa3', 16); return; }
   player.hp -= dmg; player.invuln = 0.65; player.hitFlash = 0.2; shake = 10; flash('#ff2a2a', 0.28);
   combo = Math.floor(combo / 2);
   const ang = Math.atan2(player.y - fromY, player.x - fromX);
@@ -561,11 +563,11 @@ var activeBuffs = {};
 const hasBuff = id => !!(activeBuffs[id] > 0);
 // timed brews and charms: modest edges for long, hard runs (the merchant offers a random two, one purchase per visit)
 const BUFFS = {
-  brew:  { icon: '🍺', name: "Berserker Brew", desc: '+12% damage', waves: 2, cost: 60, per: 8 },
-  tonic: { icon: '💨', name: 'Fleetfoot Tonic', desc: '+10% move speed', waves: 2, cost: 40, per: 6 },
-  salve: { icon: '🛡️', name: 'Ironhide Salve', desc: '-10% damage taken', waves: 2, cost: 55, per: 7 },
-  charm: { icon: '🍀', name: 'Lucky Charm', desc: '+25% gold from kills', waves: 2, cost: 35, per: 5 },
-  mark:  { icon: '🎯', name: "Hunter's Mark", desc: '+7% crit chance', waves: 2, cost: 50, per: 7 },
+  brew:  { icon: '🍺', name: "Berserker Brew", desc: '+20% damage', waves: 2, cost: 60, per: 8 },
+  tonic: { icon: '💨', name: 'Fleetfoot Tonic', desc: '+15% move speed', waves: 2, cost: 40, per: 6 },
+  salve: { icon: '🛡️', name: 'Ironhide Salve', desc: '-15% damage taken', waves: 2, cost: 55, per: 7 },
+  charm: { icon: '🍀', name: 'Lucky Charm', desc: '+40% gold from kills', waves: 2, cost: 35, per: 5 },
+  mark:  { icon: '🎯', name: "Hunter's Mark", desc: '+10% crit chance', waves: 2, cost: 50, per: 7 },
   // temporary shield power-ups (sold in the shield section, never among the brews)
   ward:    { icon: '🔰', name: 'Warding Rune', desc: '+15% shield block chance', waves: 2, cost: 45, per: 6, shield: true },
   bulwark: { icon: '🧱', name: 'Bulwark Oil', desc: 'Shield blocks stop the whole hit', waves: 2, cost: 55, per: 7, shield: true },
@@ -677,15 +679,17 @@ function closeMerchant() {
 $('merchant-go').addEventListener('click', closeMerchant);
 function applyUpgrade(id) {
   player.upg[id] = (player.upg[id] || 0) + 1;
-  if (id === 'dmg') { player.damage = Math.round(player.damage * 1.1); player.swordTier++; }
-  if (id === 'cleave') player.range = Math.round(player.range * 1.08);
-  if (id === 'vamp') player.vamp += 1;
+  // per-rank values before the Mastery change are recorded in docs/POWER_LEDGER.md
+  if (id === 'dmg') { player.damage = Math.round(player.damage * 1.15); player.swordTier++; }
+  if (id === 'cleave') player.range = Math.round(player.range * 1.12);
+  if (id === 'vamp') player.vamp += 2;
   if (id === 'lightning') player.lightning++;
-  if (id === 'armor') { player.maxHp += 20; player.hp = Math.min(player.maxHp, player.hp + 20); player.armor = Math.min(0.3, player.armor + 0.06); }
-  if (id === 'swift') { player.speed = Math.round(player.speed * 1.06); player.dashMaxCd *= 0.92; player.spinMaxCd *= 0.92; }
-  if (id === 'crit') player.crit = Math.min(0.5, player.crit + 0.05);
-  if (id === 'arcane') player.ultGain *= 1.15;
+  if (id === 'armor') { player.maxHp += 30; player.hp = Math.min(player.maxHp, player.hp + 30); player.armor = Math.min(0.35, player.armor + 0.08); }
+  if (id === 'swift') { player.speed = Math.round(player.speed * 1.08); player.dashMaxCd *= 0.88; player.spinMaxCd *= 0.88; }
+  if (id === 'crit') player.crit = Math.min(0.6, player.crit + 0.07);
+  if (id === 'arcane') player.ultGain *= 1.2;
   if (id === 'squad') for (const c of companions) { const old = c.maxHp; c.maxHp = compMaxHp(c); if (!c.down) c.hp += c.maxHp - old; }
+  masteryGained(id);
 }
 function togglePause() {
   if (state === 'play') { state = 'paused'; $('pause-modal').style.display = 'flex'; }

@@ -1,0 +1,88 @@
+# Power Ledger — every blessing, power-up and upgradable stat
+
+This file is a permanent record. **Never delete a column or a past entry**: when values change, add a new
+dated column (or section) beside the old one so the history of the hero's power stays readable.
+
+Legend: *v1* = the values as they stood on 2026-12-01 before the Mastery change. *v2* = after it.
+
+---
+
+## 1. Blessings (level-up cards after each wave, `UPGRADES` in `src/p2_logic.js`)
+
+Two cards are offered per wave (an evolution, when ready, takes one place).
+
+| Blessing | Max rank | v1 effect per rank (2026-12-01) | v2 effect per rank | v2 MASTERY (at max rank; rank 5 for Sharpened Steel) |
+|---|---|---|---|---|
+| ⚔️ Sharpened Steel (`dmg`) | 99 | +10% sword damage, +1 sword tier | +15% sword damage, +1 sword tier | **Kingsblade**: swings finish off ordinary foes left below 15% HP |
+| 🌪️ Titan Reach (`cleave`) | 4 | +8% swing range & spin radius | +12% swing range & spin radius | **Colossus**: every swing staggers what it hits (0.3s; not dragons or rares) |
+| 🩸 Vampiric Edge (`vamp`) | 5 | +1 HP healed per sword hit | +2 HP healed per sword hit | **Blood Tide**: healing past full HP becomes a blood ward (up to 30% max HP) that soaks hits first |
+| ⚡ Storm Blade (`lightning`) | 3 | Chain spark to +1 foe per rank, spark = 30% + 5%/rank of damage | Chain spark to +1 foe per rank, spark = 40% + 10%/rank | **Thunderlord**: every 4th swing calls down a lightning strike |
+| 🛡️ Knight Plate (`armor`) | 3 | +20 max HP, heal 20, +6% damage reduction (cap 30%) | +30 max HP, heal 30, +8% damage reduction (cap 35%) | **Unbreakable**: no single blow takes more than 10% of max HP |
+| 👢 Windstrider Boots (`swift`) | 3 | +6% move speed, Dash/Spin cooldown ×0.92 | +8% move speed, Dash/Spin cooldown ×0.88 | **Phantom Stride**: Dash makes you untouchable for 0.6s and halves Spin's remaining cooldown |
+| 🎯 Assassin's Eye (`crit`) | 4 | +5% crit chance (cap 50%), crits ×2 | +7% crit chance (cap 60%), crits ×2 | **Deathmark**: critical hits deal ×3 instead of ×2 |
+| 🤝 Squad Drills (`squad`) | 3 | Companions +10% damage, +12% health | Companions +15% damage, +18% health | **Sworn Brotherhood**: companions regenerate 2% max HP a second and revive twice as fast |
+| ☄️ Arcane Surge (`arcane`) | 3 | Meteor charge ×1.15, +2 meteors | Meteor charge ×1.2, +3 meteors | **Skyfall**: Meteor Storm charges by itself (2% a second) and casting it makes you untouchable for 2s |
+
+Dragons still scale with the build (`dragonPowerMul()`); v2 adds +0.12 per mastery so a fully mastered hero
+still gets a real dragon fight.
+
+## 2. Evolutions (`EVOS` in `src/p5_gear.js`) — unchanged in v2
+
+| Evolution | Requirement (v1) | Effect (v1) |
+|---|---|---|
+| 🌩️ Tempest | Storm Blade 3 + Assassin's Eye 2 | Crits call a lightning strike (110% damage, area) |
+| 🩸 Crimson Aegis | Vampiric Edge 3 + Knight Plate 2 | Kills heal 6% max HP and give a 1.5s 50% damage-reduction barrier |
+| 🌍 Worldsplitter | Titan Reach 2 + Sharpened Steel 3 | Every 3rd swing fires a piercing shockwave (130% damage) |
+| ☄️ Starfall | Arcane Surge 2 + Windstrider 1 | Meteor Storm doubles meteors, charges ×1.5 |
+| ⚜️ Legion | Squad Drills 2 + a companion | Companions +50% damage, rise once per wave |
+
+## 3. Brews & charms (merchant, one per visit, 1 or 2 waves, `BUFFS`)
+
+| Brew | v1 effect (2026-12-01) | v1 price | v2 effect | v2 price |
+|---|---|---|---|---|
+| 🍺 Berserker Brew | +12% damage | 60 + 8/wave | +20% damage | unchanged |
+| 💨 Fleetfoot Tonic | +10% move speed | 40 + 6/wave | +15% move speed | unchanged |
+| 🛡️ Ironhide Salve | −10% damage taken | 55 + 7/wave | −15% damage taken | unchanged |
+| 🍀 Lucky Charm | +25% gold from kills | 35 + 5/wave | +40% gold from kills | unchanged |
+| 🎯 Hunter's Mark | +7% crit chance | 50 + 7/wave | +10% crit chance | unchanged |
+
+## 4. Shield power-ups (merchant shield section, one per visit, 2 waves) — unchanged in v2
+
+| Power-up | v1 effect | v1 price |
+|---|---|---|
+| 🔰 Warding Rune | +15% block chance | 45 + 6/wave |
+| 🧱 Bulwark Oil | Blocks stop the whole hit | 55 + 7/wave |
+| 📌 Spiked Rim | Blocks strike back for 80% damage | 50 + 6/wave |
+| ☀️ Sunward Aegis | Block from every side | 55 + 7/wave |
+| 🪞 Mirror Polish | Blocked shots fly back (130% damage) | 50 + 6/wave |
+| 💚 Mending Boss | Each block heals 4% max HP | 50 + 6/wave |
+| 💥 Quaking Bash | Dash hit sends a stunning shockwave | 45 + 6/wave |
+
+## 5. Shield / vambraces tempering (`p5e_shield.js`) — unchanged in v2
+
+Levels 1..5 (`SHIELD_MAX`), block chance = 6% + 6% per level (×0.85 for vambraces), cap 55% with buffs.
+Temper cost = 90 + 70 × level + 6 × wave. Names: Oak Buckler → Iron Kite → Steel Heater → Knight's Bulwark → Dragonscale Aegis.
+
+## 6. The Forge (embers, permanent, `FORGE`) — unchanged in v2
+
+| Forge | Max | v1 effect per level | v1 cost |
+|---|---|---|---|
+| Vitality | 5 | +12 starting max HP | 40 + 30 × level |
+| Might | 5 | +5% damage | 50 + 35 × level |
+| Fortune | 5 | +10% gold | 40 + 30 × level |
+| Second Wind | 1 | Rise once per run at 40% HP | 150 |
+
+## 7. Provisions (embers, one hunt, `PROVS`) — unchanged in v2
+
+Bundle of Logs (6 logs, 60) · War Chest (150 gold, 90) · Berserker's Flask (Berserker Brew 2 waves, 70) · Sworn Sellsword (3 waves, 120).
+
+## 8. Gear affixes (`AFFIX`, base values before wave/rarity scaling) — unchanged in v2
+
+Weapon: Damage 8%, Crit 5%, Attack Speed 7%, Life on Hit 1.5. Armour: Max Health 18, Damage Reduction 4% (gear cap 20%),
+Move Speed 5%, HP/sec 0.8. Trinket: Cooldown Reduction 6% (gear cap 25%), Gold Find 10%, Meteor Charge 12%, Loot Luck 8%.
+Legendaries: Executioner (+50% vs foes under 30% HP), Phoenix Heart (rise once per wave at 50% HP), Hourglass (Dash slows time).
+
+## 9. Hero base stats (`newPlayer()`) — unchanged in v2
+
+150 HP, speed 245, damage 28 × weapon, range 92, attack rate 0.48s, crit 10%, Dash cooldown 2.2s, Spin cooldown 3.4s.
+Damage reduction floor: a hit always does at least 15% of its value and at least 4 HP.

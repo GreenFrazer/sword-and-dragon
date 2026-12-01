@@ -54,16 +54,16 @@ function initPlayerExtras(p) {
   const w = WEAPONS[selectedWeapon] || WEAPONS.sword;
   p.weapon = selectedWeapon; p.atkRate = w.rate; p.range = w.range; p.damage = Math.round(28 * w.dmg); p.crit = w.crit; p.cone = w.cone;
   p.maxHp = 150 + 12 * meta.vit; p.hp = p.maxHp;
-  p.cast = 3; p.castT = 0; p.g = zeroG(); p.gearHp = 0; p.barrier = 0; p.shieldT = 0; p.shieldLvl = 1; p.blockFx = 0; p.riposte = 0; p.lastMove = ''; p.lastMoveT = -99; p.combosDone = 0; p.windUsed = false; p.phoenixUsed = false; p.swings = 0; p.evo = {};
+  p.cast = 3; p.castT = 0; p.g = zeroG(); p.gearHp = 0; p.barrier = 0; p.shieldT = 0; p.shieldLvl = 1; p.blockFx = 0; p.riposte = 0; p.lastMove = ''; p.lastMoveT = -99; p.combosDone = 0; p.windUsed = false; p.phoenixUsed = false; p.swings = 0; p.evo = {}; p.ward = 0;
   return p;
 }
 const gM = () => player.g || zeroG();
 const wepReady = k => !WEAPONS[k].reqWave || bestWave >= WEAPONS[k].reqWave;
-function atkDmg() { return Math.round(player.damage * (1 + gM().dmg + meta.might * 0.05) * (hasBuff('brew') ? 1.12 : 1) * (frenzyT > 0 ? 1.4 : 1)); }
-function critCh() { return player.riposte > 0 ? 1 : Math.min(0.85, player.crit + gM().crit + (hasBuff('mark') ? 0.07 : 0)); }
+function atkDmg() { return Math.round(player.damage * (1 + gM().dmg + meta.might * 0.05) * (hasBuff('brew') ? 1.2 : 1) * (frenzyT > 0 ? 1.4 : 1)); }
+function critCh() { return player.riposte > 0 ? 1 : Math.min(0.85, player.crit + gM().crit + (hasBuff('mark') ? 0.1 : 0)); }
 function vampAmt() { return player.vamp + gM().vamp; }
 function cdrMul() { return 1 - gM().cdr; }
-function goldMul() { return (bloodMoon ? 2 : 1) * (runOmen && runOmen.gold || 1) * (1 + gM().gold + meta.fort * 0.1 + (hasBuff('charm') ? 0.25 : 0)); }
+function goldMul() { return (bloodMoon ? 2 : 1) * (runOmen && runOmen.gold || 1) * (1 + gM().gold + meta.fort * 0.1 + (hasBuff('charm') ? 0.4 : 0)); }
 
 // ---------- gear / loot ----------
 let gear = { weapon: null, armor: null, trinket: null };
@@ -204,14 +204,14 @@ function openUpgradeModal() {
   let picked = false;
   cards.forEach((u, ci) => {
     const taken = player.upg[u.id] || 0, cat = u.evo ? BLESS_CAT.evo : (BLESS_CAT[u.id] || BLESS_CAT.swift);
-    const card = document.createElement('div'); card.className = u.evo ? 'card evo' : 'card';
+    const card = document.createElement('div'); card.className = u.evo ? 'card evo' : 'card' + (MASTERY[u.id] && taken + 1 === masteryRank(u.id) ? ' mastery' : '');
     if (card.style.setProperty) card.style.setProperty('--cc', cat.c);
     card.style.animationDelay = (ci * 0.12) + 's';
     let lvl;
     if (u.evo) lvl = '<div class="bc-rank">★ EVOLUTION ★</div>';
     else if (u.max < 99) { lvl = '<div class="bc-pips">'; for (let i = 0; i < u.max; i++) lvl += `<i class="${i < taken ? 'on' : i === taken ? 'next' : ''}"></i>`; lvl += '</div>'; }
     else lvl = `<div class="bc-rank">RANK ${taken + 1}</div>`;
-    card.innerHTML = `<span class="bc-key">${ci + 1}</span><span class="bc-cat">${cat.n}</span><div class="bc-sig">${u.icon}</div><div class="card-title">${u.title}</div><div class="card-desc">${u.desc}</div>${lvl}`;
+    card.innerHTML = `<span class="bc-key">${ci + 1}</span><span class="bc-cat">${cat.n}</span><div class="bc-sig">${u.icon}</div><div class="card-title">${u.title}</div><div class="card-desc">${u.desc}</div>${u.evo ? '' : masteryCardHtml(u)}${lvl}`;
     card.onclick = () => {
       if (picked) return; picked = true;
       if (u.evo) { player.evo[u.id] = true; sfx('legend'); flash('#ffd43b', 0.4); } else { applyUpgrade(u.id); sfx('block'); }
@@ -222,7 +222,7 @@ function openUpgradeModal() {
     box.appendChild(card);
   });
   const bl = Object.keys(player.upg).filter(k => player.upg[k] > 0).map(k => { const u = UPGRADES.find(x => x.id === k); return u ? `<span class="ub" title="${u.title}">${u.icon}<b>${player.upg[k]}</b></span>` : ''; }).join('')
-    + Object.keys(player.evo).filter(k => player.evo[k]).map(k => { const e = EVOS.find(x => x.id === k); return e ? `<span class="ub" title="${e.title}">${e.icon}<b>★</b></span>` : ''; }).join('');
+    + Object.keys(player.evo).filter(k => player.evo[k]).map(k => { const e = EVOS.find(x => x.id === k); return e ? `<span class="ub" title="${e.title}">${e.icon}<b>★</b></span>` : ''; }).join('') + masteryBuildHtml();
   $('up-build').innerHTML = bl ? '<span>YOUR BUILD</span>' + bl : '';
   const title = villageResult === 'saved' ? 'VILLAGE SAVED!' : (villageResult === 'lost' ? 'THE VILLAGE BURNED' : 'WAVE CLEARED!');
   $('up-title').textContent = title;

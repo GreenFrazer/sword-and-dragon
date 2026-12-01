@@ -11,8 +11,8 @@ const CTYPES = {
 const FORMATION = [[-70, 46], [72, 50], [0, -62]];
 
 function squadLvl() { return player.upg.squad || 0; }
-function compMaxHp(c) { return Math.round(CTYPES[c.type].hp * (1 + 0.07 * (c.lvl - 1)) * (1 + 0.12 * squadLvl())); }
-function compDmg(c) { return Math.round(CTYPES[c.type].dmg * (1 + 0.06 * (c.lvl - 1)) * (1 + 0.1 * squadLvl()) * (player.evo && player.evo.legion ? 1.5 : 1)); }
+function compMaxHp(c) { return Math.round(CTYPES[c.type].hp * (1 + 0.07 * (c.lvl - 1)) * (1 + 0.18 * squadLvl())); }
+function compDmg(c) { return Math.round(CTYPES[c.type].dmg * (1 + 0.06 * (c.lvl - 1)) * (1 + 0.15 * squadLvl()) * (player.evo && player.evo.legion ? 1.5 : 1)); }
 
 const NAMES_F = ['Mira', 'Elara', 'Brynn', 'Isolde', 'Tamsin', 'Wren', 'Freya', 'Sable', 'Rowan', 'Ysolde'];
 const NAMES_M = ['Aldric', 'Bram', 'Cedric', 'Dunstan', 'Edric', 'Garrick', 'Hale', 'Osric', 'Tobin', 'Wulf'];
@@ -308,7 +308,7 @@ function updateCompanion(c, dt) {
   c.windup = Math.max(0, c.windup - dt); c.aim = Math.max(0, c.aim - dt);
   if (c.down) {
     const near = Math.hypot(player.x - c.gx, player.y - c.gy) < 66;
-    c.rev = near ? c.rev + dt : Math.max(0, c.rev - dt * 0.5);
+    c.rev = near ? c.rev + dt * (mastered('squad') ? 2 : 1) : Math.max(0, c.rev - dt * 0.5);
     if (c.rev >= 2.5) reviveCompanion(c, 0.4);
     return;
   }
@@ -355,7 +355,7 @@ function updateCompanion(c, dt) {
       const consider = (o) => { const r = o.hp / o.maxHp; if (r < br && Math.hypot(o.x - c.x, o.y - c.y) < 330) { br = r; tgt = o; } };
       consider(player); for (const o of companions) if (!o.down) consider(o);
       if (tgt) {
-        const amt = Math.round((18 + wave * 2.5) * (1 + 0.12 * squadLvl()));
+        const amt = Math.round((18 + wave * 2.5) * (1 + 0.18 * squadLvl()));
         tgt.hp = Math.min(tgt.maxHp, tgt.hp + amt); c.healCd = 3.2; c.windup = 0.3;
         addRing(tgt.x, tgt.y, 55, '#69db7c', 0.4, 5); spawnBurst(tgt.x, tgt.y - 24, '#b2f2bb', 10, 'ember');
         addFloatText(tgt.x, tgt.y - 54, `+${amt}`, '#69db7c', 16); sfx('potion');

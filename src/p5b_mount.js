@@ -40,7 +40,7 @@ function cavalryCharge(tgt) {
     if (e.hasShield) { e.hasShield = false; questEvent('shield'); addFloatText(e.x, e.y - 40, 'SHIELD SHATTERED!', '#ffd43b'); }
     const crit = Math.random() < critCh(), a = Math.atan2(e.y - player.y, e.x - player.x);
     // foes are flung away from the rider's line, the struck one hardest
-    damageEnemy(e, Math.round(base * (crit ? 2 : 1) * (e === tgt ? 1.4 : 1)), (a + dir) / 2 + (Math.abs(a - dir) > Math.PI ? Math.PI : 0), e === tgt ? 640 : 480, true, crit);
+    damageEnemy(e, Math.round(base * (crit ? critMul() : 1) * (e === tgt ? 1.4 : 1)), (a + dir) / 2 + (Math.abs(a - dir) > Math.PI ? Math.PI : 0), e === tgt ? 640 : 480, true, crit);
   });
   if (hits > 0) healPlayer(vampAmt() * 2);
   checkPropsInRadius(player.x, player.y, R, true, TNT_TOUCH);

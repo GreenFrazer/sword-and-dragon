@@ -44,6 +44,7 @@ function stepSimulation(dt) {
   player.invuln = Math.max(0, player.invuln - dt); player.hitFlash = Math.max(0, player.hitFlash - dt);
   player.dashCd = Math.max(0, player.dashCd - dt / cdrMul()); player.spinCd = Math.max(0, player.spinCd - dt / cdrMul());
   player.barrier = Math.max(0, (player.barrier || 0) - dt);
+  stepMastery(dt);
   stepParry(dt);
   if (player.blockFx > 0) player.blockFx = Math.max(0, player.blockFx - dt);
   if (player.riposte > 0) player.riposte = Math.max(0, player.riposte - dt);
@@ -94,7 +95,7 @@ function stepSimulation(dt) {
     player.dashTime -= dt; player.x += player.dashVx * dt; player.y += player.dashVy * dt; shieldBash();
     ghosts.push({ x: player.x, y: player.y, facing: player.facing, walkPhase: player.walkPhase, life: 0.26 });
   } else {
-    const spdm = player.speed * (1 + gM().spd + (hasBuff('tonic') ? 0.1 : 0) + (frenzyT > 0 ? 0.18 : 0)) * mountSpeedMul();
+    const spdm = player.speed * (1 + gM().spd + (hasBuff('tonic') ? 0.15 : 0) + (frenzyT > 0 ? 0.18 : 0)) * mountSpeedMul();
     const ak = 1 - Math.pow(0.8, dt * 60); // frame-rate independent acceleration
     player.vx += (inp.ix * spdm - player.vx) * ak; player.vy += (inp.iy * spdm - player.vy) * ak;
     player.x += player.vx * dt; player.y += player.vy * dt;
@@ -119,17 +120,17 @@ function stepSimulation(dt) {
     player.swings = (player.swings || 0) + 1;
     slashes.push({ x: player.x, y: player.y - 20, ang: player.facing, dir: player.atkDir, life: 0.2, maxLife: 0.2, R: player.range * 0.95, color: bladeStyle().glow || '#ffffff', thrust: player.cone > 0 });
     if (player.evo && player.evo.world && player.swings % 3 === 0) shockwave();
-    let tempestUsed = false;
+    let tempestUsed = false, firstHit = true;
     forEachEnemy(e => {
       if (e.flying) return;
       if (Math.hypot(e.x - player.x, e.y - player.y) <= player.range + e.r + 14 && (!player.cone || Math.abs(normalizeAngle(Math.atan2(e.y - player.y, e.x - player.x) - player.facing)) < player.cone + 0.25)) {
         const crit = Math.random() < critCh();
         const ang = Math.atan2(e.y - player.y, e.x - player.x);
-        const hit = damageEnemy(e, Math.round(atkDmg() * (crit ? 2 : 1)), ang, player.weapon === 'greatsword' ? 330 : 230, false, crit);
+        const hit = damageEnemy(e, Math.round(atkDmg() * (crit ? critMul() : 1)), ang, player.weapon === 'greatsword' ? 330 : 230, false, crit);
         if (hit) healPlayer(vampAmt());
         if (hit && crit && player.evo && player.evo.tempest && !tempestUsed) { tempestUsed = true; lightningStrike(e.x, e.y); }
         if (hit && player.lightning > 0) {
-          const zap = Math.round(atkDmg() * (0.3 + 0.05 * player.lightning));
+          const zap = Math.round(atkDmg() * (0.4 + 0.1 * player.lightning));
           const others = enemies.filter(o => o !== e && !o.flying && Math.hypot(o.x - e.x, o.y - e.y) < 190)
             .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y)).slice(0, player.lightning);
           for (const o of others) {
@@ -138,6 +139,7 @@ function stepSimulation(dt) {
             spawnBurst(o.x, o.y - 22, '#74c0fc', 8, 'spark');
           }
         }
+        if (hit) { masterySwing(e, firstHit); firstHit = false; }
       }
     });
     checkPropsInRadius(player.x, player.y, player.range + 10, true, TNT_TOUCH);

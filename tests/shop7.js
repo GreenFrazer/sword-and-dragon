@@ -51,7 +51,7 @@ run('wave=10;openMerchant()');
 // blessings: always two cards, order varies
 run('$("merchant-modal").style.display="none"');const firsts=new Set();
 for(let i=0;i<40;i++){run('player.evo={};openUpgradeModal()');ok(run("$('card-container').children.length")===2,'');firsts.add(run("$('card-container').children[0].innerHTML"));}
-ok(run("(()=>{const p0=player.damage;applyUpgrade('dmg');return player.damage<=Math.round(p0*1.1)})()"),'Sharpened Steel is +10%');
+ok(run("(()=>{const p0=player.damage;applyUpgrade('dmg');return player.damage<=Math.round(p0*1.15)})()"),'Sharpened Steel is +15% (was +10%, see docs/POWER_LEDGER.md)');
 // armoury: locked by best wave, then by embers
 run("meta.unlocked={sword:true};meta.embers=99999;bestWave=5;pickWeapon('greatsword')");ok(!run('meta.unlocked.greatsword'),'greatsword refused before wave 20');
 run("bestWave=20;meta.embers=100;pickWeapon('greatsword')");ok(!run('meta.unlocked.greatsword'),'greatsword refused without 900 embers');

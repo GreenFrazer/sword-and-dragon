@@ -496,6 +496,12 @@
   @keyframes bcNext { to { opacity: .35; } }
   .bc-rank { margin-top: 12px; font-family: var(--serif); font-size: 10px; letter-spacing: .25em; color: var(--cc); }
   #card-container .card.evo { --cc: #ff922b; }
+  .bc-mast { margin-top: 10px; padding: 5px 8px; font-family: var(--serif); font-size: 10.5px; letter-spacing: .08em; color: #e9d8a6; border-top: 1px solid rgba(255,215,106,.18); }
+  .bc-mast small { display: block; margin-top: 3px; font-family: inherit; font-size: 11px; letter-spacing: 0; color: #fff3d6; opacity: .9; }
+  .bc-mast.now { color: #ffd43b; font-weight: 700; letter-spacing: .14em; border: 1px solid rgba(255,212,59,.55); border-radius: 4px; background: rgba(255,212,59,.08); box-shadow: 0 0 14px rgba(255,212,59,.25) inset; }
+  #card-container .card.mastery { box-shadow: 0 0 0 1px #ffd43b, 0 0 26px rgba(255,212,59,.45), 0 8px 20px rgba(0,0,0,.6); }
+  .ub.mast { border-color: rgba(255,212,59,.7); box-shadow: 0 0 8px rgba(255,212,59,.35); }
+  .hh-bar.warded { box-shadow: 0 0 0 2px #ff6b81, 0 0 12px rgba(255,107,129,.6); }
   #up-build { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; max-width: 560px; font-family: var(--serif); }
   #up-build:empty { display: none; }
   #up-build > span { font-size: 9px; letter-spacing: .3em; color: #9a8d78; margin-right: 4px; }
@@ -1194,15 +1200,15 @@ const cam = { x: 0, y: 0 };
 const MAXP = 650;
 
 const UPGRADES = [
-  { id: 'dmg', max: 99, icon: '⚔️', title: 'Sharpened Steel', desc: '+10% Sword Damage & +1 Sword Tier' },
-  { id: 'cleave', max: 4, icon: '🌪️', title: 'Titan Reach', desc: '+8% Sword Swing Range & Spin Radius' },
-  { id: 'vamp', max: 5, icon: '🩸', title: 'Vampiric Edge', desc: 'Heal +1 HP on every sword hit' },
-  { id: 'lightning', max: 3, icon: '⚡', title: 'Storm Blade', desc: 'Attacks chain a weak spark of lightning (+1 target per level)' },
-  { id: 'armor', max: 3, icon: '🛡️', title: 'Knight Plate', desc: '+20 Max HP, heal 20 HP & 6% damage reduction' },
-  { id: 'swift', max: 3, icon: '👢', title: 'Windstrider Boots', desc: '+6% Move Speed & 8% faster Dash/Spin cooldown' },
-  { id: 'crit', max: 4, icon: '🎯', title: "Assassin's Eye", desc: '+5% Critical Hit chance (crits deal double)' },
-  { id: 'squad', max: 3, icon: '🤝', title: 'Squad Drills', desc: 'Companions gain +10% damage and +12% health' },
-  { id: 'arcane', max: 3, icon: '☄️', title: 'Arcane Surge', desc: 'Meteor Storm charges 15% faster and drops 2 more meteors' }
+  { id: 'dmg', max: 99, icon: '⚔️', title: 'Sharpened Steel', desc: '+15% Sword Damage & +1 Sword Tier' },
+  { id: 'cleave', max: 4, icon: '🌪️', title: 'Titan Reach', desc: '+12% Sword Swing Range & Spin Radius' },
+  { id: 'vamp', max: 5, icon: '🩸', title: 'Vampiric Edge', desc: 'Heal +2 HP on every sword hit' },
+  { id: 'lightning', max: 3, icon: '⚡', title: 'Storm Blade', desc: 'Attacks chain a spark of lightning (+1 target and stronger sparks per level)' },
+  { id: 'armor', max: 3, icon: '🛡️', title: 'Knight Plate', desc: '+30 Max HP, heal 30 HP & 8% damage reduction' },
+  { id: 'swift', max: 3, icon: '👢', title: 'Windstrider Boots', desc: '+8% Move Speed & 12% faster Dash/Spin cooldown' },
+  { id: 'crit', max: 4, icon: '🎯', title: "Assassin's Eye", desc: '+7% Critical Hit chance (crits deal double)' },
+  { id: 'squad', max: 3, icon: '🤝', title: 'Squad Drills', desc: 'Companions gain +15% damage and +18% health' },
+  { id: 'arcane', max: 3, icon: '☄️', title: 'Arcane Surge', desc: 'Meteor Storm charges 20% faster and drops 3 more meteors' }
 ];
 
 function newPlayer() {
@@ -1431,7 +1437,7 @@ function triggerDash() {
   const inp = getInput();
   const dir = inp.mag > 0.15 ? Math.atan2(inp.iy, inp.ix) : player.facing;
   player.facing = dir; player.dashCd = player.dashMaxCd; player.dashTime = 0.18; player.bashHit = []; noteMove('dash');
-  player.invuln = Math.max(player.invuln, 0.3);
+  player.invuln = Math.max(player.invuln, 0.3); masteryDash();
   player.dashVx = Math.cos(dir) * 680; player.dashVy = Math.sin(dir) * 680;
   if (gM().warp) { player.warpT = 1.2; addRing(player.x, player.y, 120, '#ffd76a', 0.5, 4); } // Hourglass legendary: foes and their shots slow down
   addRing(player.x, player.y, 70, '#74c0fc', 0.3, 5);
@@ -1454,7 +1460,7 @@ function triggerSpin() {
         addFloatText(e.x, e.y - 38, 'SHIELD SHATTERED!', '#ffd43b'); spawnBurst(e.x, e.y, '#adb5bd', 14);
       }
       const crit = Math.random() < critCh();
-      damageEnemy(e, Math.round(base * (crit ? 2 : 1)), Math.atan2(e.y - player.y, e.x - player.x), 340, true, crit);
+      damageEnemy(e, Math.round(base * (crit ? critMul() : 1)), Math.atan2(e.y - player.y, e.x - player.x), 340, true, crit);
     }
   });
   if (hits > 0) healPlayer(vampAmt());
@@ -1467,14 +1473,14 @@ function triggerSpin() {
 // Dragons toughen up against offence-heavy builds so a strong build still gets a real fight.
 function dragonPowerMul() {
   const u = player.upg || {}, evos = Object.keys(player.evo || {}).length;
-  return 1 + 0.08 * (u.dmg || 0) + 0.06 * (u.arcane || 0) + 0.04 * (u.crit || 0) + 0.35 * evos + 0.05 * (u.lightning || 0);
+  return 1 + 0.08 * (u.dmg || 0) + 0.06 * (u.arcane || 0) + 0.04 * (u.crit || 0) + 0.35 * evos + 0.05 * (u.lightning || 0) + 0.12 * masteryCount();
 }
 let stormId = 0;
 function triggerUlt() {
   if (state !== 'play' || player.ult < 100) return;
   player.ult = 0; ultReadyShown = false;
   const star = comboReady('cast', 'star'); noteMove('ult'); if (star) comboMove('Starcall', '#b197fc');
-  const n = Math.round((10 + 2 * (player.upg.arcane || 0)) * (player.evo && player.evo.comet ? 2 : 1) * (star ? 1.5 : 1)), dmg = Math.round(60 + atkDmg() * 1.4);
+  const n = Math.round((10 + 3 * (player.upg.arcane || 0)) * (player.evo && player.evo.comet ? 2 : 1) * (star ? 1.5 : 1)), dmg = Math.round(60 + atkDmg() * 1.4);
   const targets = enemies.filter(e => !e.flying); stormId++;
   for (let i = 0; i < n; i++) {
     let x, y;
@@ -1484,7 +1490,7 @@ function triggerUlt() {
     const d = 0.55 + i * 0.11;
     meteors.push({ x, y, delay: d, total: d, dmg, r: 105, trail: 0, storm: stormId });
   }
-  sfx('ult'); flash('#ffb347', 0.4); shake = 12; zoomKick = 0.06;
+  masteryUlt(); sfx('ult'); flash('#ffb347', 0.4); shake = 12; zoomKick = 0.06;
   addFloatText(player.x, player.y - 70, 'METEOR STORM!', '#ffb347', 22);
 }
 function gainUlt(n) {
@@ -1494,7 +1500,7 @@ function gainUlt(n) {
     ultReadyShown = true; sfx('ready'); addFloatText(player.x, player.y - 70, 'METEOR READY! [Q]', '#ffd43b', 18);
   }
 }
-function healPlayer(n) { if (n > 0) player.hp = Math.min(player.maxHp, player.hp + n); }
+function healPlayer(n) { if (n > 0) { const room = player.maxHp - player.hp; player.hp = Math.min(player.maxHp, player.hp + n); if (n > room) wardOverflow(n - Math.max(0, room)); } }
 
 // ======================= PROPS / EXPLOSIONS =======================
 // tntReach: how close a strike must be to set off a TNT barrel (a hero's swing has to be right next to it;
@@ -1654,7 +1660,9 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
   if (!unblockable) { const soak = shieldBlock(fromX, fromY); if (soak >= 1) { player.invuln = 0.35; return; } if (soak > 0) amount = Math.round(amount * (1 - soak)); }
   if (player.mount) dismount('dazed');
   questEvent('hurt');
-  let dmg = Math.max(4, Math.round(amount * Math.max(0.15, 1 - player.armor - gM().dr - (hasBuff('salve') ? 0.1 : 0)) * (player.barrier > 0 ? 0.5 : 1)));
+  let dmg = Math.max(4, Math.round(amount * Math.max(0.15, 1 - player.armor - gM().dr - (hasBuff('salve') ? 0.15 : 0)) * (player.barrier > 0 ? 0.5 : 1)));
+  dmg = masteryMitigate(dmg);
+  if (dmg <= 0) { player.invuln = 0.35; addFloatText(player.x, player.y - 46, 'WARDED', '#ff8fa3', 16); return; }
   player.hp -= dmg; player.invuln = 0.65; player.hitFlash = 0.2; shake = 10; flash('#ff2a2a', 0.28);
   combo = Math.floor(combo / 2);
   const ang = Math.atan2(player.y - fromY, player.x - fromX);
@@ -1742,11 +1750,11 @@ var activeBuffs = {};
 const hasBuff = id => !!(activeBuffs[id] > 0);
 // timed brews and charms: modest edges for long, hard runs (the merchant offers a random two, one purchase per visit)
 const BUFFS = {
-  brew:  { icon: '🍺', name: "Berserker Brew", desc: '+12% damage', waves: 2, cost: 60, per: 8 },
-  tonic: { icon: '💨', name: 'Fleetfoot Tonic', desc: '+10% move speed', waves: 2, cost: 40, per: 6 },
-  salve: { icon: '🛡️', name: 'Ironhide Salve', desc: '-10% damage taken', waves: 2, cost: 55, per: 7 },
-  charm: { icon: '🍀', name: 'Lucky Charm', desc: '+25% gold from kills', waves: 2, cost: 35, per: 5 },
-  mark:  { icon: '🎯', name: "Hunter's Mark", desc: '+7% crit chance', waves: 2, cost: 50, per: 7 },
+  brew:  { icon: '🍺', name: "Berserker Brew", desc: '+20% damage', waves: 2, cost: 60, per: 8 },
+  tonic: { icon: '💨', name: 'Fleetfoot Tonic', desc: '+15% move speed', waves: 2, cost: 40, per: 6 },
+  salve: { icon: '🛡️', name: 'Ironhide Salve', desc: '-15% damage taken', waves: 2, cost: 55, per: 7 },
+  charm: { icon: '🍀', name: 'Lucky Charm', desc: '+40% gold from kills', waves: 2, cost: 35, per: 5 },
+  mark:  { icon: '🎯', name: "Hunter's Mark", desc: '+10% crit chance', waves: 2, cost: 50, per: 7 },
   // temporary shield power-ups (sold in the shield section, never among the brews)
   ward:    { icon: '🔰', name: 'Warding Rune', desc: '+15% shield block chance', waves: 2, cost: 45, per: 6, shield: true },
   bulwark: { icon: '🧱', name: 'Bulwark Oil', desc: 'Shield blocks stop the whole hit', waves: 2, cost: 55, per: 7, shield: true },
@@ -1858,15 +1866,17 @@ function closeMerchant() {
 $('merchant-go').addEventListener('click', closeMerchant);
 function applyUpgrade(id) {
   player.upg[id] = (player.upg[id] || 0) + 1;
-  if (id === 'dmg') { player.damage = Math.round(player.damage * 1.1); player.swordTier++; }
-  if (id === 'cleave') player.range = Math.round(player.range * 1.08);
-  if (id === 'vamp') player.vamp += 1;
+  // per-rank values before the Mastery change are recorded in docs/POWER_LEDGER.md
+  if (id === 'dmg') { player.damage = Math.round(player.damage * 1.15); player.swordTier++; }
+  if (id === 'cleave') player.range = Math.round(player.range * 1.12);
+  if (id === 'vamp') player.vamp += 2;
   if (id === 'lightning') player.lightning++;
-  if (id === 'armor') { player.maxHp += 20; player.hp = Math.min(player.maxHp, player.hp + 20); player.armor = Math.min(0.3, player.armor + 0.06); }
-  if (id === 'swift') { player.speed = Math.round(player.speed * 1.06); player.dashMaxCd *= 0.92; player.spinMaxCd *= 0.92; }
-  if (id === 'crit') player.crit = Math.min(0.5, player.crit + 0.05);
-  if (id === 'arcane') player.ultGain *= 1.15;
+  if (id === 'armor') { player.maxHp += 30; player.hp = Math.min(player.maxHp, player.hp + 30); player.armor = Math.min(0.35, player.armor + 0.08); }
+  if (id === 'swift') { player.speed = Math.round(player.speed * 1.08); player.dashMaxCd *= 0.88; player.spinMaxCd *= 0.88; }
+  if (id === 'crit') player.crit = Math.min(0.6, player.crit + 0.07);
+  if (id === 'arcane') player.ultGain *= 1.2;
   if (id === 'squad') for (const c of companions) { const old = c.maxHp; c.maxHp = compMaxHp(c); if (!c.down) c.hp += c.maxHp - old; }
+  masteryGained(id);
 }
 function togglePause() {
   if (state === 'play') { state = 'paused'; $('pause-modal').style.display = 'flex'; }
@@ -1885,8 +1895,8 @@ const CTYPES = {
 const FORMATION = [[-70, 46], [72, 50], [0, -62]];
 
 function squadLvl() { return player.upg.squad || 0; }
-function compMaxHp(c) { return Math.round(CTYPES[c.type].hp * (1 + 0.07 * (c.lvl - 1)) * (1 + 0.12 * squadLvl())); }
-function compDmg(c) { return Math.round(CTYPES[c.type].dmg * (1 + 0.06 * (c.lvl - 1)) * (1 + 0.1 * squadLvl()) * (player.evo && player.evo.legion ? 1.5 : 1)); }
+function compMaxHp(c) { return Math.round(CTYPES[c.type].hp * (1 + 0.07 * (c.lvl - 1)) * (1 + 0.18 * squadLvl())); }
+function compDmg(c) { return Math.round(CTYPES[c.type].dmg * (1 + 0.06 * (c.lvl - 1)) * (1 + 0.15 * squadLvl()) * (player.evo && player.evo.legion ? 1.5 : 1)); }
 
 const NAMES_F = ['Mira', 'Elara', 'Brynn', 'Isolde', 'Tamsin', 'Wren', 'Freya', 'Sable', 'Rowan', 'Ysolde'];
 const NAMES_M = ['Aldric', 'Bram', 'Cedric', 'Dunstan', 'Edric', 'Garrick', 'Hale', 'Osric', 'Tobin', 'Wulf'];
@@ -2182,7 +2192,7 @@ function updateCompanion(c, dt) {
   c.windup = Math.max(0, c.windup - dt); c.aim = Math.max(0, c.aim - dt);
   if (c.down) {
     const near = Math.hypot(player.x - c.gx, player.y - c.gy) < 66;
-    c.rev = near ? c.rev + dt : Math.max(0, c.rev - dt * 0.5);
+    c.rev = near ? c.rev + dt * (mastered('squad') ? 2 : 1) : Math.max(0, c.rev - dt * 0.5);
     if (c.rev >= 2.5) reviveCompanion(c, 0.4);
     return;
   }
@@ -2229,7 +2239,7 @@ function updateCompanion(c, dt) {
       const consider = (o) => { const r = o.hp / o.maxHp; if (r < br && Math.hypot(o.x - c.x, o.y - c.y) < 330) { br = r; tgt = o; } };
       consider(player); for (const o of companions) if (!o.down) consider(o);
       if (tgt) {
-        const amt = Math.round((18 + wave * 2.5) * (1 + 0.12 * squadLvl()));
+        const amt = Math.round((18 + wave * 2.5) * (1 + 0.18 * squadLvl()));
         tgt.hp = Math.min(tgt.maxHp, tgt.hp + amt); c.healCd = 3.2; c.windup = 0.3;
         addRing(tgt.x, tgt.y, 55, '#69db7c', 0.4, 5); spawnBurst(tgt.x, tgt.y - 24, '#b2f2bb', 10, 'ember');
         addFloatText(tgt.x, tgt.y - 54, `+${amt}`, '#69db7c', 16); sfx('potion');
@@ -2302,6 +2312,7 @@ function stepSimulation(dt) {
   player.invuln = Math.max(0, player.invuln - dt); player.hitFlash = Math.max(0, player.hitFlash - dt);
   player.dashCd = Math.max(0, player.dashCd - dt / cdrMul()); player.spinCd = Math.max(0, player.spinCd - dt / cdrMul());
   player.barrier = Math.max(0, (player.barrier || 0) - dt);
+  stepMastery(dt);
   stepParry(dt);
   if (player.blockFx > 0) player.blockFx = Math.max(0, player.blockFx - dt);
   if (player.riposte > 0) player.riposte = Math.max(0, player.riposte - dt);
@@ -2352,7 +2363,7 @@ function stepSimulation(dt) {
     player.dashTime -= dt; player.x += player.dashVx * dt; player.y += player.dashVy * dt; shieldBash();
     ghosts.push({ x: player.x, y: player.y, facing: player.facing, walkPhase: player.walkPhase, life: 0.26 });
   } else {
-    const spdm = player.speed * (1 + gM().spd + (hasBuff('tonic') ? 0.1 : 0) + (frenzyT > 0 ? 0.18 : 0)) * mountSpeedMul();
+    const spdm = player.speed * (1 + gM().spd + (hasBuff('tonic') ? 0.15 : 0) + (frenzyT > 0 ? 0.18 : 0)) * mountSpeedMul();
     const ak = 1 - Math.pow(0.8, dt * 60); // frame-rate independent acceleration
     player.vx += (inp.ix * spdm - player.vx) * ak; player.vy += (inp.iy * spdm - player.vy) * ak;
     player.x += player.vx * dt; player.y += player.vy * dt;
@@ -2377,17 +2388,17 @@ function stepSimulation(dt) {
     player.swings = (player.swings || 0) + 1;
     slashes.push({ x: player.x, y: player.y - 20, ang: player.facing, dir: player.atkDir, life: 0.2, maxLife: 0.2, R: player.range * 0.95, color: bladeStyle().glow || '#ffffff', thrust: player.cone > 0 });
     if (player.evo && player.evo.world && player.swings % 3 === 0) shockwave();
-    let tempestUsed = false;
+    let tempestUsed = false, firstHit = true;
     forEachEnemy(e => {
       if (e.flying) return;
       if (Math.hypot(e.x - player.x, e.y - player.y) <= player.range + e.r + 14 && (!player.cone || Math.abs(normalizeAngle(Math.atan2(e.y - player.y, e.x - player.x) - player.facing)) < player.cone + 0.25)) {
         const crit = Math.random() < critCh();
         const ang = Math.atan2(e.y - player.y, e.x - player.x);
-        const hit = damageEnemy(e, Math.round(atkDmg() * (crit ? 2 : 1)), ang, player.weapon === 'greatsword' ? 330 : 230, false, crit);
+        const hit = damageEnemy(e, Math.round(atkDmg() * (crit ? critMul() : 1)), ang, player.weapon === 'greatsword' ? 330 : 230, false, crit);
         if (hit) healPlayer(vampAmt());
         if (hit && crit && player.evo && player.evo.tempest && !tempestUsed) { tempestUsed = true; lightningStrike(e.x, e.y); }
         if (hit && player.lightning > 0) {
-          const zap = Math.round(atkDmg() * (0.3 + 0.05 * player.lightning));
+          const zap = Math.round(atkDmg() * (0.4 + 0.1 * player.lightning));
           const others = enemies.filter(o => o !== e && !o.flying && Math.hypot(o.x - e.x, o.y - e.y) < 190)
             .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y)).slice(0, player.lightning);
           for (const o of others) {
@@ -2396,6 +2407,7 @@ function stepSimulation(dt) {
             spawnBurst(o.x, o.y - 22, '#74c0fc', 8, 'spark');
           }
         }
+        if (hit) { masterySwing(e, firstHit); firstHit = false; }
       }
     });
     checkPropsInRadius(player.x, player.y, player.range + 10, true, TNT_TOUCH);
@@ -3518,7 +3530,9 @@ function updateHUD() {
   if (typeof coachTick === 'function') coachTick();
   if (typeof rivalTick === 'function') rivalTick();
   setStyle('pausebtn', 'display', 'block');
-  setText('hp-text', `${Math.ceil(player.hp)} / ${player.maxHp}`);
+  const ward = Math.round(player.ward || 0);
+  setText('hp-text', `${Math.ceil(player.hp)} / ${player.maxHp}${ward > 0 ? ' +' + ward + ' 🩸' : ''}`);
+  setClass('hh-bar', 'warded', ward > 0);
   const hpR = Math.max(0, Math.min(1, player.hp / player.maxHp));
   // damage trail: the gold ghost bar holds briefly, then drains down to the real health
   if (hpR >= hudFx.ghost) { hudFx.ghost = hpR; hudFx.hold = 0; } else if (++hudFx.hold > 24) hudFx.ghost = Math.max(hpR, hudFx.ghost - 0.012);
@@ -3615,16 +3629,16 @@ function initPlayerExtras(p) {
   const w = WEAPONS[selectedWeapon] || WEAPONS.sword;
   p.weapon = selectedWeapon; p.atkRate = w.rate; p.range = w.range; p.damage = Math.round(28 * w.dmg); p.crit = w.crit; p.cone = w.cone;
   p.maxHp = 150 + 12 * meta.vit; p.hp = p.maxHp;
-  p.cast = 3; p.castT = 0; p.g = zeroG(); p.gearHp = 0; p.barrier = 0; p.shieldT = 0; p.shieldLvl = 1; p.blockFx = 0; p.riposte = 0; p.lastMove = ''; p.lastMoveT = -99; p.combosDone = 0; p.windUsed = false; p.phoenixUsed = false; p.swings = 0; p.evo = {};
+  p.cast = 3; p.castT = 0; p.g = zeroG(); p.gearHp = 0; p.barrier = 0; p.shieldT = 0; p.shieldLvl = 1; p.blockFx = 0; p.riposte = 0; p.lastMove = ''; p.lastMoveT = -99; p.combosDone = 0; p.windUsed = false; p.phoenixUsed = false; p.swings = 0; p.evo = {}; p.ward = 0;
   return p;
 }
 const gM = () => player.g || zeroG();
 const wepReady = k => !WEAPONS[k].reqWave || bestWave >= WEAPONS[k].reqWave;
-function atkDmg() { return Math.round(player.damage * (1 + gM().dmg + meta.might * 0.05) * (hasBuff('brew') ? 1.12 : 1) * (frenzyT > 0 ? 1.4 : 1)); }
-function critCh() { return player.riposte > 0 ? 1 : Math.min(0.85, player.crit + gM().crit + (hasBuff('mark') ? 0.07 : 0)); }
+function atkDmg() { return Math.round(player.damage * (1 + gM().dmg + meta.might * 0.05) * (hasBuff('brew') ? 1.2 : 1) * (frenzyT > 0 ? 1.4 : 1)); }
+function critCh() { return player.riposte > 0 ? 1 : Math.min(0.85, player.crit + gM().crit + (hasBuff('mark') ? 0.1 : 0)); }
 function vampAmt() { return player.vamp + gM().vamp; }
 function cdrMul() { return 1 - gM().cdr; }
-function goldMul() { return (bloodMoon ? 2 : 1) * (runOmen && runOmen.gold || 1) * (1 + gM().gold + meta.fort * 0.1 + (hasBuff('charm') ? 0.25 : 0)); }
+function goldMul() { return (bloodMoon ? 2 : 1) * (runOmen && runOmen.gold || 1) * (1 + gM().gold + meta.fort * 0.1 + (hasBuff('charm') ? 0.4 : 0)); }
 
 // ---------- gear / loot ----------
 let gear = { weapon: null, armor: null, trinket: null };
@@ -3765,14 +3779,14 @@ function openUpgradeModal() {
   let picked = false;
   cards.forEach((u, ci) => {
     const taken = player.upg[u.id] || 0, cat = u.evo ? BLESS_CAT.evo : (BLESS_CAT[u.id] || BLESS_CAT.swift);
-    const card = document.createElement('div'); card.className = u.evo ? 'card evo' : 'card';
+    const card = document.createElement('div'); card.className = u.evo ? 'card evo' : 'card' + (MASTERY[u.id] && taken + 1 === masteryRank(u.id) ? ' mastery' : '');
     if (card.style.setProperty) card.style.setProperty('--cc', cat.c);
     card.style.animationDelay = (ci * 0.12) + 's';
     let lvl;
     if (u.evo) lvl = '<div class="bc-rank">★ EVOLUTION ★</div>';
     else if (u.max < 99) { lvl = '<div class="bc-pips">'; for (let i = 0; i < u.max; i++) lvl += `<i class="${i < taken ? 'on' : i === taken ? 'next' : ''}"></i>`; lvl += '</div>'; }
     else lvl = `<div class="bc-rank">RANK ${taken + 1}</div>`;
-    card.innerHTML = `<span class="bc-key">${ci + 1}</span><span class="bc-cat">${cat.n}</span><div class="bc-sig">${u.icon}</div><div class="card-title">${u.title}</div><div class="card-desc">${u.desc}</div>${lvl}`;
+    card.innerHTML = `<span class="bc-key">${ci + 1}</span><span class="bc-cat">${cat.n}</span><div class="bc-sig">${u.icon}</div><div class="card-title">${u.title}</div><div class="card-desc">${u.desc}</div>${u.evo ? '' : masteryCardHtml(u)}${lvl}`;
     card.onclick = () => {
       if (picked) return; picked = true;
       if (u.evo) { player.evo[u.id] = true; sfx('legend'); flash('#ffd43b', 0.4); } else { applyUpgrade(u.id); sfx('block'); }
@@ -3783,7 +3797,7 @@ function openUpgradeModal() {
     box.appendChild(card);
   });
   const bl = Object.keys(player.upg).filter(k => player.upg[k] > 0).map(k => { const u = UPGRADES.find(x => x.id === k); return u ? `<span class="ub" title="${u.title}">${u.icon}<b>${player.upg[k]}</b></span>` : ''; }).join('')
-    + Object.keys(player.evo).filter(k => player.evo[k]).map(k => { const e = EVOS.find(x => x.id === k); return e ? `<span class="ub" title="${e.title}">${e.icon}<b>★</b></span>` : ''; }).join('');
+    + Object.keys(player.evo).filter(k => player.evo[k]).map(k => { const e = EVOS.find(x => x.id === k); return e ? `<span class="ub" title="${e.title}">${e.icon}<b>★</b></span>` : ''; }).join('') + masteryBuildHtml();
   $('up-build').innerHTML = bl ? '<span>YOUR BUILD</span>' + bl : '';
   const title = villageResult === 'saved' ? 'VILLAGE SAVED!' : (villageResult === 'lost' ? 'THE VILLAGE BURNED' : 'WAVE CLEARED!');
   $('up-title').textContent = title;
@@ -3846,7 +3860,7 @@ function cavalryCharge(tgt) {
     if (e.hasShield) { e.hasShield = false; questEvent('shield'); addFloatText(e.x, e.y - 40, 'SHIELD SHATTERED!', '#ffd43b'); }
     const crit = Math.random() < critCh(), a = Math.atan2(e.y - player.y, e.x - player.x);
     // foes are flung away from the rider's line, the struck one hardest
-    damageEnemy(e, Math.round(base * (crit ? 2 : 1) * (e === tgt ? 1.4 : 1)), (a + dir) / 2 + (Math.abs(a - dir) > Math.PI ? Math.PI : 0), e === tgt ? 640 : 480, true, crit);
+    damageEnemy(e, Math.round(base * (crit ? critMul() : 1) * (e === tgt ? 1.4 : 1)), (a + dir) / 2 + (Math.abs(a - dir) > Math.PI ? Math.PI : 0), e === tgt ? 640 : 480, true, crit);
   });
   if (hits > 0) healPlayer(vampAmt() * 2);
   checkPropsInRadius(player.x, player.y, R, true, TNT_TOUCH);
@@ -4397,7 +4411,7 @@ function shieldBash() {
     if (tb) {
       e.stun = Math.max(e.stun || 0, 0.2 + 0.06 * l);
       const crit = Math.random() < critCh();
-      damageEnemy(e, Math.round(atkDmg() * (0.5 + 0.1 * l) * (crit ? 2 : 1)), a, 120, true, crit);
+      damageEnemy(e, Math.round(atkDmg() * (0.5 + 0.1 * l) * (crit ? critMul() : 1)), a, 120, true, crit);
       spawnBurst(e.x, e.y - 22, '#e9ecef', 8, 'spark');
       if (player.bashHit.length === 1) { comboMove('SHADOW STEP', '#e9ecef'); player.riposte = Math.max(player.riposte || 0, RIPOSTE_T * 0.6); }
     } else {
@@ -5018,6 +5032,94 @@ function updateSkillHud() {
   skChain('spin', p.lastMove === 'dash' && since <= COMBO_WINDOW.rush && p.spinCd <= 0, 'WHIRLWIND');
   skChain('cast', p.lastMove === 'spin' && since <= COMBO_WINDOW.fan && p.cast >= 1, 'ARCANE FAN');
   skChain('ult', p.lastMove === 'cast' && since <= COMBO_WINDOW.star && ready, 'STARCALL');
+}
+
+// ======================= BLESSING MASTERY =======================
+// Every blessing grows stronger per rank and, at its last rank, crowns into a MASTERY that changes how
+// the hero fights (Sharpened Steel, which has no last rank, masters at rank 5). A fully mastered hero is a
+// near-unstoppable force (no blow takes more than a tenth of their life, overflowing heals become a ward),
+// yet foes still bite and dragons scale with every mastery (dragonPowerMul), so the run stays a fight.
+// Values before and after this change are kept in docs/POWER_LEDGER.md.
+const MASTERY = {
+  dmg:       { at: 5, icon: '🗡️', name: 'Kingsblade', desc: 'Swings finish off ordinary foes left below 15% HP' },
+  cleave:    { name: 'Colossus', icon: '🗿', desc: 'Every swing staggers what it hits' },
+  vamp:      { name: 'Blood Tide', icon: '🌊', desc: 'Healing past full HP becomes a blood ward (up to 30% max HP)' },
+  lightning: { name: 'Thunderlord', icon: '🌩️', desc: 'Every 4th swing calls down a lightning strike' },
+  armor:     { name: 'Unbreakable', icon: '🏰', desc: 'No single blow takes more than 10% of your max HP' },
+  swift:     { name: 'Phantom Stride', icon: '👻', desc: 'Dash makes you untouchable for 0.6s and halves Spin\'s cooldown' },
+  crit:      { name: 'Deathmark', icon: '💀', desc: 'Critical hits deal triple damage instead of double' },
+  squad:     { name: 'Sworn Brotherhood', icon: '🫂', desc: 'Companions regenerate 2% HP a second and revive twice as fast' },
+  arcane:    { name: 'Skyfall', icon: '🌠', desc: 'Meteor Storm charges by itself, and casting it makes you untouchable for 2s' }
+};
+const WARD_MAX = 0.3, BLOW_CAP = 0.1;
+function masteryRank(id) { const m = MASTERY[id], u = UPGRADES.find(x => x.id === id); return m ? (m.at || (u ? u.max : 99)) : 99; }
+function mastered(id) { return !!(player && player.upg && (player.upg[id] || 0) >= masteryRank(id)); }
+function masteryCount() { let n = 0; for (const id in MASTERY) if (mastered(id)) n++; return n; }
+function critMul() { return mastered('crit') ? 3 : 2; }
+
+// called by applyUpgrade after the rank is added: crowns the blessing the moment it is mastered
+function masteryGained(id) {
+  const m = MASTERY[id]; if (!m || (player.upg[id] || 0) !== masteryRank(id)) return;
+  player.mastPend = (player.mastPend || []).concat(id); // unfurled once play resumes and the wave banner has gone
+  if (player) { addRing(player.x, player.y, 180, '#ffd43b', 0.7, 10); spawnBurst(player.x, player.y - 24, '#ffd43b', 28, 'ember'); }
+  flash('#ffd43b', 0.35); sfx('legend');
+  if (id === 'squad') for (const c of companions) { c.hp = c.down ? c.hp : c.maxHp; }
+}
+
+// Blood Tide: what a heal can't fit into HP tops up the ward instead
+function wardOverflow(n) {
+  if (!mastered('vamp') || n <= 0) return;
+  const cap = Math.round(player.maxHp * WARD_MAX);
+  player.ward = Math.min(cap, (player.ward || 0) + n);
+}
+// damagePlayer: Unbreakable caps the blow, then the ward soaks what it can. Returns the HP still lost.
+function masteryMitigate(dmg) {
+  if (mastered('armor')) dmg = Math.min(dmg, Math.max(4, Math.round(player.maxHp * BLOW_CAP)));
+  if (player.ward > 0) {
+    const soak = Math.min(player.ward, dmg); player.ward -= soak; dmg -= soak;
+    if (soak > 0) spawnBurst(player.x, player.y - 26, '#ff6b81', 8, 'spark');
+  }
+  return dmg;
+}
+
+// the sword's swing: Kingsblade, Colossus and Thunderlord (called for each foe a swing hits)
+function masterySwing(e, firstHit) {
+  if (!enemies.includes(e)) return;
+  const big = e.type === 'dragon' || e.rare || e.type === 'rare';
+  if (mastered('cleave') && !big) e.stun = Math.max(e.stun || 0, 0.3);
+  if (mastered('lightning') && firstHit && player.swings % 4 === 0) lightningStrike(e.x, e.y);
+  if (mastered('dmg') && !big && !e.elite && enemies.includes(e) && e.hp > 0 && e.hp < e.maxHp * 0.15) {
+    addFloatText(e.x, e.y - 52, 'EXECUTED', '#ffd43b', 15);
+    damageEnemy(e, e.hp + (e.barrier || 0) + 1, Math.atan2(e.y - player.y, e.x - player.x), 200, true);
+  }
+}
+function masteryDash() {
+  if (!mastered('swift')) return;
+  player.invuln = Math.max(player.invuln, 0.6); player.spinCd *= 0.5;
+  addRing(player.x, player.y, 90, '#e5dbff', 0.35, 4);
+}
+function masteryUlt() {
+  if (!mastered('arcane')) return;
+  player.invuln = Math.max(player.invuln, 2); addRing(player.x, player.y, 140, '#d0bfff', 0.6, 8);
+}
+function stepMastery(dt) {
+  if (player.mastPend && player.mastPend.length && state === 'play' && bannerT <= 0.2) {
+    const m = MASTERY[player.mastPend.shift()]; bannerText = 'MASTERY: ' + m.name.toUpperCase(); bannerSub = m.desc; bannerT = bannerMax = 3.2; sfx('ready');
+  }
+  if (mastered('arcane') && player.ult < 100) gainUlt(dt * 2 / Math.max(0.01, player.ultGain * (1 + gM().ult)));
+  if (mastered('squad')) for (const c of companions) if (!c.down && c.hp < c.maxHp) c.hp = Math.min(c.maxHp, c.hp + c.maxHp * 0.02 * dt);
+  if (player.ward > 0 && player.ward > player.maxHp * WARD_MAX) player.ward = Math.round(player.maxHp * WARD_MAX);
+}
+// card text: what the next rank brings, and the mastery waiting at the end of the line
+function masteryCardHtml(u) {
+  const m = MASTERY[u.id]; if (!m) return '';
+  const taken = player.upg[u.id] || 0, at = masteryRank(u.id);
+  if (taken >= at) return '';
+  if (taken + 1 === at) return `<div class="bc-mast now">${m.icon} MASTERY · ${m.name}<small>${m.desc}</small></div>`;
+  return `<div class="bc-mast">${m.icon} Rank ${at}: ${m.name}</div>`;
+}
+function masteryBuildHtml() {
+  return Object.keys(MASTERY).filter(mastered).map(id => `<span class="ub mast" title="${MASTERY[id].name}: ${MASTERY[id].desc}">${MASTERY[id].icon}<b>👑</b></span>`).join('');
 }
 // ======================= VISUAL FX: lighting, bloom, weather, fog, grass, ponds, intro, music =======================
 var impactT = 0, impactX = 0, impactY = 0, impactCd = 0, slainT = 0, slainX = 0, slainY = 0, slainName = '';
@@ -7187,7 +7289,7 @@ function pickWeapon(k) {
 const PROVS = [
   { id: 'logs', icon: '🪵', name: 'Bundle of Logs', desc: 'Start with 6 logs: a barricade and a campfire, or a tower', cost: 60 },
   { id: 'chest', icon: '💰', name: 'War Chest', desc: 'Start with 150 gold for the first merchant', cost: 90 },
-  { id: 'brew', icon: '🍺', name: "Berserker's Flask", desc: 'Start with Berserker Brew (+12% damage) for 2 waves', cost: 70 },
+  { id: 'brew', icon: '🍺', name: "Berserker's Flask", desc: 'Start with Berserker Brew (+20% damage) for 2 waves', cost: 70 },
   { id: 'sword', icon: '⚔️', name: 'Sworn Sellsword', desc: 'A hired sellsword marches with you for the first 3 waves', cost: 120 }
 ];
 function forgeAct(i) { if (i < FORGE.length) buyForge(i); else buyProv(i - FORGE.length); }

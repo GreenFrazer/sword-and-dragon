@@ -128,7 +128,7 @@ function pickWeapon(k) {
 const PROVS = [
   { id: 'logs', icon: '🪵', name: 'Bundle of Logs', desc: 'Start with 6 logs: a barricade and a campfire, or a tower', cost: 60 },
   { id: 'chest', icon: '💰', name: 'War Chest', desc: 'Start with 150 gold for the first merchant', cost: 90 },
-  { id: 'brew', icon: '🍺', name: "Berserker's Flask", desc: 'Start with Berserker Brew (+12% damage) for 2 waves', cost: 70 },
+  { id: 'brew', icon: '🍺', name: "Berserker's Flask", desc: 'Start with Berserker Brew (+20% damage) for 2 waves', cost: 70 },
   { id: 'sword', icon: '⚔️', name: 'Sworn Sellsword', desc: 'A hired sellsword marches with you for the first 3 waves', cost: 120 }
 ];
 function forgeAct(i) { if (i < FORGE.length) buyForge(i); else buyProv(i - FORGE.length); }

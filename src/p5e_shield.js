@@ -70,7 +70,7 @@ function shieldBash() {
     if (tb) {
       e.stun = Math.max(e.stun || 0, 0.2 + 0.06 * l);
       const crit = Math.random() < critCh();
-      damageEnemy(e, Math.round(atkDmg() * (0.5 + 0.1 * l) * (crit ? 2 : 1)), a, 120, true, crit);
+      damageEnemy(e, Math.round(atkDmg() * (0.5 + 0.1 * l) * (crit ? critMul() : 1)), a, 120, true, crit);
       spawnBurst(e.x, e.y - 22, '#e9ecef', 8, 'spark');
       if (player.bashHit.length === 1) { comboMove('SHADOW STEP', '#e9ecef'); player.riposte = Math.max(player.riposte || 0, RIPOSTE_T * 0.6); }
     } else {

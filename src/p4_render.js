@@ -774,7 +774,9 @@ function updateHUD() {
   if (typeof coachTick === 'function') coachTick();
   if (typeof rivalTick === 'function') rivalTick();
   setStyle('pausebtn', 'display', 'block');
-  setText('hp-text', `${Math.ceil(player.hp)} / ${player.maxHp}`);
+  const ward = Math.round(player.ward || 0);
+  setText('hp-text', `${Math.ceil(player.hp)} / ${player.maxHp}${ward > 0 ? ' +' + ward + ' 🩸' : ''}`);
+  setClass('hh-bar', 'warded', ward > 0);
   const hpR = Math.max(0, Math.min(1, player.hp / player.maxHp));
   // damage trail: the gold ghost bar holds briefly, then drains down to the real health
   if (hpR >= hudFx.ghost) { hudFx.ghost = hpR; hudFx.hold = 0; } else if (++hudFx.hold > 24) hudFx.ghost = Math.max(hpR, hudFx.ghost - 0.012);

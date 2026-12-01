@@ -24,13 +24,18 @@ function rebuildParty() {
     card.style.setProperty && card.style.setProperty('--cc', cl.col);
     card.innerHTML = `<div class="pc-ring" id="pr-${i}"><div class="pc-sig"><svg viewBox="0 0 24 24" id="pg-${i}">${cl.svg}</svg></div><i class="pc-arw" id="pa-${i}"></i></div>`
       + `<div class="pc-tx"><div class="pc-nm" id="pl-${i}">${c.name}</div><div class="pc-sub"><span id="ps-${i}"></span><span id="pt-${i}"></span></div><div class="pc-bar"><i id="pb-${i}"></i></div></div>`;
-    box.appendChild(card);
+    box.appendChild(card); c._pcOpen = time + 3.5; c._pcSt = '';
   });
 }
 
 function updatePartyCards() {
+  setClass('party', 'compact', hudCompact());
   companions.forEach((c, i) => {
     const id = 'pc-' + i;
+    // unroll the full card for a few seconds whenever something about this ally changes
+    const st = c.down ? 'd' : (c.hp < c.maxHp * 0.3 ? 'l' : 'o') + (c.hired ? c.wavesLeft : '');
+    if (c._pcSt !== st) { if (c._pcSt !== undefined) c._pcOpen = time + 3.5; c._pcSt = st; }
+    setClass(id, 'open', !(time >= (c._pcOpen || 0)));
     setClass(id, 'down', !!c.down);
     if (c.down) {
       const rv = Math.min(1, (c.rev || 0) / 2.5), pct = Math.round(rv * 100);
@@ -62,14 +67,53 @@ function updatePartyCards() {
 
 function renderBuffHud() {
   const parts = [];
-  const orb = (icon, name, left, total, unit, last) => {
+  const orb = (key, icon, name, left, total, unit, last) => {
+    if (!bfSeen[key]) bfSeen[key] = time + 4;
     const p = Math.round(Math.max(0, Math.min(1, left / Math.max(1, total))) * 100);
     const pips = unit === 'w' ? '<span class="bf-pips">' + '●'.repeat(Math.max(0, left)) + '○'.repeat(Math.max(0, total - left)) + '</span>' : '';
     const when = unit === 'w' ? (last ? 'LAST WAVE' : left + ' waves left') : left + 's left';
-    return `<div class="bf${last ? ' last' : ''}"><div class="bf-orb" style="background:conic-gradient(${last ? '#ff9f43' : '#ffd76a'} 0 ${p}%, rgba(255,255,255,0.12) ${p}% 100%)"><b>${icon}</b></div>`
+    return `<div class="bf${last ? ' last' : ''}" id="bf-${key}"><div class="bf-orb" style="background:conic-gradient(${last ? '#ff9f43' : '#ffd76a'} 0 ${p}%, rgba(255,255,255,0.12) ${p}% 100%)"><b>${icon}</b></div>`
       + `<div class="bf-lbl"><span class="bf-nm">${name}</span><span class="bf-t">${pips}${when}</span></div></div>`;
   };
-  for (const id in BUFFS) if (hasBuff(id)) { const b = BUFFS[id], n = activeBuffs[id]; parts.push(orb(b.icon, b.name, n, Math.max(b.waves || 2, n), 'w', n <= 1)); }
-  if (player && player.shieldT > 0) { const s = Math.ceil(player.shieldT); parts.push(orb('🛡️', 'Guardian Shield', s, typeof SHIELD_TIME !== 'undefined' ? SHIELD_TIME : s, 's', s <= 3)); }
+  for (const id in BUFFS) if (hasBuff(id)) { const b = BUFFS[id], n = activeBuffs[id]; parts.push(orb(id, b.icon, b.name, n, Math.max(b.waves || 2, n), 'w', n <= 1)); }
+  if (player && player.shieldT > 0) { const s = Math.ceil(player.shieldT); parts.push(orb('gshield', '🛡️', 'Guardian Shield', s, typeof SHIELD_TIME !== 'undefined' ? SHIELD_TIME : s, 's', s <= 3)); }
+  for (const k in bfSeen) if (!(k in activeBuffs) && !(k === 'gshield' && player && player.shieldT > 0)) delete bfSeen[k];
   $('buff-hud').innerHTML = parts.join('');
+  for (const k of Object.keys(hudCache)) if (k.indexOf('bf-') === 0) delete hudCache[k];
+}
+var bfSeen = {};
+
+// ---------- a HUD that gets out of the way ----------
+// Phones: allies collapse to their crests and buffs to their orbs, unrolling briefly when they
+// change (a buff's last wave stays open). Everywhere: a side panel fades to a ghost while the hero,
+// an ally, a foe, an enemy shot, loot or the herald is underneath it, so the world is never hidden.
+function hudCompact() { return W <= 600 || (W < H && W <= 820); }
+const HUD_GHOST = ['party', 'quest-hud', 'buff-hud', 'minimap', 'village-hud', 'combo'];
+let hgT = 0, hgRects = [];
+function hudGhostStep(dt) {
+  const cmp = hudCompact();
+  setClass('buff-hud', 'compact', cmp);
+  for (const k in bfSeen) { const el = $('bf-' + k); if (el && el.classList) setClass('bf-' + k, 'open', time < bfSeen[k] || (el.className || '').indexOf('last') >= 0); }
+  hgT -= dt; if (hgT > 0) return; hgT = 0.1;
+  if (state !== 'play' || !player) { for (const id of HUD_GHOST) setClass(id, 'ghost', false); return; }
+  const z = baseScale() * (1 + zoomKick), ox = W / 2 - camCX() * z, oy = H / 2 - camCY() * z;
+  const pts = [];
+  const add = (x, y, r) => pts.push(ox + x * z, oy + (y - r * 0.6) * z, r * z);
+  add(player.x, player.y, 34);
+  for (const c of companions) if (!c.down) add(c.x, c.y, 24); else add(c.gx || c.x, c.gy || c.y, 22);
+  for (const e of enemies) if (!e.dead) add(e.x, e.y, Math.min(90, (e.r || 18) * 1.4));
+  for (const p of projectiles) if (!p.friendly) add(p.x, p.y + 10, 14);
+  for (const p of pickups) add(p.x, p.y, 16);
+  if (herald) add(herald.x, herald.y, 24);
+  for (const id of HUD_GHOST) {
+    const el = $(id); let hit = false;
+    if (el && el.getBoundingClientRect) {
+      const r = el.getBoundingClientRect();
+      if (r && r.width > 0) for (let i = 0; i < pts.length && !hit; i += 3) {
+        const x = pts[i], y = pts[i + 1], rr = pts[i + 2];
+        hit = x + rr > r.left && x - rr < r.right && y + rr > r.top && y - rr < r.bottom;
+      }
+    }
+    setClass(id, 'ghost', hit);
+  }
 }

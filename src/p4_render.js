@@ -804,7 +804,7 @@ function updateHUD() {
   setStyle('ult-charge', 'height', `${player.ult}%`);
   setText('ult-text', player.ult >= 100 ? '[Q] READY' : `[Q] ${Math.floor(player.ult)}%`);
   setClass('btn-ult', 'ready', player.ult >= 100);
-  updatePartyCards();
+  updatePartyCards(); hudGhostStep(1 / 60);
   if (village) {
     const alive = housesAlive(), tot = village.houses.reduce((a, h) => a + h.hp, 0), mx = village.houses.reduce((a, h) => a + h.maxHp, 0);
     setStyle('village-hud', 'display', 'block');

@@ -359,6 +359,24 @@
   .pc.down .pc-sub span:first-child { color: #8ce99a; font-weight: 700; letter-spacing: .1em; }
   .pc.down .pc-sub span:last-child { color: #b2f2bb; }
   .pc.down .pc-bar i { background: linear-gradient(90deg, #2f9e44, #b2f2bb); }
+  /* a HUD that gets out of the way (p5g_party.js): ghosts over the action, crests on phones */
+  #party, #quest-hud, #buff-hud, #minimap, #village-hud, #combo { transition: opacity .25s ease; }
+  .ghost { opacity: 0.22 !important; }
+  #minimap.ghost { opacity: 0.18 !important; }
+  .pc-tx { max-width: 160px; transition: max-width .35s cubic-bezier(.2,.9,.3,1), opacity .25s ease; }
+  #party.compact { gap: 9px; }
+  #party.compact::before { content: ''; position: absolute; left: 21px; top: -6px; bottom: 12px; width: 2px; background: linear-gradient(180deg, rgba(255,215,106,0), rgba(255,215,106,0.55) 12%, rgba(201,138,28,0.5) 88%, rgba(201,138,28,0)); box-shadow: 0 0 3px rgba(0,0,0,0.8); }
+  #party.compact .pc { width: auto; padding: 0; gap: 0; background: none; border-color: transparent; box-shadow: none; transition: background .3s, border-color .3s, padding .3s, gap .3s; }
+  #party.compact .pc::after { opacity: 0; }
+  #party.compact .pc-tx { max-width: 0; opacity: 0; overflow: hidden; }
+  #party.compact .pc.open { padding: 4px 9px 5px 4px; gap: 7px; background: linear-gradient(90deg, rgba(16,11,20,0.92), rgba(16,11,20,0.66)); border-color: rgba(255,215,106,0.3); box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+  #party.compact .pc.open .pc-tx { max-width: 130px; opacity: 1; }
+  #party.compact .pc.low:not(.open) .pc-ring { animation: pcRingLow .7s ease-in-out infinite alternate; }
+  @keyframes pcRingLow { to { box-shadow: 0 0 0 1px #ff5a4a, 0 0 12px rgba(255,70,50,0.9); } }
+  #party.compact .pc.down:not(.open) .pc-ring { box-shadow: 0 0 0 1px rgba(140,233,154,0.8), 0 0 10px rgba(105,219,124,0.6); }
+  #party.compact .pc-arw { inset: -8px; }
+  .bf-lbl { transition: max-width .35s cubic-bezier(.2,.9,.3,1), opacity .25s ease, padding .3s; max-width: 200px; overflow: hidden; }
+  #buff-hud.compact .bf:not(.open) .bf-lbl { max-width: 0; opacity: 0; padding-left: 0; padding-right: 0; border-width: 0; }
   /* buff orbs */
   #buff-hud { gap: 6px; }
   .bf { display: flex; flex-direction: row-reverse; align-items: center; gap: 0; font-family: var(--serif); }

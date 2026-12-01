@@ -68,6 +68,7 @@ function masteryUlt() {
   player.invuln = Math.max(player.invuln, 2); addRing(player.x, player.y, 140, '#d0bfff', 0.6, 8);
 }
 function stepMastery(dt) {
+  stepHeartwood(dt);
   if (player.mastPend && player.mastPend.length && state === 'play' && bannerT <= 0.2) {
     const m = MASTERY[player.mastPend.shift()]; bannerText = 'MASTERY: ' + m.name.toUpperCase(); bannerSub = m.desc; bannerT = bannerMax = 3.2; sfx('ready');
   }
@@ -85,4 +86,48 @@ function masteryCardHtml(u) {
 }
 function masteryBuildHtml() {
   return Object.keys(MASTERY).filter(mastered).map(id => `<span class="ub mast" title="${MASTERY[id].name}: ${MASTERY[id].desc}">${MASTERY[id].icon}<b>👑</b></span>`).join('');
+}
+
+// ======================= SHIELD MASTERY & FORGE MASTERWORKS =======================
+// A shield tempered to SHIELD_MAX crowns into Retribution (vambraces: Blade Storm): every RETRI_EVERY-th block
+// erupts in a blast that hurts and staggers everything close. The Forge now runs to level 10, and level 10
+// (Second Wind 2) forges a MASTERWORK that rides with every hunt after it.
+const RETRI_EVERY = 4, RETRI_R = 150;
+function retriName() { return twinBlades() ? 'Blade Storm' : 'Retribution'; }
+function shieldMastered() { return !!player && shieldLvl() >= SHIELD_MAX; }
+function shieldRetribution() {
+  if (!shieldMastered()) return;
+  player.blocks = (player.blocks || 0) + 1;
+  if (player.blocks % RETRI_EVERY) return;
+  const col = twinBlades() ? '#e9ecef' : '#ffd43b';
+  addRing(player.x, player.y, RETRI_R, col, 0.5, 10); glows.push({ x: player.x, y: player.y - 16, r: RETRI_R, life: 0.3, maxLife: 0.3, color: col });
+  addFloatText(player.x, player.y - 74, retriName().toUpperCase() + '!', col, 20); sfx('boom'); shake = Math.max(shake, 9);
+  forEachEnemy(e => {
+    if (e.flying) return;
+    const d = Math.hypot(e.x - player.x, e.y - player.y); if (d > RETRI_R + e.r) return;
+    if (e.type !== 'dragon' && !e.rare) e.stun = Math.max(e.stun || 0, 0.9);
+    damageEnemy(e, Math.round(atkDmg() * 1.5), Math.atan2(e.y - player.y, e.x - player.x), 420, true);
+  });
+}
+const forgeMastered = id => { const f = FORGE.find(x => x.id === id); return !!f && (meta[id] || 0) >= f.max; };
+function goldenTouch() { return forgeMastered('fort'); }
+// Phoenix Heart and Phoenix Wind: the hero rises in a blast that throws back and staggers everything near
+function risingBlast(col) {
+  addRing(player.x, player.y, 230, col, 0.6, 10); flash(col, 0.4);
+  forEachEnemy(e => {
+    if (e.flying) return;
+    const d = Math.hypot(e.x - player.x, e.y - player.y); if (d > 230 + e.r) return;
+    if (e.type !== 'dragon') { e.stun = Math.max(e.stun || 0, 1.2); const a = Math.atan2(e.y - player.y, e.x - player.x); e.vx += Math.cos(a) * 600; e.vy += Math.sin(a) * 600; }
+    damageEnemy(e, Math.round(atkDmg() * 1.2), Math.atan2(e.y - player.y, e.x - player.x), 300, true);
+  });
+}
+// a new hunt (not a resumed saga): masterworks that grant something at the start
+function forgeMasterworksAtStart() {
+  if (forgeMastered('might') && !(player.upg.dmg > 0)) { applyUpgrade('dmg'); applyUpgrade('dmg'); addFloatText(player.x, player.y - 112, "FORGEMASTER'S EDGE · Sharpened Steel II", '#ffb347', 15); }
+}
+// Heartwood: out of the fray (no foe within 280) the hero mends steadily
+function stepHeartwood(dt) {
+  if (!forgeMastered('vit') || player.hp >= player.maxHp) return;
+  for (const e of enemies) if (!e.flying && Math.hypot(e.x - player.x, e.y - player.y) < 280) return;
+  player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.015 * dt);
 }

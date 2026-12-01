@@ -55,4 +55,17 @@ run(setup+"companions=[];recruitCompanion('squire');for(let i=0;i<3;i++)applyUpg
 ok(run('companions[0].hp')>1,'Sworn Brotherhood regenerates companions');
 // dragons still scale with masteries
 ok(run('masteryCount()')>=0&&run("(player.upg={dmg:5,crit:4},dragonPowerMul())")>run("(player.evo={},player.upg={dmg:5,crit:3},dragonPowerMul())")+0.12,'each mastery toughens dragons');
+
+// ---- round 2: shield mastery, Forge masterworks, legendaries ----
+run(setup+"player.shieldLvl=1");ok(Math.abs(run('blockChance()')-0.15)<1e-9,'shield level 1 blocks 15% (was 12%)');
+run("player.shieldLvl=5");ok(Math.abs(run('blockChance()')-0.43)<1e-9,'shield level 5 blocks 43% (was 36%)');
+run(setup+"player.shieldLvl=5;player.weapon='sword';player.facing=0;player.blocks=0;spawnEnemy('melee');__e=enemies[enemies.length-1];__e.elite=false;__e.x=player.x+60;__e.y=player.y;__e.hp=__e.maxHp=1e6;__e.stun=0;const r=Math.random;Math.random=()=>0;for(let i=0;i<4;i++)shieldBlock(player.x+50,player.y);Math.random=r");
+ok(run('__e.stun')>=0.8&&run('__e.hp')<1e6,'Retribution: the 4th block blasts and staggers nearby foes');
+run("meta.vit=10;meta.might=10;meta.fort=10;meta.wind=2");
+ok(run("forgeMastered('vit')&&forgeMastered('might')&&goldenTouch()"),'Forge level 10 forges masterworks');
+run(setup+"player.hp=10;enemies.length=0");for(let i=0;i<60;i++)step();ok(run('player.hp')>10,'Heartwood mends the hero out of the fray');
+run("state='title';meta.prov={};startGame()");ok(run('player.upg.dmg')===2,"Forgemaster's Edge: a new hunt starts with Sharpened Steel II");
+run(setup+"player.windUsed=false;player.phoenixUsed=true;player.hp=1;player.invuln=0;spawnEnemy('melee');__e=enemies[enemies.length-1];__e.x=player.x+80;__e.y=player.y;__e.hp=__e.maxHp=1e6;damagePlayer(9999,player.x+50,player.y,true)");
+ok(run('state')==='play'&&run('player.hp')>=Math.round(run('player.maxHp')*0.7)-1&&run('__e.stun')>=1,'Phoenix Wind: rise at 70% and blast foes back');
+run("meta.vit=0;meta.might=0;meta.fort=0;meta.wind=0");
 console.log(bad?`mastery: ${bad} failed`:'mastery: all checks passed');process.exit(bad?1:0);

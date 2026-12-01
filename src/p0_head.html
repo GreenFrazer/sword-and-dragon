@@ -255,7 +255,7 @@
   .tm-f:hover, .tm-f.hi { border-color: var(--gold); background: linear-gradient(90deg, rgba(80,40,20,0.7), rgba(16,11,22,0.8)); }
   .tm-f svg { width: 40px; height: 40px; filter: drop-shadow(0 0 6px rgba(255,120,30,0.7)); }
   .tm-f .fn { font-weight: 800; letter-spacing: 0.14em; color: var(--bone); font-size: 14px; } .tm-f .fd { font-family: Georgia, serif; font-style: italic; font-size: 11px; color: #a89c88; }
-  .tm-f .fp { display: flex; gap: 3px; margin-top: 5px; } .tm-f .fp i { width: 18px; height: 5px; background: #2a2230; transform: skewX(-20deg); } .tm-f .fp i.on { background: var(--ember); box-shadow: 0 0 6px var(--ember); }
+  .tm-f > div { min-width: 0; } .tm-f .fp { display: flex; gap: 3px; margin-top: 5px; min-width: 0; } .tm-f .fp i { flex: 0 1 14px; min-width: 5px; height: 5px; background: #2a2230; transform: skewX(-20deg); } .tm-f .fp i.on { background: var(--ember); box-shadow: 0 0 6px var(--ember); }
   .tm-buy { font-family: var(--serif); font-weight: 800; font-size: 12px; letter-spacing: 0.12em; padding: 8px 14px; border: 1px solid var(--ember2); background: rgba(255,120,30,0.18); color: var(--gold); cursor: pointer; min-width: 92px; }
   .tm-buy:hover:not(:disabled) { background: rgba(255,120,30,0.5); } .tm-buy:disabled { opacity: 0.35; cursor: not-allowed; border-color: #555; color: #999; background: none; }
   .tm-bal { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); font-weight: 800; letter-spacing: 0.1em; }
@@ -500,6 +500,8 @@
   .bc-mast small { display: block; margin-top: 3px; font-family: inherit; font-size: 11px; letter-spacing: 0; color: #fff3d6; opacity: .9; }
   .bc-mast.now { color: #ffd43b; font-weight: 700; letter-spacing: .14em; border: 1px solid rgba(255,212,59,.55); border-radius: 4px; background: rgba(255,212,59,.08); box-shadow: 0 0 14px rgba(255,212,59,.25) inset; }
   #card-container .card.mastery { box-shadow: 0 0 0 1px #ffd43b, 0 0 26px rgba(255,212,59,.45), 0 8px 20px rgba(0,0,0,.6); }
+  @media (max-width: 480px) { .tm-f { grid-template-columns: 36px 1fr; gap: 6px 10px; } .tm-f > .tm-buy { grid-column: 2; justify-self: start; padding: 6px 12px; } }
+  .tm-f .fmw { margin-top: 4px; font-size: 11px; color: #c9a86a; font-style: italic; } .tm-f .fmw.on { color: #ffd43b; font-style: normal; font-weight: 700; }
   .ub.mast { border-color: rgba(255,212,59,.7); box-shadow: 0 0 8px rgba(255,212,59,.35); }
   .hh-bar.warded { box-shadow: 0 0 0 2px #ff6b81, 0 0 12px rgba(255,107,129,.6); }
   #up-build { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; max-width: 560px; font-family: var(--serif); }

@@ -252,7 +252,7 @@ function triggerDash() {
   player.facing = dir; player.dashCd = player.dashMaxCd; player.dashTime = 0.18; player.bashHit = []; noteMove('dash');
   player.invuln = Math.max(player.invuln, 0.3); masteryDash();
   player.dashVx = Math.cos(dir) * 680; player.dashVy = Math.sin(dir) * 680;
-  if (gM().warp) { player.warpT = 1.2; addRing(player.x, player.y, 120, '#ffd76a', 0.5, 4); } // Hourglass legendary: foes and their shots slow down
+  if (gM().warp) { player.warpT = 2; addRing(player.x, player.y, 120, '#ffd76a', 0.5, 4); } // Hourglass legendary: foes and their shots slow down
   addRing(player.x, player.y, 70, '#74c0fc', 0.3, 5);
   spawnBurst(player.x, player.y, '#74c0fc', 12); sfx('dash');
 }
@@ -286,7 +286,7 @@ function triggerSpin() {
 // Dragons toughen up against offence-heavy builds so a strong build still gets a real fight.
 function dragonPowerMul() {
   const u = player.upg || {}, evos = Object.keys(player.evo || {}).length;
-  return 1 + 0.08 * (u.dmg || 0) + 0.06 * (u.arcane || 0) + 0.04 * (u.crit || 0) + 0.35 * evos + 0.05 * (u.lightning || 0) + 0.12 * masteryCount();
+  return 1 + 0.08 * (u.dmg || 0) + 0.06 * (u.arcane || 0) + 0.04 * (u.crit || 0) + 0.35 * evos + 0.05 * (u.lightning || 0) + 0.12 * masteryCount() + (shieldLvl() >= SHIELD_MAX ? 0.12 : 0);
 }
 let stormId = 0;
 function triggerUlt() {
@@ -308,7 +308,7 @@ function triggerUlt() {
 }
 function gainUlt(n) {
   if (suppressUlt) return;
-  player.ult = Math.min(100, player.ult + n * player.ultGain * (1 + gM().ult) * (player.evo && player.evo.comet ? 1.5 : 1) * (enemies.some(e => e.type === 'dragon') ? 0.5 : 1));
+  player.ult = Math.min(100, player.ult + n * player.ultGain * (1 + gM().ult) * (player.evo && player.evo.comet ? 1.75 : 1) * (enemies.some(e => e.type === 'dragon') ? 0.5 : 1));
   if (player.ult >= 100 && !ultReadyShown) {
     ultReadyShown = true; sfx('ready'); addFloatText(player.x, player.y - 70, 'METEOR READY! [Q]', '#ffd43b', 18);
   }
@@ -401,7 +401,7 @@ function damageEnemy(e, amount, angle, knockback, bypassShield, crit, src) {
     dmg = Math.round(amount * 1.35); addFloatText(e.x, e.y - 44, 'FLANK CRIT!', '#ffa94d');
   }
   if (e.type === 'dragon' && e.aiState === 'recover') dmg = Math.round(dmg * 1.45);
-  if (player.g && player.g.exec && e.hp < e.maxHp * 0.3) dmg = Math.round(dmg * 1.5);
+  if (player.g && player.g.exec && e.hp < e.maxHp * 0.35) dmg = Math.round(dmg * 1.8);
   if (e.barrier > 0) { const ab = Math.min(e.barrier, dmg); e.barrier -= ab; dmg -= ab; e.hitFlash = 0.1; spawnBurst(e.x, e.y - 30, '#d0bfff', 6, 'spark'); if (e.barrier <= 0) addFloatText(e.x, e.y - 50, 'BARRIER DOWN', '#d0bfff', 14); if (dmg <= 0) return true; }
   e.hp -= dmg; e.hitFlash = 0.16;
   const kb = e.type === 'dragon' ? 0.12 : (e.type === 'rare' ? 0.3 : (e.type === 'brute' ? 0.55 : 1));
@@ -438,11 +438,11 @@ function killEnemy(e) {
   if (Math.random() < 0.12 || e.type === 'dragon') pickups.push({ x: e.x + 22, y: e.y, type: 'potion', bob: 1 });
   if (e.type !== 'dragon' && Math.random() < (e.elite ? 0.35 : 0.1)) pickups.push({ x: e.x, y: e.y + 20, type: 'shield', bob: 2 });
   if (e.elite) {
-    if (Math.random() < 0.4 * (1 + gM().luck)) spawnLoot(e.x - 20, e.y + 8, 0.35); addFloatText(e.x, e.y - 70, e.eName + ' SLAIN', ELITE_AFFIX[e.eAff].col, 16);
+    if (goldenTouch() || Math.random() < 0.4 * (1 + gM().luck)) spawnLoot(e.x - 20, e.y + 8, goldenTouch() ? 0.6 : 0.35); addFloatText(e.x, e.y - 70, e.eName + ' SLAIN', ELITE_AFFIX[e.eAff].col, 16);
     if (e.eAff === 'explosive' && !e.exploded) { e.exploded = true; explosionFx(e.x, e.y, 120, '#ff922b', false); if (Math.hypot(player.x - e.x, player.y - e.y) < 128) damagePlayer(e.damage, e.x, e.y); hurtAllies(e.x, e.y, 120, e.damage); }
   } else if (e.type !== 'dragon' && Math.random() < 0.015 * (1 + gM().luck)) spawnLoot(e.x - 16, e.y + 8, 0);
   if (e.rare) rareSlain(e);
-  if (player.evo && player.evo.aegis) { healPlayer(Math.round(player.maxHp * 0.06)); player.barrier = 1.5; }
+  if (player.evo && player.evo.aegis) { healPlayer(Math.round(player.maxHp * 0.08)); player.barrier = 2.5; }
   if (e.type === 'dragon') { bossKills++; spawnLoot(e.x, e.y + 14, 0.8); }
   if (e.type === 'bomber' && !e.exploded) {
     e.exploded = true; explosionFx(e.x, e.y, 110, '#ff922b', false); blastWalls(e.x, e.y, 110, 60);
@@ -483,11 +483,11 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
   spawnBurst(player.x, player.y - 24, '#ff2a2a', 14, 'spark'); sfx('hurt');
   addFloatText(player.x, player.y - 46, `-${dmg}`, '#ff6b6b', 20);
   if (player.hp <= 0 && player.g && player.g.phoenix && !player.phoenixUsed) {
-    player.phoenixUsed = true; player.hp = Math.round(player.maxHp * 0.5); player.invuln = 2;
+    player.phoenixUsed = true; player.hp = Math.round(player.maxHp * 0.7); player.invuln = 2.5; risingBlast('#ff922b');
     addFloatText(player.x, player.y - 80, 'PHOENIX HEART!', '#ff922b', 24); flash('#ff922b', 0.6); explosionFx(player.x, player.y, 150, '#ff922b', true); return;
   }
   if (player.hp <= 0 && meta.wind && !player.windUsed) {
-    player.windUsed = true; player.hp = Math.round(player.maxHp * 0.4); player.invuln = 2;
+    player.windUsed = true; player.hp = Math.round(player.maxHp * (meta.wind >= 2 ? 0.7 : 0.4)); player.invuln = 2; if (meta.wind >= 2) risingBlast('#69db7c');
     addFloatText(player.x, player.y - 80, 'SECOND WIND!', '#69db7c', 24); flash('#69db7c', 0.5); addRing(player.x, player.y, 160, '#69db7c', 0.6, 8); return;
   }
   if (player.hp <= 0) {
@@ -569,12 +569,12 @@ const BUFFS = {
   charm: { icon: '🍀', name: 'Lucky Charm', desc: '+40% gold from kills', waves: 2, cost: 35, per: 5 },
   mark:  { icon: '🎯', name: "Hunter's Mark", desc: '+10% crit chance', waves: 2, cost: 50, per: 7 },
   // temporary shield power-ups (sold in the shield section, never among the brews)
-  ward:    { icon: '🔰', name: 'Warding Rune', desc: '+15% shield block chance', waves: 2, cost: 45, per: 6, shield: true },
+  ward:    { icon: '🔰', name: 'Warding Rune', desc: '+20% shield block chance', waves: 2, cost: 45, per: 6, shield: true },
   bulwark: { icon: '🧱', name: 'Bulwark Oil', desc: 'Shield blocks stop the whole hit', waves: 2, cost: 55, per: 7, shield: true },
-  spiked:  { icon: '📌', name: 'Spiked Rim', desc: 'Every block strikes back for 80% damage', waves: 2, cost: 50, per: 6, shield: true },
+  spiked:  { icon: '📌', name: 'Spiked Rim', desc: 'Every block strikes back for 120% damage', waves: 2, cost: 50, per: 6, shield: true },
   aegis:   { icon: '☀️', name: 'Sunward Aegis', desc: 'Block hits from every side, not just the front', waves: 2, cost: 55, per: 7, shield: true },
   mirror:  { icon: '🪞', name: 'Mirror Polish', desc: 'Blocked arrows and fireballs fly back at your foes', waves: 2, cost: 50, per: 6, shield: true },
-  mend:    { icon: '💚', name: 'Mending Boss', desc: 'Every block heals 4% of your max HP', waves: 2, cost: 50, per: 6, shield: true },
+  mend:    { icon: '💚', name: 'Mending Boss', desc: 'Every block heals 6% of your max HP', waves: 2, cost: 50, per: 6, shield: true },
   quake:   { icon: '💥', name: 'Quaking Bash', desc: 'Your Dash hit sends a shockwave that stuns foes around it', waves: 2, cost: 45, per: 6, shield: true }
 };
 const HIRES = {

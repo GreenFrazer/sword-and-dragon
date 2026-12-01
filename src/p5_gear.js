@@ -42,10 +42,12 @@ function runEmbers() {
 }
 
 const FORGE = [
-  { id: 'vit', name: 'Vitality', desc: '+12 starting max HP', max: 5, cost: l => 40 + 30 * l },
-  { id: 'might', name: 'Might', desc: '+5% damage', max: 5, cost: l => 50 + 35 * l },
-  { id: 'fort', name: 'Fortune', desc: '+10% gold', max: 5, cost: l => 40 + 30 * l },
-  { id: 'wind', name: 'Second Wind', desc: 'Once per run, rise at 40% HP', max: 1, cost: () => 150 }
+  // v2 had max 5 (Second Wind 1), +12 HP and +5% damage a level: see docs/POWER_LEDGER.md. Levels 6..10 cost more
+  // and level 10 (Second Wind 2) forges a MASTERWORK, a lasting power for every future hunt (forgeMasterwork()).
+  { id: 'vit', name: 'Vitality', desc: '+15 starting max HP', max: 10, cost: l => 40 + 30 * l + (l >= 5 ? 40 * (l - 4) : 0), mw: 'Heartwood: out of the fray, regain 1.5% max HP a second' },
+  { id: 'might', name: 'Might', desc: '+6% damage', max: 10, cost: l => 50 + 35 * l + (l >= 5 ? 45 * (l - 4) : 0), mw: "Forgemaster's Edge: every new hunt starts with Sharpened Steel II" },
+  { id: 'fort', name: 'Fortune', desc: '+10% gold', max: 10, cost: l => 40 + 30 * l + (l >= 5 ? 40 * (l - 4) : 0), mw: 'Golden Touch: every elite drops treasure' },
+  { id: 'wind', name: 'Second Wind', desc: 'Once per run, rise at 40% HP', max: 2, cost: l => l ? 400 : 150, mw: 'Phoenix Wind: rise at 70% HP and blast foes away' }
 ];
 
 // ---------- player extras ----------
@@ -53,13 +55,13 @@ function zeroG() { return { dmg: 0, crit: 0, atkspd: 0, vamp: 0, hp: 0, dr: 0, s
 function initPlayerExtras(p) {
   const w = WEAPONS[selectedWeapon] || WEAPONS.sword;
   p.weapon = selectedWeapon; p.atkRate = w.rate; p.range = w.range; p.damage = Math.round(28 * w.dmg); p.crit = w.crit; p.cone = w.cone;
-  p.maxHp = 150 + 12 * meta.vit; p.hp = p.maxHp;
+  p.maxHp = 150 + 15 * meta.vit; p.hp = p.maxHp;
   p.cast = 3; p.castT = 0; p.g = zeroG(); p.gearHp = 0; p.barrier = 0; p.shieldT = 0; p.shieldLvl = 1; p.blockFx = 0; p.riposte = 0; p.lastMove = ''; p.lastMoveT = -99; p.combosDone = 0; p.windUsed = false; p.phoenixUsed = false; p.swings = 0; p.evo = {}; p.ward = 0;
   return p;
 }
 const gM = () => player.g || zeroG();
 const wepReady = k => !WEAPONS[k].reqWave || bestWave >= WEAPONS[k].reqWave;
-function atkDmg() { return Math.round(player.damage * (1 + gM().dmg + meta.might * 0.05) * (hasBuff('brew') ? 1.2 : 1) * (frenzyT > 0 ? 1.4 : 1)); }
+function atkDmg() { return Math.round(player.damage * (1 + gM().dmg + meta.might * 0.06) * (hasBuff('brew') ? 1.2 : 1) * (frenzyT > 0 ? 1.4 : 1)); }
 function critCh() { return player.riposte > 0 ? 1 : Math.min(0.85, player.crit + gM().crit + (hasBuff('mark') ? 0.1 : 0)); }
 function vampAmt() { return player.vamp + gM().vamp; }
 function cdrMul() { return 1 - gM().cdr; }
@@ -71,12 +73,12 @@ const SLOTS = ['weapon', 'armor', 'trinket'];
 const SLOT_ICON = { weapon: '🗡️', armor: '🛡️', trinket: '📿' };
 const RARITY = [{ n: 'Common', c: '#dee2e6' }, { n: 'Magic', c: '#4dabf7' }, { n: 'Rare', c: '#ffd43b' }, { n: 'Legendary', c: '#ff922b' }];
 const AFFIX = {
-  dmg: { label: 'Damage', base: 0.08, pct: true }, crit: { label: 'Crit Chance', base: 0.05, pct: true }, atkspd: { label: 'Attack Speed', base: 0.07, pct: true }, vamp: { label: 'Life on Hit', base: 1.5, pct: false },
-  hp: { label: 'Max Health', base: 18, pct: false }, dr: { label: 'Damage Reduction', base: 0.04, pct: true }, spd: { label: 'Move Speed', base: 0.05, pct: true }, regen: { label: 'HP / sec', base: 0.8, pct: false },
-  cdr: { label: 'Cooldown Reduction', base: 0.06, pct: true }, gold: { label: 'Gold Find', base: 0.1, pct: true }, ult: { label: 'Meteor Charge', base: 0.12, pct: true }, luck: { label: 'Loot Luck', base: 0.08, pct: true }
+  dmg: { label: 'Damage', base: 0.1, pct: true }, crit: { label: 'Crit Chance', base: 0.0625, pct: true }, atkspd: { label: 'Attack Speed', base: 0.0875, pct: true }, vamp: { label: 'Life on Hit', base: 1.9, pct: false },
+  hp: { label: 'Max Health', base: 22.5, pct: false }, dr: { label: 'Damage Reduction', base: 0.05, pct: true }, spd: { label: 'Move Speed', base: 0.0625, pct: true }, regen: { label: 'HP / sec', base: 1, pct: false },
+  cdr: { label: 'Cooldown Reduction', base: 0.075, pct: true }, gold: { label: 'Gold Find', base: 0.125, pct: true }, ult: { label: 'Meteor Charge', base: 0.15, pct: true }, luck: { label: 'Loot Luck', base: 0.1, pct: true }
 };
 const SLOT_POOL = { weapon: ['dmg', 'crit', 'atkspd', 'vamp'], armor: ['hp', 'dr', 'spd', 'regen'], trinket: ['cdr', 'gold', 'ult', 'luck'] };
-const LEGEND = { weapon: { id: 'exec', name: 'Executioner', desc: '+50% damage to foes below 30% HP' }, armor: { id: 'phoenix', name: 'Phoenix Heart', desc: 'Rise once per wave at 50% HP' }, trinket: { id: 'warp', name: 'Hourglass', desc: 'Dashing slows time' } };
+const LEGEND = { weapon: { id: 'exec', name: 'Executioner', desc: '+80% damage to foes below 35% HP' }, armor: { id: 'phoenix', name: 'Phoenix Heart', desc: 'Rise once per wave at 70% HP in a burst of flame' }, trinket: { id: 'warp', name: 'Hourglass', desc: 'Dashing slows time for 2 seconds' } };
 const ITEM_NAMES = { weapon: ['Edge', 'Fang', 'Cleaver', 'Brand', 'Reaver'], armor: ['Plate', 'Mantle', 'Aegis', 'Hauberk', 'Bulwark'], trinket: ['Charm', 'Sigil', 'Amulet', 'Idol', 'Talisman'] };
 const ITEM_PREFIX = ['Worn', 'Hardened', 'Gleaming', 'Runed', 'Dragonbone'];
 
@@ -118,7 +120,7 @@ function offerItem(it) {
 function recalcGear() {
   const g = zeroG();
   for (const s of SLOTS) { const it = gear[s]; if (!it) continue; for (const a of it.aff) g[a.k] += a.v; if (it.legend) g[it.legend.id] = true; }
-  g.dr = Math.min(0.2, g.dr); g.cdr = Math.min(0.25, g.cdr);
+  g.dr = Math.min(0.25, g.dr); g.cdr = Math.min(0.3, g.cdr); // v2 caps were 20% / 25%
   player.g = g;
   const delta = g.hp - player.gearHp; player.maxHp += delta;
   player.hp = Math.max(1, Math.min(player.maxHp, player.hp + Math.max(0, delta))); player.gearHp = g.hp;
@@ -147,11 +149,11 @@ function makeElite(en) {
 
 // ---------- evolutions (Vampire Survivors style: complete a build, unlock a transformation) ----------
 const EVOS = [
-  { id: 'tempest', icon: '🌩️', title: 'EVOLUTION: Tempest', desc: 'Critical hits call down a lightning strike that blasts the area.', req: () => (player.upg.lightning || 0) >= 3 && (player.upg.crit || 0) >= 2 },
-  { id: 'aegis', icon: '🩸', title: 'EVOLUTION: Crimson Aegis', desc: 'Kills heal 6% max HP and grant a brief 50% damage-reduction barrier.', req: () => (player.upg.vamp || 0) >= 3 && (player.upg.armor || 0) >= 2 },
-  { id: 'world', icon: '🌍', title: 'EVOLUTION: Worldsplitter', desc: 'Every 3rd swing unleashes a piercing shockwave.', req: () => (player.upg.cleave || 0) >= 2 && (player.upg.dmg || 0) >= 3 },
-  { id: 'comet', icon: '☄️', title: 'EVOLUTION: Starfall', desc: 'Meteor Storm drops double the meteors and charges faster.', req: () => (player.upg.arcane || 0) >= 2 && (player.upg.swift || 0) >= 1 },
-  { id: 'legion', icon: '⚜️', title: 'EVOLUTION: Legion', desc: 'Companions deal +50% damage and rise instantly once per wave.', req: () => companions.length > 0 && (player.upg.squad || 0) >= 2 }
+  { id: 'tempest', icon: '🌩️', title: 'EVOLUTION: Tempest', desc: 'Critical hits call down a lightning strike (150% damage) that blasts the area.', req: () => (player.upg.lightning || 0) >= 3 && (player.upg.crit || 0) >= 2 },
+  { id: 'aegis', icon: '🩸', title: 'EVOLUTION: Crimson Aegis', desc: 'Kills heal 8% max HP and grant a 2.5s 50% damage-reduction barrier.', req: () => (player.upg.vamp || 0) >= 3 && (player.upg.armor || 0) >= 2 },
+  { id: 'world', icon: '🌍', title: 'EVOLUTION: Worldsplitter', desc: 'Every 3rd swing unleashes a piercing shockwave (170% damage).', req: () => (player.upg.cleave || 0) >= 2 && (player.upg.dmg || 0) >= 3 },
+  { id: 'comet', icon: '☄️', title: 'EVOLUTION: Starfall', desc: 'Meteor Storm drops double the meteors and charges 75% faster.', req: () => (player.upg.arcane || 0) >= 2 && (player.upg.swift || 0) >= 1 },
+  { id: 'legion', icon: '⚜️', title: 'EVOLUTION: Legion', desc: 'Companions deal +75% damage and rise instantly once per wave.', req: () => companions.length > 0 && (player.upg.squad || 0) >= 2 }
 ];
 function availableEvos() { return EVOS.filter(e => !player.evo[e.id] && e.req()); }
 function lightningStrike(x, y) {
@@ -159,11 +161,11 @@ function lightningStrike(x, y) {
   glows.push({ x, y: y - 10, r: 170, life: 0.3, maxLife: 0.3, color: '#a5d8ff' }); addRing(x, y, 100, '#a5d8ff', 0.35, 8);
   spawnBurst(x, y - 10, '#a5d8ff', 16, 'spark'); sfx('thunder'); shake = Math.max(shake, 8);
   suppressUlt = true;
-  forEachEnemy(o => { if (!o.flying && Math.hypot(o.x - x, o.y - y) < 100 + o.r) damageEnemy(o, Math.round(atkDmg() * 1.1), Math.atan2(o.y - y, o.x - x), 200, true); });
+  forEachEnemy(o => { if (!o.flying && Math.hypot(o.x - x, o.y - y) < 100 + o.r) damageEnemy(o, Math.round(atkDmg() * 1.5), Math.atan2(o.y - y, o.x - x), 200, true); });
   suppressUlt = false;
 }
 function shockwave() {
-  shootProjectile('quake', player.x + Math.cos(player.facing) * 24, player.y + Math.sin(player.facing) * 24, player.facing, 520, Math.round(atkDmg() * 1.3), 0.9, 30);
+  shootProjectile('quake', player.x + Math.cos(player.facing) * 24, player.y + Math.sin(player.facing) * 24, player.facing, 520, Math.round(atkDmg() * 1.7), 0.9, 30);
   const p = projectiles[projectiles.length - 1]; p.friendly = true; p.pierce = true; p.hit = []; p.col = '#ffd43b'; sfx('boom');
 }
 

@@ -74,7 +74,7 @@
   .tm-f:hover, .tm-f.hi { border-color: var(--gold); background: linear-gradient(90deg, rgba(80,40,20,0.7), rgba(16,11,22,0.8)); }
   .tm-f svg { width: 40px; height: 40px; filter: drop-shadow(0 0 6px rgba(255,120,30,0.7)); }
   .tm-f .fn { font-weight: 800; letter-spacing: 0.14em; color: var(--bone); font-size: 14px; } .tm-f .fd { font-family: Georgia, serif; font-style: italic; font-size: 11px; color: #a89c88; }
-  .tm-f .fp { display: flex; gap: 3px; margin-top: 5px; } .tm-f .fp i { width: 18px; height: 5px; background: #2a2230; transform: skewX(-20deg); } .tm-f .fp i.on { background: var(--ember); box-shadow: 0 0 6px var(--ember); }
+  .tm-f > div { min-width: 0; } .tm-f .fp { display: flex; gap: 3px; margin-top: 5px; min-width: 0; } .tm-f .fp i { flex: 0 1 14px; min-width: 5px; height: 5px; background: #2a2230; transform: skewX(-20deg); } .tm-f .fp i.on { background: var(--ember); box-shadow: 0 0 6px var(--ember); }
   .tm-buy { font-family: var(--serif); font-weight: 800; font-size: 12px; letter-spacing: 0.12em; padding: 8px 14px; border: 1px solid var(--ember2); background: rgba(255,120,30,0.18); color: var(--gold); cursor: pointer; min-width: 92px; }
   .tm-buy:hover:not(:disabled) { background: rgba(255,120,30,0.5); } .tm-buy:disabled { opacity: 0.35; cursor: not-allowed; border-color: #555; color: #999; background: none; }
   .tm-bal { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); font-weight: 800; letter-spacing: 0.1em; }
@@ -111,3 +111,4 @@
   #tm-code { width: 100%; background: rgba(0,0,0,0.4); color: #cbbfae; border: 1px solid #4a3d3a; font-family: monospace; font-size: 10px; padding: 6px; resize: none; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
 
   .omen { margin-top: 14px; padding: 10px 12px; border: 1px solid rgba(255,120,30,0.35); background: linear-gradient(90deg, rgba(120,20,10,0.35), rgba(0,0,0,0.3)); } .omen.on { border-color: #ff7a1a; box-shadow: 0 0 22px rgba(255,100,20,0.3); } .omen-h { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 10px; letter-spacing: 0.22em; color: #ffb347; } .omen-h em { font-style: normal; color: #ffd76a; } .omen-b { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; } .omen-b b { display: block; color: var(--gold); font-size: 17px; letter-spacing: 0.06em; } .omen-b small { color: #b8ac98; font-size: 12px; } .omen-b button { flex: none; min-height: 44px; } .omen-b button small { display: block; font-size: 9px; letter-spacing: 0.2em; color: inherit; opacity: .8; }
+  @media (max-width: 480px) { .tm-f { grid-template-columns: 36px 1fr; gap: 6px 10px; } .tm-f > .tm-buy { grid-column: 2; justify-self: start; padding: 6px 12px; } }

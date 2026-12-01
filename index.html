@@ -255,7 +255,7 @@
   .tm-f:hover, .tm-f.hi { border-color: var(--gold); background: linear-gradient(90deg, rgba(80,40,20,0.7), rgba(16,11,22,0.8)); }
   .tm-f svg { width: 40px; height: 40px; filter: drop-shadow(0 0 6px rgba(255,120,30,0.7)); }
   .tm-f .fn { font-weight: 800; letter-spacing: 0.14em; color: var(--bone); font-size: 14px; } .tm-f .fd { font-family: Georgia, serif; font-style: italic; font-size: 11px; color: #a89c88; }
-  .tm-f .fp { display: flex; gap: 3px; margin-top: 5px; } .tm-f .fp i { width: 18px; height: 5px; background: #2a2230; transform: skewX(-20deg); } .tm-f .fp i.on { background: var(--ember); box-shadow: 0 0 6px var(--ember); }
+  .tm-f > div { min-width: 0; } .tm-f .fp { display: flex; gap: 3px; margin-top: 5px; min-width: 0; } .tm-f .fp i { flex: 0 1 14px; min-width: 5px; height: 5px; background: #2a2230; transform: skewX(-20deg); } .tm-f .fp i.on { background: var(--ember); box-shadow: 0 0 6px var(--ember); }
   .tm-buy { font-family: var(--serif); font-weight: 800; font-size: 12px; letter-spacing: 0.12em; padding: 8px 14px; border: 1px solid var(--ember2); background: rgba(255,120,30,0.18); color: var(--gold); cursor: pointer; min-width: 92px; }
   .tm-buy:hover:not(:disabled) { background: rgba(255,120,30,0.5); } .tm-buy:disabled { opacity: 0.35; cursor: not-allowed; border-color: #555; color: #999; background: none; }
   .tm-bal { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); font-weight: 800; letter-spacing: 0.1em; }
@@ -500,6 +500,8 @@
   .bc-mast small { display: block; margin-top: 3px; font-family: inherit; font-size: 11px; letter-spacing: 0; color: #fff3d6; opacity: .9; }
   .bc-mast.now { color: #ffd43b; font-weight: 700; letter-spacing: .14em; border: 1px solid rgba(255,212,59,.55); border-radius: 4px; background: rgba(255,212,59,.08); box-shadow: 0 0 14px rgba(255,212,59,.25) inset; }
   #card-container .card.mastery { box-shadow: 0 0 0 1px #ffd43b, 0 0 26px rgba(255,212,59,.45), 0 8px 20px rgba(0,0,0,.6); }
+  @media (max-width: 480px) { .tm-f { grid-template-columns: 36px 1fr; gap: 6px 10px; } .tm-f > .tm-buy { grid-column: 2; justify-self: start; padding: 6px 12px; } }
+  .tm-f .fmw { margin-top: 4px; font-size: 11px; color: #c9a86a; font-style: italic; } .tm-f .fmw.on { color: #ffd43b; font-style: normal; font-weight: 700; }
   .ub.mast { border-color: rgba(255,212,59,.7); box-shadow: 0 0 8px rgba(255,212,59,.35); }
   .hh-bar.warded { box-shadow: 0 0 0 2px #ff6b81, 0 0 12px rgba(255,107,129,.6); }
   #up-build { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; max-width: 560px; font-family: var(--serif); }
@@ -1439,7 +1441,7 @@ function triggerDash() {
   player.facing = dir; player.dashCd = player.dashMaxCd; player.dashTime = 0.18; player.bashHit = []; noteMove('dash');
   player.invuln = Math.max(player.invuln, 0.3); masteryDash();
   player.dashVx = Math.cos(dir) * 680; player.dashVy = Math.sin(dir) * 680;
-  if (gM().warp) { player.warpT = 1.2; addRing(player.x, player.y, 120, '#ffd76a', 0.5, 4); } // Hourglass legendary: foes and their shots slow down
+  if (gM().warp) { player.warpT = 2; addRing(player.x, player.y, 120, '#ffd76a', 0.5, 4); } // Hourglass legendary: foes and their shots slow down
   addRing(player.x, player.y, 70, '#74c0fc', 0.3, 5);
   spawnBurst(player.x, player.y, '#74c0fc', 12); sfx('dash');
 }
@@ -1473,7 +1475,7 @@ function triggerSpin() {
 // Dragons toughen up against offence-heavy builds so a strong build still gets a real fight.
 function dragonPowerMul() {
   const u = player.upg || {}, evos = Object.keys(player.evo || {}).length;
-  return 1 + 0.08 * (u.dmg || 0) + 0.06 * (u.arcane || 0) + 0.04 * (u.crit || 0) + 0.35 * evos + 0.05 * (u.lightning || 0) + 0.12 * masteryCount();
+  return 1 + 0.08 * (u.dmg || 0) + 0.06 * (u.arcane || 0) + 0.04 * (u.crit || 0) + 0.35 * evos + 0.05 * (u.lightning || 0) + 0.12 * masteryCount() + (shieldLvl() >= SHIELD_MAX ? 0.12 : 0);
 }
 let stormId = 0;
 function triggerUlt() {
@@ -1495,7 +1497,7 @@ function triggerUlt() {
 }
 function gainUlt(n) {
   if (suppressUlt) return;
-  player.ult = Math.min(100, player.ult + n * player.ultGain * (1 + gM().ult) * (player.evo && player.evo.comet ? 1.5 : 1) * (enemies.some(e => e.type === 'dragon') ? 0.5 : 1));
+  player.ult = Math.min(100, player.ult + n * player.ultGain * (1 + gM().ult) * (player.evo && player.evo.comet ? 1.75 : 1) * (enemies.some(e => e.type === 'dragon') ? 0.5 : 1));
   if (player.ult >= 100 && !ultReadyShown) {
     ultReadyShown = true; sfx('ready'); addFloatText(player.x, player.y - 70, 'METEOR READY! [Q]', '#ffd43b', 18);
   }
@@ -1588,7 +1590,7 @@ function damageEnemy(e, amount, angle, knockback, bypassShield, crit, src) {
     dmg = Math.round(amount * 1.35); addFloatText(e.x, e.y - 44, 'FLANK CRIT!', '#ffa94d');
   }
   if (e.type === 'dragon' && e.aiState === 'recover') dmg = Math.round(dmg * 1.45);
-  if (player.g && player.g.exec && e.hp < e.maxHp * 0.3) dmg = Math.round(dmg * 1.5);
+  if (player.g && player.g.exec && e.hp < e.maxHp * 0.35) dmg = Math.round(dmg * 1.8);
   if (e.barrier > 0) { const ab = Math.min(e.barrier, dmg); e.barrier -= ab; dmg -= ab; e.hitFlash = 0.1; spawnBurst(e.x, e.y - 30, '#d0bfff', 6, 'spark'); if (e.barrier <= 0) addFloatText(e.x, e.y - 50, 'BARRIER DOWN', '#d0bfff', 14); if (dmg <= 0) return true; }
   e.hp -= dmg; e.hitFlash = 0.16;
   const kb = e.type === 'dragon' ? 0.12 : (e.type === 'rare' ? 0.3 : (e.type === 'brute' ? 0.55 : 1));
@@ -1625,11 +1627,11 @@ function killEnemy(e) {
   if (Math.random() < 0.12 || e.type === 'dragon') pickups.push({ x: e.x + 22, y: e.y, type: 'potion', bob: 1 });
   if (e.type !== 'dragon' && Math.random() < (e.elite ? 0.35 : 0.1)) pickups.push({ x: e.x, y: e.y + 20, type: 'shield', bob: 2 });
   if (e.elite) {
-    if (Math.random() < 0.4 * (1 + gM().luck)) spawnLoot(e.x - 20, e.y + 8, 0.35); addFloatText(e.x, e.y - 70, e.eName + ' SLAIN', ELITE_AFFIX[e.eAff].col, 16);
+    if (goldenTouch() || Math.random() < 0.4 * (1 + gM().luck)) spawnLoot(e.x - 20, e.y + 8, goldenTouch() ? 0.6 : 0.35); addFloatText(e.x, e.y - 70, e.eName + ' SLAIN', ELITE_AFFIX[e.eAff].col, 16);
     if (e.eAff === 'explosive' && !e.exploded) { e.exploded = true; explosionFx(e.x, e.y, 120, '#ff922b', false); if (Math.hypot(player.x - e.x, player.y - e.y) < 128) damagePlayer(e.damage, e.x, e.y); hurtAllies(e.x, e.y, 120, e.damage); }
   } else if (e.type !== 'dragon' && Math.random() < 0.015 * (1 + gM().luck)) spawnLoot(e.x - 16, e.y + 8, 0);
   if (e.rare) rareSlain(e);
-  if (player.evo && player.evo.aegis) { healPlayer(Math.round(player.maxHp * 0.06)); player.barrier = 1.5; }
+  if (player.evo && player.evo.aegis) { healPlayer(Math.round(player.maxHp * 0.08)); player.barrier = 2.5; }
   if (e.type === 'dragon') { bossKills++; spawnLoot(e.x, e.y + 14, 0.8); }
   if (e.type === 'bomber' && !e.exploded) {
     e.exploded = true; explosionFx(e.x, e.y, 110, '#ff922b', false); blastWalls(e.x, e.y, 110, 60);
@@ -1670,11 +1672,11 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
   spawnBurst(player.x, player.y - 24, '#ff2a2a', 14, 'spark'); sfx('hurt');
   addFloatText(player.x, player.y - 46, `-${dmg}`, '#ff6b6b', 20);
   if (player.hp <= 0 && player.g && player.g.phoenix && !player.phoenixUsed) {
-    player.phoenixUsed = true; player.hp = Math.round(player.maxHp * 0.5); player.invuln = 2;
+    player.phoenixUsed = true; player.hp = Math.round(player.maxHp * 0.7); player.invuln = 2.5; risingBlast('#ff922b');
     addFloatText(player.x, player.y - 80, 'PHOENIX HEART!', '#ff922b', 24); flash('#ff922b', 0.6); explosionFx(player.x, player.y, 150, '#ff922b', true); return;
   }
   if (player.hp <= 0 && meta.wind && !player.windUsed) {
-    player.windUsed = true; player.hp = Math.round(player.maxHp * 0.4); player.invuln = 2;
+    player.windUsed = true; player.hp = Math.round(player.maxHp * (meta.wind >= 2 ? 0.7 : 0.4)); player.invuln = 2; if (meta.wind >= 2) risingBlast('#69db7c');
     addFloatText(player.x, player.y - 80, 'SECOND WIND!', '#69db7c', 24); flash('#69db7c', 0.5); addRing(player.x, player.y, 160, '#69db7c', 0.6, 8); return;
   }
   if (player.hp <= 0) {
@@ -1756,12 +1758,12 @@ const BUFFS = {
   charm: { icon: '🍀', name: 'Lucky Charm', desc: '+40% gold from kills', waves: 2, cost: 35, per: 5 },
   mark:  { icon: '🎯', name: "Hunter's Mark", desc: '+10% crit chance', waves: 2, cost: 50, per: 7 },
   // temporary shield power-ups (sold in the shield section, never among the brews)
-  ward:    { icon: '🔰', name: 'Warding Rune', desc: '+15% shield block chance', waves: 2, cost: 45, per: 6, shield: true },
+  ward:    { icon: '🔰', name: 'Warding Rune', desc: '+20% shield block chance', waves: 2, cost: 45, per: 6, shield: true },
   bulwark: { icon: '🧱', name: 'Bulwark Oil', desc: 'Shield blocks stop the whole hit', waves: 2, cost: 55, per: 7, shield: true },
-  spiked:  { icon: '📌', name: 'Spiked Rim', desc: 'Every block strikes back for 80% damage', waves: 2, cost: 50, per: 6, shield: true },
+  spiked:  { icon: '📌', name: 'Spiked Rim', desc: 'Every block strikes back for 120% damage', waves: 2, cost: 50, per: 6, shield: true },
   aegis:   { icon: '☀️', name: 'Sunward Aegis', desc: 'Block hits from every side, not just the front', waves: 2, cost: 55, per: 7, shield: true },
   mirror:  { icon: '🪞', name: 'Mirror Polish', desc: 'Blocked arrows and fireballs fly back at your foes', waves: 2, cost: 50, per: 6, shield: true },
-  mend:    { icon: '💚', name: 'Mending Boss', desc: 'Every block heals 4% of your max HP', waves: 2, cost: 50, per: 6, shield: true },
+  mend:    { icon: '💚', name: 'Mending Boss', desc: 'Every block heals 6% of your max HP', waves: 2, cost: 50, per: 6, shield: true },
   quake:   { icon: '💥', name: 'Quaking Bash', desc: 'Your Dash hit sends a shockwave that stuns foes around it', waves: 2, cost: 45, per: 6, shield: true }
 };
 const HIRES = {
@@ -1896,7 +1898,7 @@ const FORMATION = [[-70, 46], [72, 50], [0, -62]];
 
 function squadLvl() { return player.upg.squad || 0; }
 function compMaxHp(c) { return Math.round(CTYPES[c.type].hp * (1 + 0.07 * (c.lvl - 1)) * (1 + 0.18 * squadLvl())); }
-function compDmg(c) { return Math.round(CTYPES[c.type].dmg * (1 + 0.06 * (c.lvl - 1)) * (1 + 0.15 * squadLvl()) * (player.evo && player.evo.legion ? 1.5 : 1)); }
+function compDmg(c) { return Math.round(CTYPES[c.type].dmg * (1 + 0.06 * (c.lvl - 1)) * (1 + 0.15 * squadLvl()) * (player.evo && player.evo.legion ? 1.75 : 1)); }
 
 const NAMES_F = ['Mira', 'Elara', 'Brynn', 'Isolde', 'Tamsin', 'Wren', 'Freya', 'Sable', 'Rowan', 'Ysolde'];
 const NAMES_M = ['Aldric', 'Bram', 'Cedric', 'Dunstan', 'Edric', 'Garrick', 'Hale', 'Osric', 'Tobin', 'Wulf'];
@@ -3617,10 +3619,12 @@ function runEmbers() {
 }
 
 const FORGE = [
-  { id: 'vit', name: 'Vitality', desc: '+12 starting max HP', max: 5, cost: l => 40 + 30 * l },
-  { id: 'might', name: 'Might', desc: '+5% damage', max: 5, cost: l => 50 + 35 * l },
-  { id: 'fort', name: 'Fortune', desc: '+10% gold', max: 5, cost: l => 40 + 30 * l },
-  { id: 'wind', name: 'Second Wind', desc: 'Once per run, rise at 40% HP', max: 1, cost: () => 150 }
+  // v2 had max 5 (Second Wind 1), +12 HP and +5% damage a level: see docs/POWER_LEDGER.md. Levels 6..10 cost more
+  // and level 10 (Second Wind 2) forges a MASTERWORK, a lasting power for every future hunt (forgeMasterwork()).
+  { id: 'vit', name: 'Vitality', desc: '+15 starting max HP', max: 10, cost: l => 40 + 30 * l + (l >= 5 ? 40 * (l - 4) : 0), mw: 'Heartwood: out of the fray, regain 1.5% max HP a second' },
+  { id: 'might', name: 'Might', desc: '+6% damage', max: 10, cost: l => 50 + 35 * l + (l >= 5 ? 45 * (l - 4) : 0), mw: "Forgemaster's Edge: every new hunt starts with Sharpened Steel II" },
+  { id: 'fort', name: 'Fortune', desc: '+10% gold', max: 10, cost: l => 40 + 30 * l + (l >= 5 ? 40 * (l - 4) : 0), mw: 'Golden Touch: every elite drops treasure' },
+  { id: 'wind', name: 'Second Wind', desc: 'Once per run, rise at 40% HP', max: 2, cost: l => l ? 400 : 150, mw: 'Phoenix Wind: rise at 70% HP and blast foes away' }
 ];
 
 // ---------- player extras ----------
@@ -3628,13 +3632,13 @@ function zeroG() { return { dmg: 0, crit: 0, atkspd: 0, vamp: 0, hp: 0, dr: 0, s
 function initPlayerExtras(p) {
   const w = WEAPONS[selectedWeapon] || WEAPONS.sword;
   p.weapon = selectedWeapon; p.atkRate = w.rate; p.range = w.range; p.damage = Math.round(28 * w.dmg); p.crit = w.crit; p.cone = w.cone;
-  p.maxHp = 150 + 12 * meta.vit; p.hp = p.maxHp;
+  p.maxHp = 150 + 15 * meta.vit; p.hp = p.maxHp;
   p.cast = 3; p.castT = 0; p.g = zeroG(); p.gearHp = 0; p.barrier = 0; p.shieldT = 0; p.shieldLvl = 1; p.blockFx = 0; p.riposte = 0; p.lastMove = ''; p.lastMoveT = -99; p.combosDone = 0; p.windUsed = false; p.phoenixUsed = false; p.swings = 0; p.evo = {}; p.ward = 0;
   return p;
 }
 const gM = () => player.g || zeroG();
 const wepReady = k => !WEAPONS[k].reqWave || bestWave >= WEAPONS[k].reqWave;
-function atkDmg() { return Math.round(player.damage * (1 + gM().dmg + meta.might * 0.05) * (hasBuff('brew') ? 1.2 : 1) * (frenzyT > 0 ? 1.4 : 1)); }
+function atkDmg() { return Math.round(player.damage * (1 + gM().dmg + meta.might * 0.06) * (hasBuff('brew') ? 1.2 : 1) * (frenzyT > 0 ? 1.4 : 1)); }
 function critCh() { return player.riposte > 0 ? 1 : Math.min(0.85, player.crit + gM().crit + (hasBuff('mark') ? 0.1 : 0)); }
 function vampAmt() { return player.vamp + gM().vamp; }
 function cdrMul() { return 1 - gM().cdr; }
@@ -3646,12 +3650,12 @@ const SLOTS = ['weapon', 'armor', 'trinket'];
 const SLOT_ICON = { weapon: '🗡️', armor: '🛡️', trinket: '📿' };
 const RARITY = [{ n: 'Common', c: '#dee2e6' }, { n: 'Magic', c: '#4dabf7' }, { n: 'Rare', c: '#ffd43b' }, { n: 'Legendary', c: '#ff922b' }];
 const AFFIX = {
-  dmg: { label: 'Damage', base: 0.08, pct: true }, crit: { label: 'Crit Chance', base: 0.05, pct: true }, atkspd: { label: 'Attack Speed', base: 0.07, pct: true }, vamp: { label: 'Life on Hit', base: 1.5, pct: false },
-  hp: { label: 'Max Health', base: 18, pct: false }, dr: { label: 'Damage Reduction', base: 0.04, pct: true }, spd: { label: 'Move Speed', base: 0.05, pct: true }, regen: { label: 'HP / sec', base: 0.8, pct: false },
-  cdr: { label: 'Cooldown Reduction', base: 0.06, pct: true }, gold: { label: 'Gold Find', base: 0.1, pct: true }, ult: { label: 'Meteor Charge', base: 0.12, pct: true }, luck: { label: 'Loot Luck', base: 0.08, pct: true }
+  dmg: { label: 'Damage', base: 0.1, pct: true }, crit: { label: 'Crit Chance', base: 0.0625, pct: true }, atkspd: { label: 'Attack Speed', base: 0.0875, pct: true }, vamp: { label: 'Life on Hit', base: 1.9, pct: false },
+  hp: { label: 'Max Health', base: 22.5, pct: false }, dr: { label: 'Damage Reduction', base: 0.05, pct: true }, spd: { label: 'Move Speed', base: 0.0625, pct: true }, regen: { label: 'HP / sec', base: 1, pct: false },
+  cdr: { label: 'Cooldown Reduction', base: 0.075, pct: true }, gold: { label: 'Gold Find', base: 0.125, pct: true }, ult: { label: 'Meteor Charge', base: 0.15, pct: true }, luck: { label: 'Loot Luck', base: 0.1, pct: true }
 };
 const SLOT_POOL = { weapon: ['dmg', 'crit', 'atkspd', 'vamp'], armor: ['hp', 'dr', 'spd', 'regen'], trinket: ['cdr', 'gold', 'ult', 'luck'] };
-const LEGEND = { weapon: { id: 'exec', name: 'Executioner', desc: '+50% damage to foes below 30% HP' }, armor: { id: 'phoenix', name: 'Phoenix Heart', desc: 'Rise once per wave at 50% HP' }, trinket: { id: 'warp', name: 'Hourglass', desc: 'Dashing slows time' } };
+const LEGEND = { weapon: { id: 'exec', name: 'Executioner', desc: '+80% damage to foes below 35% HP' }, armor: { id: 'phoenix', name: 'Phoenix Heart', desc: 'Rise once per wave at 70% HP in a burst of flame' }, trinket: { id: 'warp', name: 'Hourglass', desc: 'Dashing slows time for 2 seconds' } };
 const ITEM_NAMES = { weapon: ['Edge', 'Fang', 'Cleaver', 'Brand', 'Reaver'], armor: ['Plate', 'Mantle', 'Aegis', 'Hauberk', 'Bulwark'], trinket: ['Charm', 'Sigil', 'Amulet', 'Idol', 'Talisman'] };
 const ITEM_PREFIX = ['Worn', 'Hardened', 'Gleaming', 'Runed', 'Dragonbone'];
 
@@ -3693,7 +3697,7 @@ function offerItem(it) {
 function recalcGear() {
   const g = zeroG();
   for (const s of SLOTS) { const it = gear[s]; if (!it) continue; for (const a of it.aff) g[a.k] += a.v; if (it.legend) g[it.legend.id] = true; }
-  g.dr = Math.min(0.2, g.dr); g.cdr = Math.min(0.25, g.cdr);
+  g.dr = Math.min(0.25, g.dr); g.cdr = Math.min(0.3, g.cdr); // v2 caps were 20% / 25%
   player.g = g;
   const delta = g.hp - player.gearHp; player.maxHp += delta;
   player.hp = Math.max(1, Math.min(player.maxHp, player.hp + Math.max(0, delta))); player.gearHp = g.hp;
@@ -3722,11 +3726,11 @@ function makeElite(en) {
 
 // ---------- evolutions (Vampire Survivors style: complete a build, unlock a transformation) ----------
 const EVOS = [
-  { id: 'tempest', icon: '🌩️', title: 'EVOLUTION: Tempest', desc: 'Critical hits call down a lightning strike that blasts the area.', req: () => (player.upg.lightning || 0) >= 3 && (player.upg.crit || 0) >= 2 },
-  { id: 'aegis', icon: '🩸', title: 'EVOLUTION: Crimson Aegis', desc: 'Kills heal 6% max HP and grant a brief 50% damage-reduction barrier.', req: () => (player.upg.vamp || 0) >= 3 && (player.upg.armor || 0) >= 2 },
-  { id: 'world', icon: '🌍', title: 'EVOLUTION: Worldsplitter', desc: 'Every 3rd swing unleashes a piercing shockwave.', req: () => (player.upg.cleave || 0) >= 2 && (player.upg.dmg || 0) >= 3 },
-  { id: 'comet', icon: '☄️', title: 'EVOLUTION: Starfall', desc: 'Meteor Storm drops double the meteors and charges faster.', req: () => (player.upg.arcane || 0) >= 2 && (player.upg.swift || 0) >= 1 },
-  { id: 'legion', icon: '⚜️', title: 'EVOLUTION: Legion', desc: 'Companions deal +50% damage and rise instantly once per wave.', req: () => companions.length > 0 && (player.upg.squad || 0) >= 2 }
+  { id: 'tempest', icon: '🌩️', title: 'EVOLUTION: Tempest', desc: 'Critical hits call down a lightning strike (150% damage) that blasts the area.', req: () => (player.upg.lightning || 0) >= 3 && (player.upg.crit || 0) >= 2 },
+  { id: 'aegis', icon: '🩸', title: 'EVOLUTION: Crimson Aegis', desc: 'Kills heal 8% max HP and grant a 2.5s 50% damage-reduction barrier.', req: () => (player.upg.vamp || 0) >= 3 && (player.upg.armor || 0) >= 2 },
+  { id: 'world', icon: '🌍', title: 'EVOLUTION: Worldsplitter', desc: 'Every 3rd swing unleashes a piercing shockwave (170% damage).', req: () => (player.upg.cleave || 0) >= 2 && (player.upg.dmg || 0) >= 3 },
+  { id: 'comet', icon: '☄️', title: 'EVOLUTION: Starfall', desc: 'Meteor Storm drops double the meteors and charges 75% faster.', req: () => (player.upg.arcane || 0) >= 2 && (player.upg.swift || 0) >= 1 },
+  { id: 'legion', icon: '⚜️', title: 'EVOLUTION: Legion', desc: 'Companions deal +75% damage and rise instantly once per wave.', req: () => companions.length > 0 && (player.upg.squad || 0) >= 2 }
 ];
 function availableEvos() { return EVOS.filter(e => !player.evo[e.id] && e.req()); }
 function lightningStrike(x, y) {
@@ -3734,11 +3738,11 @@ function lightningStrike(x, y) {
   glows.push({ x, y: y - 10, r: 170, life: 0.3, maxLife: 0.3, color: '#a5d8ff' }); addRing(x, y, 100, '#a5d8ff', 0.35, 8);
   spawnBurst(x, y - 10, '#a5d8ff', 16, 'spark'); sfx('thunder'); shake = Math.max(shake, 8);
   suppressUlt = true;
-  forEachEnemy(o => { if (!o.flying && Math.hypot(o.x - x, o.y - y) < 100 + o.r) damageEnemy(o, Math.round(atkDmg() * 1.1), Math.atan2(o.y - y, o.x - x), 200, true); });
+  forEachEnemy(o => { if (!o.flying && Math.hypot(o.x - x, o.y - y) < 100 + o.r) damageEnemy(o, Math.round(atkDmg() * 1.5), Math.atan2(o.y - y, o.x - x), 200, true); });
   suppressUlt = false;
 }
 function shockwave() {
-  shootProjectile('quake', player.x + Math.cos(player.facing) * 24, player.y + Math.sin(player.facing) * 24, player.facing, 520, Math.round(atkDmg() * 1.3), 0.9, 30);
+  shootProjectile('quake', player.x + Math.cos(player.facing) * 24, player.y + Math.sin(player.facing) * 24, player.facing, 520, Math.round(atkDmg() * 1.7), 0.9, 30);
   const p = projectiles[projectiles.length - 1]; p.friendly = true; p.pierce = true; p.hit = []; p.col = '#ffd43b'; sfx('boom');
 }
 
@@ -4355,8 +4359,8 @@ function twinBlades() { return !!player && player.weapon === 'daggers'; }
 function guardName(l) { return (twinBlades() ? BRACER_NAMES : SHIELD_NAMES)[l === undefined ? shieldLvl() : l]; }
 function blockChance(l) {
   const s = l === undefined ? shieldLvl() : l;
-  const base = (s > 0 ? 0.06 + 0.06 * s : 0) * (twinBlades() ? 0.85 : 1);
-  return Math.min(0.55, base + (hasBuff('ward') ? 0.15 : 0));
+  const base = (s > 0 ? 0.08 + 0.07 * s : 0) * (twinBlades() ? 0.85 : 1); // v2 was 6% + 6% a level, cap 55% (docs/POWER_LEDGER.md)
+  return Math.min(0.65, base + (hasBuff('ward') ? 0.2 : 0));
 }
 function shieldTemperCost() { return 90 + 70 * shieldLvl() + wave * 6; }
 var incomingProj = null; // the enemy projectile currently striking the hero (set by the projectile loop)
@@ -4379,19 +4383,20 @@ function shieldBlock(fromX, fromY) {
     if (!(player.riposte > 0)) addFloatText(player.x, player.y - 72, 'RIPOSTE!', '#ffd43b', 15);
     player.riposte = RIPOSTE_T;
   }
-  if (hasBuff('mend')) { healPlayer(Math.round(player.maxHp * 0.04)); spawnBurst(player.x, player.y - 30, '#69db7c', 6, 'spark'); }
+  shieldRetribution();
+  if (hasBuff('mend')) { healPlayer(Math.round(player.maxHp * 0.06)); spawnBurst(player.x, player.y - 30, '#69db7c', 6, 'spark'); }
   if (hasBuff('mirror') && incomingProj && !incomingProj.friendly) { // the polished face sends the shot straight back
     const p = incomingProj; let tgt = null, bd = 1e9;
     for (const e of enemies) if (!e.flying) { const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < bd) { bd = d; tgt = e; } }
     const a = tgt ? Math.atan2(tgt.y - player.y, tgt.x - player.x) : ang;
     projectiles.push({ kind: p.kind, x: player.x + Math.cos(a) * 30, y: player.y + Math.sin(a) * 30, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520,
-      dmg: Math.round(atkDmg() * 1.3), life: 1.6, r: p.r, friendly: true, ang: a });
+      dmg: Math.round(atkDmg() * 1.6), life: 1.6, r: p.r, friendly: true, ang: a });
     addFloatText(player.x, player.y - 90, 'MIRRORED!', '#a5d8ff', 14);
   }
   if (hasBuff('spiked')) { // the spiked rim bites back at whoever struck
     let t = null, bd = 140;
     for (const e of enemies) { if (e.flying) continue; const d = Math.hypot(e.x - fromX, e.y - fromY); if (d < bd) { bd = d; t = e; } }
-    if (t) { damageEnemy(t, Math.round(atkDmg() * 0.8), Math.atan2(t.y - player.y, t.x - player.x), 260, true); spawnBurst(t.x, t.y - 20, '#ff8787', 8, 'spark'); }
+    if (t) { damageEnemy(t, Math.round(atkDmg() * 1.2), Math.atan2(t.y - player.y, t.x - player.x), 260, true); spawnBurst(t.x, t.y - 20, '#ff8787', 8, 'spark'); }
   }
   return soak;
 }
@@ -4489,7 +4494,7 @@ function shieldShopItems() {
   const l = shieldLvl(), items = [], tb = twinBlades(), gn = guardName, what = tb ? 'Vambraces' : 'Shield';
   const reach = tb ? 'frontal and flank hits (halved, and each parry opens a Riposte)' : 'frontal hits (halved)';
   items.push({ key: 'sht', icon: tb ? '🥋' : '🛡️', name: l >= SHIELD_MAX ? gn(l) + ' (max)' : `Temper ${what} → ${gn(l + 1)}`,
-    desc: l >= SHIELD_MAX ? `Blocks ${Math.round(blockChance(l) * 100)}% of ${reach}. They can be made no stronger.` : `Block ${Math.round(blockChance(l) * 100)}% → ${Math.round(blockChance(l + 1) * 100)}% of ${reach}, harder ${tb ? 'Shadow Step' : 'Shield Bash'}${l + 1 === 3 ? (tb ? ', and it now cuts enemy shield straps' : ', and it now shatters enemy shields') : ''}`,
+    desc: l >= SHIELD_MAX ? `Blocks ${Math.round(blockChance(l) * 100)}% of ${reach}. Mastered: ${retriName()} blasts every ${RETRI_EVERY}th block.` : `Block ${Math.round(blockChance(l) * 100)}% → ${Math.round(blockChance(l + 1) * 100)}% of ${reach}, harder ${tb ? 'Shadow Step' : 'Shield Bash'}${l + 1 === 3 ? (tb ? ', and it now cuts enemy shield straps' : ', and it now shatters enemy shields') : ''}${l + 1 === SHIELD_MAX ? `. MASTERY · ${retriName()}: every ${RETRI_EVERY}th block unleashes a stunning blast` : ''}`,
     tag: `Level ${l}/${SHIELD_MAX} · lasts the whole run`, cost: shieldTemperCost(), ok: () => shieldLvl() < SHIELD_MAX, no: 'Fully tempered',
     fn: () => { player.shieldLvl = Math.min(SHIELD_MAX, shieldLvl() + 1); } });
   for (const k of [shopOffer.sp, shopOffer.sp2]) {
@@ -5103,6 +5108,7 @@ function masteryUlt() {
   player.invuln = Math.max(player.invuln, 2); addRing(player.x, player.y, 140, '#d0bfff', 0.6, 8);
 }
 function stepMastery(dt) {
+  stepHeartwood(dt);
   if (player.mastPend && player.mastPend.length && state === 'play' && bannerT <= 0.2) {
     const m = MASTERY[player.mastPend.shift()]; bannerText = 'MASTERY: ' + m.name.toUpperCase(); bannerSub = m.desc; bannerT = bannerMax = 3.2; sfx('ready');
   }
@@ -5120,6 +5126,50 @@ function masteryCardHtml(u) {
 }
 function masteryBuildHtml() {
   return Object.keys(MASTERY).filter(mastered).map(id => `<span class="ub mast" title="${MASTERY[id].name}: ${MASTERY[id].desc}">${MASTERY[id].icon}<b>👑</b></span>`).join('');
+}
+
+// ======================= SHIELD MASTERY & FORGE MASTERWORKS =======================
+// A shield tempered to SHIELD_MAX crowns into Retribution (vambraces: Blade Storm): every RETRI_EVERY-th block
+// erupts in a blast that hurts and staggers everything close. The Forge now runs to level 10, and level 10
+// (Second Wind 2) forges a MASTERWORK that rides with every hunt after it.
+const RETRI_EVERY = 4, RETRI_R = 150;
+function retriName() { return twinBlades() ? 'Blade Storm' : 'Retribution'; }
+function shieldMastered() { return !!player && shieldLvl() >= SHIELD_MAX; }
+function shieldRetribution() {
+  if (!shieldMastered()) return;
+  player.blocks = (player.blocks || 0) + 1;
+  if (player.blocks % RETRI_EVERY) return;
+  const col = twinBlades() ? '#e9ecef' : '#ffd43b';
+  addRing(player.x, player.y, RETRI_R, col, 0.5, 10); glows.push({ x: player.x, y: player.y - 16, r: RETRI_R, life: 0.3, maxLife: 0.3, color: col });
+  addFloatText(player.x, player.y - 74, retriName().toUpperCase() + '!', col, 20); sfx('boom'); shake = Math.max(shake, 9);
+  forEachEnemy(e => {
+    if (e.flying) return;
+    const d = Math.hypot(e.x - player.x, e.y - player.y); if (d > RETRI_R + e.r) return;
+    if (e.type !== 'dragon' && !e.rare) e.stun = Math.max(e.stun || 0, 0.9);
+    damageEnemy(e, Math.round(atkDmg() * 1.5), Math.atan2(e.y - player.y, e.x - player.x), 420, true);
+  });
+}
+const forgeMastered = id => { const f = FORGE.find(x => x.id === id); return !!f && (meta[id] || 0) >= f.max; };
+function goldenTouch() { return forgeMastered('fort'); }
+// Phoenix Heart and Phoenix Wind: the hero rises in a blast that throws back and staggers everything near
+function risingBlast(col) {
+  addRing(player.x, player.y, 230, col, 0.6, 10); flash(col, 0.4);
+  forEachEnemy(e => {
+    if (e.flying) return;
+    const d = Math.hypot(e.x - player.x, e.y - player.y); if (d > 230 + e.r) return;
+    if (e.type !== 'dragon') { e.stun = Math.max(e.stun || 0, 1.2); const a = Math.atan2(e.y - player.y, e.x - player.x); e.vx += Math.cos(a) * 600; e.vy += Math.sin(a) * 600; }
+    damageEnemy(e, Math.round(atkDmg() * 1.2), Math.atan2(e.y - player.y, e.x - player.x), 300, true);
+  });
+}
+// a new hunt (not a resumed saga): masterworks that grant something at the start
+function forgeMasterworksAtStart() {
+  if (forgeMastered('might') && !(player.upg.dmg > 0)) { applyUpgrade('dmg'); applyUpgrade('dmg'); addFloatText(player.x, player.y - 112, "FORGEMASTER'S EDGE · Sharpened Steel II", '#ffb347', 15); }
+}
+// Heartwood: out of the fray (no foe within 280) the hero mends steadily
+function stepHeartwood(dt) {
+  if (!forgeMastered('vit') || player.hp >= player.maxHp) return;
+  for (const e of enemies) if (!e.flying && Math.hypot(e.x - player.x, e.y - player.y) < 280) return;
+  player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.015 * dt);
 }
 // ======================= VISUAL FX: lighting, bloom, weather, fog, grass, ponds, intro, music =======================
 var impactT = 0, impactX = 0, impactY = 0, impactCd = 0, slainT = 0, slainX = 0, slainY = 0, slainName = '';
@@ -7220,7 +7270,7 @@ function renderMenu() {
   } else if (id === 'forge') {
     h = `<div class="tm-ph">THE FORGE <span class="tm-bal" style="margin-left:auto">${SVG_EMBER}${meta.embers}</span></div><div class="tm-pd">Embers are earned on every run, win or lose. What you temper here stays with you forever.</div><div class="tm-forge">` + FORGE.map((f, i) => {
       const lvl = meta[f.id] || 0, mx = lvl >= f.max, cost = f.cost(lvl);
-      return `<div class="tm-f${panelFocus && subIdx === i ? ' hi' : ''}" data-f="${i}">${SVGF[f.id]}<div><div class="fn">${f.name.toUpperCase()}</div><div class="fd">${f.desc}</div><div class="fp">${pips(lvl, f.max)}</div></div><button class="tm-buy" ${mx || meta.embers < cost ? 'disabled' : ''}>${mx ? 'MASTERED' : 'TEMPER · ' + cost}</button></div>`;
+      return `<div class="tm-f${panelFocus && subIdx === i ? ' hi' : ''}" data-f="${i}">${SVGF[f.id]}<div><div class="fn">${f.name.toUpperCase()}</div><div class="fd">${f.desc}</div>${f.mw ? `<div class="fmw${lvl >= f.max ? ' on' : ''}">${lvl >= f.max ? '★ ' : `Level ${f.max}: `}${f.mw}</div>` : ''}<div class="fp">${pips(lvl, f.max)}</div></div><button class="tm-buy" ${mx || meta.embers < cost ? 'disabled' : ''}>${mx ? 'MASTERED' : 'TEMPER · ' + cost}</button></div>`;
     }).join('') + `</div><div class="tm-ph" style="margin-top:18px;font-size:15px">PROVISIONS</div><div class="tm-pd">Once the Forge is mastered, embers still buy supplies. Packed provisions ride out with your next new hunt only; pack again after.</div><div class="tm-forge">` + PROVS.map((v, j) => {
       const i = FORGE.length + j, packed = !!(meta.prov && meta.prov[v.id]);
       return `<div class="tm-f tm-pv${panelFocus && subIdx === i ? ' hi' : ''}" data-f="${i}"><span class="pv-ico">${v.icon}</span><div><div class="fn">${v.name.toUpperCase()}</div><div class="fd">${v.desc}</div></div><button class="tm-buy" ${packed || meta.embers < v.cost ? 'disabled' : ''}>${packed ? 'PACKED ✔' : 'PACK · ' + v.cost}</button></div>`;
@@ -7287,10 +7337,10 @@ function pickWeapon(k) {
 // ---------- provisions: an ember sink that never runs out ----------
 // bought at the Forge, packed for the next NEW hunt (not a resumed saga), then used up
 const PROVS = [
-  { id: 'logs', icon: '🪵', name: 'Bundle of Logs', desc: 'Start with 6 logs: a barricade and a campfire, or a tower', cost: 60 },
-  { id: 'chest', icon: '💰', name: 'War Chest', desc: 'Start with 150 gold for the first merchant', cost: 90 },
-  { id: 'brew', icon: '🍺', name: "Berserker's Flask", desc: 'Start with Berserker Brew (+20% damage) for 2 waves', cost: 70 },
-  { id: 'sword', icon: '⚔️', name: 'Sworn Sellsword', desc: 'A hired sellsword marches with you for the first 3 waves', cost: 120 }
+  { id: 'logs', icon: '🪵', name: 'Bundle of Logs', desc: 'Start with 8 logs: a barricade and a campfire, or a tower', cost: 60 },
+  { id: 'chest', icon: '💰', name: 'War Chest', desc: 'Start with 200 gold for the first merchant', cost: 90 },
+  { id: 'brew', icon: '🍺', name: "Berserker's Flask", desc: 'Start with Berserker Brew (+20% damage) for 3 waves', cost: 70 },
+  { id: 'sword', icon: '⚔️', name: 'Sworn Sellsword', desc: 'A hired sellsword marches with you for the first 4 waves', cost: 120 }
 ];
 function forgeAct(i) { if (i < FORGE.length) buyForge(i); else buyProv(i - FORGE.length); }
 function buyProv(j) {
@@ -7300,11 +7350,12 @@ function buyProv(j) {
   meta.embers -= v.cost; meta.prov[v.id] = true; saveMeta(); sfx('coin'); renderMenu();
 }
 function applyProvisions() {
+  forgeMasterworksAtStart();
   const pv = meta.prov || {}, got = [];
-  if (pv.logs) { wood = Math.min(WOOD_MAX, wood + 6); got.push('6 🪵'); }
-  if (pv.chest) { gold += 150; got.push('150 gold'); }
-  if (pv.brew) { activeBuffs.brew = Math.max(activeBuffs.brew || 0, 2); renderBuffHud(); got.push('Berserker Brew'); }
-  if (pv.sword && companions.length < 3) { recruitCompanion('squire', { hired: true, name: 'Sworn Sellsword', wavesLeft: 3 }); got.push('a sellsword'); }
+  if (pv.logs) { wood = Math.min(WOOD_MAX, wood + 8); got.push('8 🪵'); }
+  if (pv.chest) { gold += 200; got.push('200 gold'); }
+  if (pv.brew) { activeBuffs.brew = Math.max(activeBuffs.brew || 0, 3); renderBuffHud(); got.push('Berserker Brew'); }
+  if (pv.sword && companions.length < 3) { recruitCompanion('squire', { hired: true, name: 'Sworn Sellsword', wavesLeft: 4 }); got.push('a sellsword'); }
   if (!got.length) return;
   meta.prov = {}; saveMeta();
   addFloatText(player.x, player.y - 90, 'PROVISIONS: ' + got.join(' · '), '#ffd76a', 16);
@@ -7425,7 +7476,7 @@ function featsHtml() {
 }
 
 // ---------- game over: a reason to go again, and the Forge right where you fell ----------
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 function renderGameOver(earned, prevBest) {
   coachHide();
   const rec = wave > prevBest && prevBest > 0, toBeat = prevBest + 1 - wave, nextDragon = Math.ceil(wave / 3) * 3;

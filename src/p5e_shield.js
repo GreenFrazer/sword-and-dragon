@@ -14,8 +14,8 @@ function twinBlades() { return !!player && player.weapon === 'daggers'; }
 function guardName(l) { return (twinBlades() ? BRACER_NAMES : SHIELD_NAMES)[l === undefined ? shieldLvl() : l]; }
 function blockChance(l) {
   const s = l === undefined ? shieldLvl() : l;
-  const base = (s > 0 ? 0.06 + 0.06 * s : 0) * (twinBlades() ? 0.85 : 1);
-  return Math.min(0.55, base + (hasBuff('ward') ? 0.15 : 0));
+  const base = (s > 0 ? 0.08 + 0.07 * s : 0) * (twinBlades() ? 0.85 : 1); // v2 was 6% + 6% a level, cap 55% (docs/POWER_LEDGER.md)
+  return Math.min(0.65, base + (hasBuff('ward') ? 0.2 : 0));
 }
 function shieldTemperCost() { return 90 + 70 * shieldLvl() + wave * 6; }
 var incomingProj = null; // the enemy projectile currently striking the hero (set by the projectile loop)
@@ -38,19 +38,20 @@ function shieldBlock(fromX, fromY) {
     if (!(player.riposte > 0)) addFloatText(player.x, player.y - 72, 'RIPOSTE!', '#ffd43b', 15);
     player.riposte = RIPOSTE_T;
   }
-  if (hasBuff('mend')) { healPlayer(Math.round(player.maxHp * 0.04)); spawnBurst(player.x, player.y - 30, '#69db7c', 6, 'spark'); }
+  shieldRetribution();
+  if (hasBuff('mend')) { healPlayer(Math.round(player.maxHp * 0.06)); spawnBurst(player.x, player.y - 30, '#69db7c', 6, 'spark'); }
   if (hasBuff('mirror') && incomingProj && !incomingProj.friendly) { // the polished face sends the shot straight back
     const p = incomingProj; let tgt = null, bd = 1e9;
     for (const e of enemies) if (!e.flying) { const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < bd) { bd = d; tgt = e; } }
     const a = tgt ? Math.atan2(tgt.y - player.y, tgt.x - player.x) : ang;
     projectiles.push({ kind: p.kind, x: player.x + Math.cos(a) * 30, y: player.y + Math.sin(a) * 30, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520,
-      dmg: Math.round(atkDmg() * 1.3), life: 1.6, r: p.r, friendly: true, ang: a });
+      dmg: Math.round(atkDmg() * 1.6), life: 1.6, r: p.r, friendly: true, ang: a });
     addFloatText(player.x, player.y - 90, 'MIRRORED!', '#a5d8ff', 14);
   }
   if (hasBuff('spiked')) { // the spiked rim bites back at whoever struck
     let t = null, bd = 140;
     for (const e of enemies) { if (e.flying) continue; const d = Math.hypot(e.x - fromX, e.y - fromY); if (d < bd) { bd = d; t = e; } }
-    if (t) { damageEnemy(t, Math.round(atkDmg() * 0.8), Math.atan2(t.y - player.y, t.x - player.x), 260, true); spawnBurst(t.x, t.y - 20, '#ff8787', 8, 'spark'); }
+    if (t) { damageEnemy(t, Math.round(atkDmg() * 1.2), Math.atan2(t.y - player.y, t.x - player.x), 260, true); spawnBurst(t.x, t.y - 20, '#ff8787', 8, 'spark'); }
   }
   return soak;
 }
@@ -148,7 +149,7 @@ function shieldShopItems() {
   const l = shieldLvl(), items = [], tb = twinBlades(), gn = guardName, what = tb ? 'Vambraces' : 'Shield';
   const reach = tb ? 'frontal and flank hits (halved, and each parry opens a Riposte)' : 'frontal hits (halved)';
   items.push({ key: 'sht', icon: tb ? '🥋' : '🛡️', name: l >= SHIELD_MAX ? gn(l) + ' (max)' : `Temper ${what} → ${gn(l + 1)}`,
-    desc: l >= SHIELD_MAX ? `Blocks ${Math.round(blockChance(l) * 100)}% of ${reach}. They can be made no stronger.` : `Block ${Math.round(blockChance(l) * 100)}% → ${Math.round(blockChance(l + 1) * 100)}% of ${reach}, harder ${tb ? 'Shadow Step' : 'Shield Bash'}${l + 1 === 3 ? (tb ? ', and it now cuts enemy shield straps' : ', and it now shatters enemy shields') : ''}`,
+    desc: l >= SHIELD_MAX ? `Blocks ${Math.round(blockChance(l) * 100)}% of ${reach}. Mastered: ${retriName()} blasts every ${RETRI_EVERY}th block.` : `Block ${Math.round(blockChance(l) * 100)}% → ${Math.round(blockChance(l + 1) * 100)}% of ${reach}, harder ${tb ? 'Shadow Step' : 'Shield Bash'}${l + 1 === 3 ? (tb ? ', and it now cuts enemy shield straps' : ', and it now shatters enemy shields') : ''}${l + 1 === SHIELD_MAX ? `. MASTERY · ${retriName()}: every ${RETRI_EVERY}th block unleashes a stunning blast` : ''}`,
     tag: `Level ${l}/${SHIELD_MAX} · lasts the whole run`, cost: shieldTemperCost(), ok: () => shieldLvl() < SHIELD_MAX, no: 'Fully tempered',
     fn: () => { player.shieldLvl = Math.min(SHIELD_MAX, shieldLvl() + 1); } });
   for (const k of [shopOffer.sp, shopOffer.sp2]) {

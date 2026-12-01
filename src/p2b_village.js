@@ -12,7 +12,7 @@ const FORMATION = [[-70, 46], [72, 50], [0, -62]];
 
 function squadLvl() { return player.upg.squad || 0; }
 function compMaxHp(c) { return Math.round(CTYPES[c.type].hp * (1 + 0.07 * (c.lvl - 1)) * (1 + 0.18 * squadLvl())); }
-function compDmg(c) { return Math.round(CTYPES[c.type].dmg * (1 + 0.06 * (c.lvl - 1)) * (1 + 0.15 * squadLvl()) * (player.evo && player.evo.legion ? 1.5 : 1)); }
+function compDmg(c) { return Math.round(CTYPES[c.type].dmg * (1 + 0.06 * (c.lvl - 1)) * (1 + 0.15 * squadLvl()) * (player.evo && player.evo.legion ? 1.75 : 1)); }
 
 const NAMES_F = ['Mira', 'Elara', 'Brynn', 'Isolde', 'Tamsin', 'Wren', 'Freya', 'Sable', 'Rowan', 'Ysolde'];
 const NAMES_M = ['Aldric', 'Bram', 'Cedric', 'Dunstan', 'Edric', 'Garrick', 'Hale', 'Osric', 'Tobin', 'Wulf'];

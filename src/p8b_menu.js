@@ -59,7 +59,7 @@ function renderMenu() {
   } else if (id === 'forge') {
     h = `<div class="tm-ph">THE FORGE <span class="tm-bal" style="margin-left:auto">${SVG_EMBER}${meta.embers}</span></div><div class="tm-pd">Embers are earned on every run, win or lose. What you temper here stays with you forever.</div><div class="tm-forge">` + FORGE.map((f, i) => {
       const lvl = meta[f.id] || 0, mx = lvl >= f.max, cost = f.cost(lvl);
-      return `<div class="tm-f${panelFocus && subIdx === i ? ' hi' : ''}" data-f="${i}">${SVGF[f.id]}<div><div class="fn">${f.name.toUpperCase()}</div><div class="fd">${f.desc}</div><div class="fp">${pips(lvl, f.max)}</div></div><button class="tm-buy" ${mx || meta.embers < cost ? 'disabled' : ''}>${mx ? 'MASTERED' : 'TEMPER · ' + cost}</button></div>`;
+      return `<div class="tm-f${panelFocus && subIdx === i ? ' hi' : ''}" data-f="${i}">${SVGF[f.id]}<div><div class="fn">${f.name.toUpperCase()}</div><div class="fd">${f.desc}</div>${f.mw ? `<div class="fmw${lvl >= f.max ? ' on' : ''}">${lvl >= f.max ? '★ ' : `Level ${f.max}: `}${f.mw}</div>` : ''}<div class="fp">${pips(lvl, f.max)}</div></div><button class="tm-buy" ${mx || meta.embers < cost ? 'disabled' : ''}>${mx ? 'MASTERED' : 'TEMPER · ' + cost}</button></div>`;
     }).join('') + `</div><div class="tm-ph" style="margin-top:18px;font-size:15px">PROVISIONS</div><div class="tm-pd">Once the Forge is mastered, embers still buy supplies. Packed provisions ride out with your next new hunt only; pack again after.</div><div class="tm-forge">` + PROVS.map((v, j) => {
       const i = FORGE.length + j, packed = !!(meta.prov && meta.prov[v.id]);
       return `<div class="tm-f tm-pv${panelFocus && subIdx === i ? ' hi' : ''}" data-f="${i}"><span class="pv-ico">${v.icon}</span><div><div class="fn">${v.name.toUpperCase()}</div><div class="fd">${v.desc}</div></div><button class="tm-buy" ${packed || meta.embers < v.cost ? 'disabled' : ''}>${packed ? 'PACKED ✔' : 'PACK · ' + v.cost}</button></div>`;
@@ -126,10 +126,10 @@ function pickWeapon(k) {
 // ---------- provisions: an ember sink that never runs out ----------
 // bought at the Forge, packed for the next NEW hunt (not a resumed saga), then used up
 const PROVS = [
-  { id: 'logs', icon: '🪵', name: 'Bundle of Logs', desc: 'Start with 6 logs: a barricade and a campfire, or a tower', cost: 60 },
-  { id: 'chest', icon: '💰', name: 'War Chest', desc: 'Start with 150 gold for the first merchant', cost: 90 },
-  { id: 'brew', icon: '🍺', name: "Berserker's Flask", desc: 'Start with Berserker Brew (+20% damage) for 2 waves', cost: 70 },
-  { id: 'sword', icon: '⚔️', name: 'Sworn Sellsword', desc: 'A hired sellsword marches with you for the first 3 waves', cost: 120 }
+  { id: 'logs', icon: '🪵', name: 'Bundle of Logs', desc: 'Start with 8 logs: a barricade and a campfire, or a tower', cost: 60 },
+  { id: 'chest', icon: '💰', name: 'War Chest', desc: 'Start with 200 gold for the first merchant', cost: 90 },
+  { id: 'brew', icon: '🍺', name: "Berserker's Flask", desc: 'Start with Berserker Brew (+20% damage) for 3 waves', cost: 70 },
+  { id: 'sword', icon: '⚔️', name: 'Sworn Sellsword', desc: 'A hired sellsword marches with you for the first 4 waves', cost: 120 }
 ];
 function forgeAct(i) { if (i < FORGE.length) buyForge(i); else buyProv(i - FORGE.length); }
 function buyProv(j) {
@@ -139,11 +139,12 @@ function buyProv(j) {
   meta.embers -= v.cost; meta.prov[v.id] = true; saveMeta(); sfx('coin'); renderMenu();
 }
 function applyProvisions() {
+  forgeMasterworksAtStart();
   const pv = meta.prov || {}, got = [];
-  if (pv.logs) { wood = Math.min(WOOD_MAX, wood + 6); got.push('6 🪵'); }
-  if (pv.chest) { gold += 150; got.push('150 gold'); }
-  if (pv.brew) { activeBuffs.brew = Math.max(activeBuffs.brew || 0, 2); renderBuffHud(); got.push('Berserker Brew'); }
-  if (pv.sword && companions.length < 3) { recruitCompanion('squire', { hired: true, name: 'Sworn Sellsword', wavesLeft: 3 }); got.push('a sellsword'); }
+  if (pv.logs) { wood = Math.min(WOOD_MAX, wood + 8); got.push('8 🪵'); }
+  if (pv.chest) { gold += 200; got.push('200 gold'); }
+  if (pv.brew) { activeBuffs.brew = Math.max(activeBuffs.brew || 0, 3); renderBuffHud(); got.push('Berserker Brew'); }
+  if (pv.sword && companions.length < 3) { recruitCompanion('squire', { hired: true, name: 'Sworn Sellsword', wavesLeft: 4 }); got.push('a sellsword'); }
   if (!got.length) return;
   meta.prov = {}; saveMeta();
   addFloatText(player.x, player.y - 90, 'PROVISIONS: ' + got.join(' · '), '#ffd76a', 16);
@@ -264,7 +265,7 @@ function featsHtml() {
 }
 
 // ---------- game over: a reason to go again, and the Forge right where you fell ----------
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 function renderGameOver(earned, prevBest) {
   coachHide();
   const rec = wave > prevBest && prevBest > 0, toBeat = prevBest + 1 - wave, nextDragon = Math.ceil(wave / 3) * 3;

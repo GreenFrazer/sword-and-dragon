@@ -129,7 +129,7 @@ run("meta.prov={};meta.embers=1000;buyProv(0);buyProv(1);buyProv(2);buyProv(3)")
 run("const e0=meta.embers;globalThis.__e0=e0;buyProv(0)");ok(run('meta.embers===__e0'),'a packed provision cannot be bought twice');
 run("meta.embers=10;meta.prov={};buyProv(3)");ok(!run('meta.prov.sword')&&run('meta.embers')===10,'cannot pack without enough embers');
 run("meta.prov={logs:true,chest:true,brew:true,sword:true}");
-run("state='title';startGame()");ok(run('wood')===6&&run('gold')>=150&&run('hasBuff("brew")')&&run("companions.some(c=>/Sworn Sellsword/.test(c.name)&&c.wavesLeft===3)"),'a new hunt starts with the logs, gold, brew and sellsword');
+run("state='title';startGame()");ok(run('wood')===8&&run('gold')>=200&&run('hasBuff("brew")')&&run("companions.some(c=>/Sworn Sellsword/.test(c.name)&&c.wavesLeft===4)"),'a new hunt starts with the logs, gold, brew and sellsword');
 ok(run('Object.keys(meta.prov).length')===0,'provisions are used up by that hunt');
 run("restartGame()");ok(run('wood')===0&&!run("companions.some(c=>/Sworn Sellsword/.test(c.name))"),'the next hunt starts without them');
 console.log(process.exitCode?'shop: FAILED':'shop: all checks passed');

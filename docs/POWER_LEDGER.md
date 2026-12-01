@@ -86,3 +86,77 @@ Legendaries: Executioner (+50% vs foes under 30% HP), Phoenix Heart (rise once p
 
 150 HP, speed 245, damage 28 × weapon, range 92, attack rate 0.48s, crit 10%, Dash cooldown 2.2s, Spin cooldown 3.4s.
 Damage reduction floor: a hit always does at least 15% of its value and at least 4 HP.
+
+---
+
+# Round 2 (v3, 2026-12-01): shield, Forge and every other area
+
+Everything above is kept as it was. The tables below show the v2 value (what the game had after round 1)
+beside the v3 value (now). Sections marked "unchanged in v2" above are the v2 values here.
+
+## 10. Shield / vambraces (v3)
+
+| Item | v2 | v3 |
+|---|---|---|
+| Block chance | 6% + 6% per level (L5 = 36%) | 8% + 7% per level (L5 = 43%) |
+| Block cap with buffs | 55% | 65% |
+| **Shield MASTERY (level 5)** | none | **Retribution** (shield) / **Blade Storm** (vambraces): every 4th block blasts foes within 150 for 150% damage and staggers them 0.9s (not dragons/rares) |
+| Dragons vs a mastered shield | — | `dragonPowerMul()` +0.12 |
+
+## 11. Shield power-ups (v3)
+
+| Power-up | v2 | v3 |
+|---|---|---|
+| 🔰 Warding Rune | +15% block chance | +20% block chance |
+| 📌 Spiked Rim | strikes back for 80% | strikes back for 120% |
+| 🪞 Mirror Polish | reflected shot 130% damage | reflected shot 160% damage |
+| 💚 Mending Boss | heals 4% max HP per block | heals 6% max HP per block |
+| 🧱 Bulwark Oil, ☀️ Sunward Aegis, 💥 Quaking Bash | as v2 | unchanged |
+
+## 12. The Forge (v3)
+
+| Forge | v2 | v3 | v3 MASTERWORK (at max) |
+|---|---|---|---|
+| Vitality | max 5, +12 HP a level | max 10, +15 HP a level (levels 6–10 cost +40/level extra) | **Heartwood**: with no foe within 280, regain 1.5% max HP a second |
+| Might | max 5, +5% damage | max 10, +6% damage (6–10 cost +45/level extra) | **Forgemaster's Edge**: every new hunt starts with Sharpened Steel II |
+| Fortune | max 5, +10% gold | max 10, +10% gold (6–10 cost +40/level extra) | **Golden Touch**: every elite drops treasure (better loot) |
+| Second Wind | max 1: rise once at 40% | max 2 (level 2 costs 400) | **Phoenix Wind**: rise at 70% and blast foes away |
+
+Existing saves keep their levels; the new levels are simply open to buy.
+
+## 13. Provisions (v3)
+
+| Provision | v2 | v3 |
+|---|---|---|
+| 🪵 Bundle of Logs | 6 logs | 8 logs |
+| 💰 War Chest | 150 gold | 200 gold |
+| 🍺 Berserker's Flask | Brew for 2 waves | Brew for 3 waves |
+| ⚔️ Sworn Sellsword | 3 waves | 4 waves |
+
+Costs unchanged (60 / 90 / 70 / 120).
+
+## 14. Gear (v3)
+
+| Item | v2 | v3 |
+|---|---|---|
+| Affix base values | Dmg 8%, Crit 5%, AtkSpd 7%, Life on Hit 1.5, HP 18, DR 4%, Speed 5%, Regen 0.8, CDR 6%, Gold 10%, Meteor 12%, Luck 8% | all ×1.25: Dmg 10%, Crit 6.25%, AtkSpd 8.75%, Life on Hit 1.9, HP 22.5, DR 5%, Speed 6.25%, Regen 1.0, CDR 7.5%, Gold 12.5%, Meteor 15%, Luck 10% |
+| Gear caps | DR 20%, CDR 25% | DR 25%, CDR 30% |
+| Executioner | +50% below 30% HP | +80% below 35% HP |
+| Phoenix Heart | rise at 50%, 2s invulnerable | rise at 70%, 2.5s invulnerable, blast throws back and staggers foes (120% damage) |
+| Hourglass | Dash slows time 1.2s | Dash slows time 2s |
+
+## 15. Evolutions (v3)
+
+| Evolution | v2 | v3 |
+|---|---|---|
+| 🌩️ Tempest | strike 110% damage | strike 150% damage |
+| 🩸 Crimson Aegis | kill heals 6%, barrier 1.5s | kill heals 8%, barrier 2.5s |
+| 🌍 Worldsplitter | shockwave 130% | shockwave 170% |
+| ☄️ Starfall | meteors ×2, charge ×1.5 | meteors ×2, charge ×1.75 |
+| ⚜️ Legion | companions +50% damage | companions +75% damage |
+
+## 16. Not changed in v3 (and why)
+
+- **Hero base stats** and **brews**: brews were raised in v2; base stats are the floor every build starts from.
+- **Enemy damage and health**: unchanged. Foes still scale +14% HP and +8% damage a wave, elites ×2.4 HP / ×1.3 damage,
+  blood-moon champions ×2.2 / ×1.8, and dragons grow with the build. See `docs/POWER_REVIEW.md`.

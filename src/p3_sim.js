@@ -44,6 +44,7 @@ function stepSimulation(dt) {
   player.invuln = Math.max(0, player.invuln - dt); player.hitFlash = Math.max(0, player.hitFlash - dt);
   player.dashCd = Math.max(0, player.dashCd - dt / cdrMul()); player.spinCd = Math.max(0, player.spinCd - dt / cdrMul());
   player.barrier = Math.max(0, (player.barrier || 0) - dt);
+  stepParry(dt);
   if (player.blockFx > 0) player.blockFx = Math.max(0, player.blockFx - dt);
   if (player.riposte > 0) player.riposte = Math.max(0, player.riposte - dt);
   if (player.shieldT > 0) {
@@ -140,7 +141,6 @@ function stepSimulation(dt) {
       }
     });
     checkPropsInRadius(player.x, player.y, player.range + 10, true, TNT_TOUCH);
-    deflectProjectiles(player.x, player.y, player.range + 18);
   }
 
   // --- timber: chop a nearby tree when idle and nothing else is in reach ---

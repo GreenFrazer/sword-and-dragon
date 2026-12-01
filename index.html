@@ -115,6 +115,8 @@
   #gear-hud { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 10; pointer-events: auto; }
   .gslot { width: 38px; height: 38px; border: 2px solid #555; border-radius: 8px; background: rgba(10,14,10,0.7); display: flex; align-items: center; justify-content: center; font-size: 18px; }
   #cast-pips { font-size: 11px; letter-spacing: 2px; position: relative; color: #d0bfff; }
+  .skill-btn.parry { width: 60px; height: 60px; font-size: 11px; background: radial-gradient(circle at 30% 30%, #4c6ef5, #1c2f6b); border-color: #a5d8ff; }
+  .skill-btn.parry.up { border-color: #fff; box-shadow: 0 0 18px #a5d8ff; }
   .skill-btn.cast { background: radial-gradient(circle at 30% 30%, #7048e8, #3b1f8f); border-color: #b197fc; }
   .card.evo { border-color: #ff922b; background: linear-gradient(180deg, #4a2a10, #22140a); box-shadow: 0 0 28px rgba(255,146,43,0.7), 0 8px 20px rgba(0,0,0,0.6); animation: pulse 0.9s infinite alternate; }
   .card.evo .card-title { color: #ffa94d; } .card.evo .card-lvl { color: #ffd43b; }
@@ -285,7 +287,7 @@
   .tm-back { display: none; margin-top: 14px; width: 100%; font-family: var(--serif); letter-spacing: 0.2em; padding: 11px; background: rgba(255,120,30,0.15); color: var(--gold); border: 1px solid var(--ember2); cursor: pointer; font-size: 12px; font-weight: 800; }
   .tm-menu-btn { margin-top: 10px; }
   @media (max-width: 960px), (pointer: coarse) { #tm-go { display: block; } .tm-back.show { display: block; } .tm-foot .tm-keys-hint { display: none; } .tm-item { min-height: 48px; } .tm-wrap { padding-bottom: 12px; } }
-  @media (max-width: 600px) { .stats-row { gap: 8px; font-size: 12px; } #hint { display: none; } #controls { right: 8px; bottom: 12px; gap: 8px; } .skill-btn { width: 62px; height: 62px; font-size: 11px; } .skill-btn.ult { width: 70px; height: 70px; } #build { right: 8px; bottom: 96px; gap: 8px; } .skill-btn.build { width: 50px; height: 50px; font-size: 9px; } }
+  @media (max-width: 600px) { .stats-row { gap: 8px; font-size: 12px; } #hint { display: none; } #controls { right: 8px; bottom: 12px; gap: 8px; } .skill-btn { width: 62px; height: 62px; font-size: 11px; } .skill-btn.ult { width: 70px; height: 70px; } .skill-btn.parry { width: 54px; height: 54px; font-size: 10px; } #build { right: 8px; bottom: 96px; gap: 8px; } .skill-btn.build { width: 50px; height: 50px; font-size: 9px; } }
 
   .tm-xfer { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; } .tm-xfer .tm-buy { flex: 1 1 110px; }
   #tm-code { width: 100%; background: rgba(0,0,0,0.4); color: #cbbfae; border: 1px solid #4a3d3a; font-family: monospace; font-size: 10px; padding: 6px; resize: none; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
@@ -518,6 +520,7 @@
   <button class="skill-btn build fire" id="btn-fire" tabindex="-1">FIRE<span class="bc">🪵2</span><span class="kb">[C]</span></button>
 </div>
 <div id="controls">
+  <button class="skill-btn parry" id="btn-parry" tabindex="-1">PARRY<span class="kb" style="font-size:10px;opacity:0.8;">[R]</span><div class="cd-overlay" id="cd-parry" style="display:none;"></div></button>
   <button class="skill-btn" id="btn-dash" tabindex="-1">DASH<span class="kb" style="font-size:10px;opacity:0.8;">[SPACE]</span><div class="cd-overlay" id="cd-dash" style="display:none;"></div></button>
   <button class="skill-btn spin" id="btn-spin" tabindex="-1">SPIN<span class="kb" style="font-size:10px;opacity:0.8;">[E]</span><div class="cd-overlay" id="cd-spin" style="display:none;"></div></button>
   <button class="skill-btn cast" id="btn-cast" tabindex="-1">CAST<span id="cast-pips">●●●</span><span class="kb" style="font-size:10px;opacity:0.8;">[F]</span></button>
@@ -526,7 +529,7 @@
 
 <div id="coach"><div class="co-plate"><div class="co-k"><span id="co-step">FIELD GUIDE</span><i id="co-dots"></i></div><div id="co-text"></div></div><button id="co-skip" tabindex="-1" aria-label="Skip the guide">SKIP ✕</button></div>
 <div id="co-hand"><i></i></div>
-<div id="hint">Drag / WASD to move • Auto-attack • Swings deflect projectiles • B barricade • C campfire • T watchtower (villages) • P pause • M mute</div>
+<div id="hint">Drag / WASD to move • Auto-attack • R / Shift parry shots • B barricade • C campfire • T watchtower (villages) • P pause • M mute</div>
 
 <div class="modal" id="title-modal">
   <canvas id="title-bg"></canvas><div class="tm-vig"></div><div class="tm-flash"></div>
@@ -985,6 +988,7 @@ window.addEventListener('keydown', e => {
   if (state === 'upgrade' && /^(Digit|Numpad)[1-3]$/.test(e.code)) { const c = $('card-container').children[+e.code.slice(-1) - 1]; if (c && c.onclick) c.onclick(); return; }
   if (e.code === 'Space') triggerDash();
   if (e.code === 'KeyE') triggerSpin();
+  if (e.code === 'KeyR' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerParry();
   if (e.code === 'KeyQ') triggerUlt();
   if (e.code === 'KeyF') triggerCast();
   if (e.code === 'KeyB') buildWall();
@@ -1015,6 +1019,7 @@ window.addEventListener('pointercancel', releaseJoy);
 function bindBtn(id, fn) { $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); initAudio(); fn(); }); }
 bindBtn('btn-dash', () => triggerDash());
 bindBtn('btn-spin', () => triggerSpin());
+bindBtn('btn-parry', () => triggerParry());
 bindBtn('btn-ult', () => triggerUlt());
 bindBtn('btn-cast', () => triggerCast());
 bindBtn('btn-wall', () => buildWall());
@@ -1525,6 +1530,7 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
     spawnBurst(player.x + Math.cos(ang) * 34, player.y - 24 + Math.sin(ang) * 34, '#ffe066', 10, 'spark');
     addFloatText(player.x, player.y - 46, 'BLOCKED', '#ffe066', 16); return;
   }
+  if (!unblockable && parryBlock(fromX, fromY)) { player.invuln = 0.35; return; }
   if (!unblockable) { const soak = shieldBlock(fromX, fromY); if (soak >= 1) { player.invuln = 0.35; return; } if (soak > 0) amount = Math.round(amount * (1 - soak)); }
   if (player.mount) dismount('dazed');
   questEvent('hurt');
@@ -1594,7 +1600,8 @@ function addBolt(x1, y1, x2, y2) { bolts.push({ x1, y1, x2, y2, life: 0.2, maxLi
 function shootProjectile(kind, x, y, ang, speed, dmg, life, r) {
   projectiles.push({ kind, x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, dmg, life, r, friendly: false, ang });
 }
-function deflectProjectiles(cx, cy, rad) {
+function deflectProjectiles(cx, cy, rad, parried) {
+  let n = 0;
   for (const p of projectiles) {
     if (p.friendly || Math.hypot(p.x - cx, p.y - cy) > rad) continue;
     let tgt = null, bd = 1e9;
@@ -1604,8 +1611,10 @@ function deflectProjectiles(cx, cy, rad) {
     p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; p.ang = a; p.friendly = true; p.life = 2;
     p.dmg = Math.round(atkDmg() * 1.2); // include Might, brews and gear like other attacks
     spawnBurst(p.x, p.y - 20, '#ffffff', 8, 'spark'); sfx('block'); gainUlt(3);
-    addFloatText(p.x, p.y - 40, 'REFLECT!', '#74c0fc', 14);
+    if (parried) p.dmg = Math.round(p.dmg * 1.25); // a timed parry strikes harder than a spin's sweep
+    addFloatText(p.x, p.y - 40, 'REFLECT!', '#74c0fc', 14); n++;
   }
+  return n;
 }
 
 // ======================= UPGRADES & SHOP =======================
@@ -2173,6 +2182,7 @@ function stepSimulation(dt) {
   player.invuln = Math.max(0, player.invuln - dt); player.hitFlash = Math.max(0, player.hitFlash - dt);
   player.dashCd = Math.max(0, player.dashCd - dt / cdrMul()); player.spinCd = Math.max(0, player.spinCd - dt / cdrMul());
   player.barrier = Math.max(0, (player.barrier || 0) - dt);
+  stepParry(dt);
   if (player.blockFx > 0) player.blockFx = Math.max(0, player.blockFx - dt);
   if (player.riposte > 0) player.riposte = Math.max(0, player.riposte - dt);
   if (player.shieldT > 0) {
@@ -2269,7 +2279,6 @@ function stepSimulation(dt) {
       }
     });
     checkPropsInRadius(player.x, player.y, player.range + 10, true, TNT_TOUCH);
-    deflectProjectiles(player.x, player.y, player.range + 18);
   }
 
   // --- timber: chop a nearby tree when idle and nothing else is in reach ---
@@ -3429,6 +3438,8 @@ function updateHUD() {
   else if (rare) { setStyle('boss-hud', 'display', 'flex'); setText('boss-name', '★ ' + rare.name + (rare.fleeing ? ' — FLEEING' : (rare.cast ? ' — ' + RARE_ABIL[rare.cast.id] : ' · Rare'))); setStyle('boss-bar-fill', 'width', `${Math.max(0, rare.hp / rare.maxHp * 100)}%`); }
   else setStyle('boss-hud', 'display', 'none');
   if (player.dashCd > 0) { setStyle('cd-dash', 'display', 'flex'); setText('cd-dash', player.dashCd.toFixed(1)); } else setStyle('cd-dash', 'display', 'none');
+  if (player.parryCd > 0) { setStyle('cd-parry', 'display', 'flex'); setText('cd-parry', player.parryCd.toFixed(1)); } else setStyle('cd-parry', 'display', 'none');
+  setClass('btn-parry', 'up', player.parryT > 0);
   if (player.spinCd > 0) { setStyle('cd-spin', 'display', 'flex'); setText('cd-spin', player.spinCd.toFixed(1)); } else setStyle('cd-spin', 'display', 'none');
   setText('cast-pips', '●'.repeat(player.cast) + '○'.repeat(3 - player.cast));
   setStyle('ult-charge', 'height', `${player.ult}%`);
@@ -4375,6 +4386,50 @@ function shieldShopItems() {
   }
   return items;
 }
+
+// ---------- Parry: a timed guard that sends arrows and fireballs back ----------
+// Ordinary swings no longer reflect shots on their own. PARRY raises the guard for a brief window: any foe's
+// shot that reaches the hero in that window is struck back at the nearest foe, and a frontal blow is turned
+// aside entirely. A parry that catches something comes back almost at once (so a volley can be met shot by
+// shot); a parry that catches nothing leaves the hero open for the full cooldown, so mashing it doesn't pay.
+const PARRY_WIN = 0.3, PARRY_CD = 1.6, PARRY_REFUND = 0.3, PARRY_R = 74;
+function triggerParry() {
+  if (state !== 'play' || !player || player.parryCd > 0 || player.parryT > 0) return;
+  // turn to meet the nearest incoming shot, so a parry on touch needs no aiming
+  let near = null, nd = 260;
+  for (const p of projectiles) { if (p.friendly) continue; const d = Math.hypot(p.x - player.x, p.y - player.y); if (d < nd) { nd = d; near = p; } }
+  if (near) player.facing = Math.atan2(near.y - player.y, near.x - player.x);
+  player.parryT = PARRY_WIN; player.parryCd = PARRY_CD; player.parryHit = 0;
+  noteMove('parry'); sfx('dash');
+  addRing(player.x, player.y, PARRY_R * 0.8, '#a5d8ff', 0.22, 3);
+}
+function stepParry(dt) {
+  if (!player) return;
+  if (player.parryCd > 0) player.parryCd = Math.max(0, player.parryCd - dt / cdrMul());
+  if (!(player.parryT > 0)) return;
+  player.parryT = Math.max(0, player.parryT - dt);
+  const n = deflectProjectiles(player.x, player.y, PARRY_R, true);
+  if (n) parryLanded(n);
+}
+function parryLanded(n) {
+  if (!player.parryHit) { // the first catch of this guard refunds the cooldown
+    player.parryCd = Math.min(player.parryCd, PARRY_REFUND);
+    addFloatText(player.x, player.y - 72, 'PARRY!', '#a5d8ff', 18);
+    shake = Math.max(shake, 5); zoomKick = Math.max(zoomKick, 0.02);
+    if (twinBlades()) { player.riposte = RIPOSTE_T; addFloatText(player.x, player.y - 94, 'RIPOSTE!', '#ffd43b', 15); }
+  }
+  player.parryHit = (player.parryHit || 0) + n; player.blockFx = 0.3;
+}
+// called from damagePlayer: a raised guard turns aside a frontal blow completely
+function parryBlock(fromX, fromY) {
+  if (!player || !(player.parryT > 0)) return false;
+  const ang = Math.atan2(fromY - player.y, fromX - player.x);
+  if (Math.abs(normalizeAngle(ang - player.facing)) > 1.5) return false;
+  spawnBurst(player.x + Math.cos(ang) * 26, player.y - 24 + Math.sin(ang) * 20, '#a5d8ff', 12, 'spark'); sfx('block');
+  parryLanded(1);
+  return true;
+}
+COMBOS.unshift({ id: 'parry', name: 'Parry', keys: 'PARRY [R] as a shot or blow lands', desc: 'A brief guard that strikes arrows and fireballs back at your foes and turns aside a frontal blow. Land it and it is ready again almost at once; miss and you wait.' });
 // ======================= BUILDING WITH TIMBER: BARRICADES & CAMPFIRES =======================
 // Logs (from felled trees) can be spent in the field. WALL (B) drops a wooden barricade across the hero's facing:
 // foes can't walk through it, so they hack at it or go round, and it stops arrows and fireballs. FIRE (C) lights a
@@ -6302,7 +6357,7 @@ const SVGF = {
 };
 const SVG_EMBER = '<svg viewBox="0 0 24 24"><path d="M12 2 C13 7 19 9 19 15 A7 7 0 0 1 5 15 C5 11 8 10 9 6 C10 8 11 8 11 8 C11 6 11 4 12 2Z" fill="#ff7a1a"/><path d="M12 11 C13 14 16 15 15 18 A3.5 3.5 0 0 1 9 18 C9 15 12 14 12 11Z" fill="#ffd76a"/></svg>';
 const SVG_LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="#ffb347"/><path d="M8 11 V7 a4 4 0 0 1 8 0 V11" stroke="#ffb347" stroke-width="2.2" fill="none"/></svg>';
-const TIPS = ['Spend <b>logs</b>: WALL builds a <b>barricade</b> (3), FIRE a <b>campfire</b> that heals you and scares foes (2).', 'Swing at arrows and fireballs to <b>reflect</b> them back.', 'Shielded foes fall to <b>Spin</b> or a hit from <b>behind</b>.', 'Shoot a <b>bomber</b> when it stands among its friends.', 'Every <b>third wave</b> a dragon descends — learn its tells.', 'Villagers reward you. <b>Defend</b> their homes and a hero may join you.', 'Elites drop <b>loot</b>. Legendary gear changes how you play.', 'Complete a build to unlock an <b>Evolution</b> at level-up.'];
+const TIPS = ['Spend <b>logs</b>: WALL builds a <b>barricade</b> (3), FIRE a <b>campfire</b> that heals you and scares foes (2).', 'Time a <b>PARRY</b> as an arrow or fireball lands to strike it back. Land it and it is ready again at once.', 'Shielded foes fall to <b>Spin</b> or a hit from <b>behind</b>.', 'Shoot a <b>bomber</b> when it stands among its friends.', 'Every <b>third wave</b> a dragon descends — learn its tells.', 'Villagers reward you. <b>Defend</b> their homes and a hero may join you.', 'Elites drop <b>loot</b>. Legendary gear changes how you play.', 'Complete a build to unlock an <b>Evolution</b> at level-up.'];
 let menuIdx = 0, subIdx = 0, panelFocus = false, beginning = false;
 
 function pips(n, max) { let s = ''; for (let i = 0; i < max; i++) s += `<i class="${i < n ? 'on' : ''}"></i>`; return s; }

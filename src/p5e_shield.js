@@ -160,3 +160,47 @@ function shieldShopItems() {
   }
   return items;
 }
+
+// ---------- Parry: a timed guard that sends arrows and fireballs back ----------
+// Ordinary swings no longer reflect shots on their own. PARRY raises the guard for a brief window: any foe's
+// shot that reaches the hero in that window is struck back at the nearest foe, and a frontal blow is turned
+// aside entirely. A parry that catches something comes back almost at once (so a volley can be met shot by
+// shot); a parry that catches nothing leaves the hero open for the full cooldown, so mashing it doesn't pay.
+const PARRY_WIN = 0.3, PARRY_CD = 1.6, PARRY_REFUND = 0.3, PARRY_R = 74;
+function triggerParry() {
+  if (state !== 'play' || !player || player.parryCd > 0 || player.parryT > 0) return;
+  // turn to meet the nearest incoming shot, so a parry on touch needs no aiming
+  let near = null, nd = 260;
+  for (const p of projectiles) { if (p.friendly) continue; const d = Math.hypot(p.x - player.x, p.y - player.y); if (d < nd) { nd = d; near = p; } }
+  if (near) player.facing = Math.atan2(near.y - player.y, near.x - player.x);
+  player.parryT = PARRY_WIN; player.parryCd = PARRY_CD; player.parryHit = 0;
+  noteMove('parry'); sfx('dash');
+  addRing(player.x, player.y, PARRY_R * 0.8, '#a5d8ff', 0.22, 3);
+}
+function stepParry(dt) {
+  if (!player) return;
+  if (player.parryCd > 0) player.parryCd = Math.max(0, player.parryCd - dt / cdrMul());
+  if (!(player.parryT > 0)) return;
+  player.parryT = Math.max(0, player.parryT - dt);
+  const n = deflectProjectiles(player.x, player.y, PARRY_R, true);
+  if (n) parryLanded(n);
+}
+function parryLanded(n) {
+  if (!player.parryHit) { // the first catch of this guard refunds the cooldown
+    player.parryCd = Math.min(player.parryCd, PARRY_REFUND);
+    addFloatText(player.x, player.y - 72, 'PARRY!', '#a5d8ff', 18);
+    shake = Math.max(shake, 5); zoomKick = Math.max(zoomKick, 0.02);
+    if (twinBlades()) { player.riposte = RIPOSTE_T; addFloatText(player.x, player.y - 94, 'RIPOSTE!', '#ffd43b', 15); }
+  }
+  player.parryHit = (player.parryHit || 0) + n; player.blockFx = 0.3;
+}
+// called from damagePlayer: a raised guard turns aside a frontal blow completely
+function parryBlock(fromX, fromY) {
+  if (!player || !(player.parryT > 0)) return false;
+  const ang = Math.atan2(fromY - player.y, fromX - player.x);
+  if (Math.abs(normalizeAngle(ang - player.facing)) > 1.5) return false;
+  spawnBurst(player.x + Math.cos(ang) * 26, player.y - 24 + Math.sin(ang) * 20, '#a5d8ff', 12, 'spark'); sfx('block');
+  parryLanded(1);
+  return true;
+}
+COMBOS.unshift({ id: 'parry', name: 'Parry', keys: 'PARRY [R] as a shot or blow lands', desc: 'A brief guard that strikes arrows and fireballs back at your foes and turns aside a frontal blow. Land it and it is ready again almost at once; miss and you wait.' });

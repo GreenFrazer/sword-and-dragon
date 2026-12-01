@@ -62,6 +62,7 @@ node tests/scroll7.js sword         # save scrolls: file round trip, confirm, ol
 node tests/house7.js sword          # solid houses and dragon fire: blocked, walk round, enemy pathing, burning ground (prints 'house: all checks passed')
 node tests/build7.js sword          # barricades, campfires and watchtowers: cost, blocking, hacking, arrows, TNT, dragons, healing, fear, burning (prints 'build: all checks passed')
 node tests/shop7.js sword           # merchant, two-card blessings and armoury unlock gates (prints 'shop: all checks passed')
+node tests/parry7.js sword          # parry: unparried arrows hit, early parry whiffs, timed parry reflects and refunds, frontal blow (prints 'parry: all checks passed')
 ```
 
 `tests/sim7.js` runs the built `index.html` headlessly in a Node `vm` with a stubbed canvas and DOM. It navigates the menu, plays through waves (loot, elites, evolutions, bosses) and forces game over. Success prints `errors: 0`. Runs are random, so run a couple of weapons after risky changes; a crash prints `ERR frame N` with a stack.

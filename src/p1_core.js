@@ -387,6 +387,7 @@ window.addEventListener('keydown', e => {
   if (state === 'upgrade' && /^(Digit|Numpad)[1-3]$/.test(e.code)) { const c = $('card-container').children[+e.code.slice(-1) - 1]; if (c && c.onclick) c.onclick(); return; }
   if (e.code === 'Space') triggerDash();
   if (e.code === 'KeyE') triggerSpin();
+  if (e.code === 'KeyR' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerParry();
   if (e.code === 'KeyQ') triggerUlt();
   if (e.code === 'KeyF') triggerCast();
   if (e.code === 'KeyB') buildWall();
@@ -417,6 +418,7 @@ window.addEventListener('pointercancel', releaseJoy);
 function bindBtn(id, fn) { $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); initAudio(); fn(); }); }
 bindBtn('btn-dash', () => triggerDash());
 bindBtn('btn-spin', () => triggerSpin());
+bindBtn('btn-parry', () => triggerParry());
 bindBtn('btn-ult', () => triggerUlt());
 bindBtn('btn-cast', () => triggerCast());
 bindBtn('btn-wall', () => buildWall());

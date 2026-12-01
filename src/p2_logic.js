@@ -469,6 +469,7 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
     spawnBurst(player.x + Math.cos(ang) * 34, player.y - 24 + Math.sin(ang) * 34, '#ffe066', 10, 'spark');
     addFloatText(player.x, player.y - 46, 'BLOCKED', '#ffe066', 16); return;
   }
+  if (!unblockable && parryBlock(fromX, fromY)) { player.invuln = 0.35; return; }
   if (!unblockable) { const soak = shieldBlock(fromX, fromY); if (soak >= 1) { player.invuln = 0.35; return; } if (soak > 0) amount = Math.round(amount * (1 - soak)); }
   if (player.mount) dismount('dazed');
   questEvent('hurt');
@@ -538,7 +539,8 @@ function addBolt(x1, y1, x2, y2) { bolts.push({ x1, y1, x2, y2, life: 0.2, maxLi
 function shootProjectile(kind, x, y, ang, speed, dmg, life, r) {
   projectiles.push({ kind, x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, dmg, life, r, friendly: false, ang });
 }
-function deflectProjectiles(cx, cy, rad) {
+function deflectProjectiles(cx, cy, rad, parried) {
+  let n = 0;
   for (const p of projectiles) {
     if (p.friendly || Math.hypot(p.x - cx, p.y - cy) > rad) continue;
     let tgt = null, bd = 1e9;
@@ -548,8 +550,10 @@ function deflectProjectiles(cx, cy, rad) {
     p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; p.ang = a; p.friendly = true; p.life = 2;
     p.dmg = Math.round(atkDmg() * 1.2); // include Might, brews and gear like other attacks
     spawnBurst(p.x, p.y - 20, '#ffffff', 8, 'spark'); sfx('block'); gainUlt(3);
-    addFloatText(p.x, p.y - 40, 'REFLECT!', '#74c0fc', 14);
+    if (parried) p.dmg = Math.round(p.dmg * 1.25); // a timed parry strikes harder than a spin's sweep
+    addFloatText(p.x, p.y - 40, 'REFLECT!', '#74c0fc', 14); n++;
   }
+  return n;
 }
 
 // ======================= UPGRADES & SHOP =======================

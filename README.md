@@ -20,12 +20,13 @@ Or open `index.html` locally in a browser.
 | Move | WASD / arrow keys | Drag anywhere |
 | Dash | Space | DASH button |
 | Spin attack (breaks shields) | E | SPIN button |
+| Parry (reflects arrows and fireballs) | R / Shift | PARRY button |
 | Meteor Storm | Q (charges as you fight) | METEOR button |
 | Cast (piercing bolt, 3 charges) | F | CAST button |
 | Pause | P / Esc | ❚❚ button |
 | Mute | M | 🔊 button |
 
-Your weapon attacks automatically. Swings deflect arrows and fireballs back at enemies.
+Your weapon attacks automatically. Arrows and fireballs are not turned aside on their own: time a **PARRY** (R or Shift, or the PARRY button) as one lands to strike it back at your foes. A parry that catches a shot (or a frontal blow) is ready again almost at once; one that catches nothing leaves you waiting 1.6s. Spin still sweeps shots away too.
 
 ## Features
 

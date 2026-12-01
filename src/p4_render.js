@@ -818,6 +818,8 @@ function updateHUD() {
   else if (rare) { setStyle('boss-hud', 'display', 'flex'); setText('boss-name', '★ ' + rare.name + (rare.fleeing ? ' — FLEEING' : (rare.cast ? ' — ' + RARE_ABIL[rare.cast.id] : ' · Rare'))); setStyle('boss-bar-fill', 'width', `${Math.max(0, rare.hp / rare.maxHp * 100)}%`); }
   else setStyle('boss-hud', 'display', 'none');
   if (player.dashCd > 0) { setStyle('cd-dash', 'display', 'flex'); setText('cd-dash', player.dashCd.toFixed(1)); } else setStyle('cd-dash', 'display', 'none');
+  if (player.parryCd > 0) { setStyle('cd-parry', 'display', 'flex'); setText('cd-parry', player.parryCd.toFixed(1)); } else setStyle('cd-parry', 'display', 'none');
+  setClass('btn-parry', 'up', player.parryT > 0);
   if (player.spinCd > 0) { setStyle('cd-spin', 'display', 'flex'); setText('cd-spin', player.spinCd.toFixed(1)); } else setStyle('cd-spin', 'display', 'none');
   setText('cast-pips', '●'.repeat(player.cast) + '○'.repeat(3 - player.cast));
   setStyle('ult-charge', 'height', `${player.ult}%`);

@@ -103,6 +103,7 @@ src/              Source parts, concatenated in order by build.sh
   p6f_folk.js     Townsfolk with trades (villagers and woodcutters)
   p6g_banner.js   Heraldic ribbon banners for wave, boss, quest and rare announcements
   p6h_arts.js     Signature Arts: special-move VFX (spin vortex, comet meteors and craters, cast runes, combo cut-ins)
+  p6i_sever.js    Severing Blows: killing blows cut foes in two; slow-motion final cut of each wave
   p8a_titlebg.js  Animated title-screen backdrop
   p8b_menu.js     Title menu (Armoury, Forge, Chronicle)
   p8c_saga.js     The Waystone: run saves, Continue, carry-a-run links

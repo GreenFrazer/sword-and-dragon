@@ -19,6 +19,7 @@ function render() {
   // cam is the top-left of the view at the base zoom; a zoom kick punches in about the view's centre
   ctx.translate(W / 2, H / 2); ctx.scale(z, z);
   ctx.translate(-(camCX() + (Math.random() - 0.5) * shake), -(camCY() + (Math.random() - 0.5) * shake));
+  bladeCamGrab(); // world <- device, for blade ribbons (p6j_trails.js)
   ctx.fillStyle = '#0b0a10'; ctx.fillRect(-1500, -1500, WORLD_W + 3000, WORLD_H + 3000);
   if (ground) ctx.drawImage(ground, 0, 0);
   drawPonds(); drawGrass();
@@ -125,13 +126,14 @@ function render() {
   drawLeaves(false);
   drawFlyingWyrms();
 
-  // slash crescents
+  drawBladeTrails();
+  // slash crescents (the hero's are fainter: the blade ribbon carries the swing)
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const s of slashes) {
     if (s.thrust) { drawThrust(s); continue; }
     const p = 1 - s.life / s.maxLife, a1 = s.ang + s.dir * (-1.25 + 2.5 * p), a0 = a1 - s.dir * 1.6;
     ctx.save(); ctx.translate(s.x, s.y); ctx.scale(1, 0.8);
-    ctx.globalAlpha = (1 - p) * 0.9; ctx.fillStyle = s.color;
+    ctx.globalAlpha = (1 - p) * (s.hero ? 0.38 : 0.9); ctx.fillStyle = s.color;
     ctx.beginPath(); ctx.arc(0, 0, s.R, a0, a1, s.dir < 0); ctx.arc(0, 0, s.R * 0.7, a1, a0, s.dir > 0); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
@@ -584,6 +586,7 @@ function drawHumanoid(ent, isPlayer) {
   if (dual) {
     const bs = bladeStyle();
     ctx.save(); ctx.translate(ohx, ohy); ctx.rotate(offA - 0.35 * sideFlip);
+    if (ent === player) bladeSample('off', 6, 31);
     drawDagger(flashing ? '#fff' : bs.fill, bs.glow); ctx.restore();
     drawBracer(osx, osy, ohx, ohy, flashing);
   }
@@ -628,17 +631,20 @@ function drawHumanoid(ent, isPlayer) {
     const bf = flashing ? '#fff' : bs.fill;
     if (wk === 'spear') {
       const L = 62 + Math.min(player.swordTier, 12) * 2;
+      if (ent === player) bladeSample('main', L - 8, L + 20);
       ctx.strokeStyle = flashing ? '#fff' : '#7a4a24'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(L, 0); ctx.stroke();
       ctx.fillStyle = bf; ctx.strokeStyle = '#343a40'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(L - 4, -6); ctx.lineTo(L + 20, 0); ctx.lineTo(L - 4, 6); ctx.lineTo(L, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = flashing ? '#fff' : '#c1272d'; ctx.fillRect(L - 9, -4, 4, 8);
       if (bs.glow) drawGlow(L + 10, 0, 18, bs.glow, 0.8);
     } else if (wk === 'daggers') {
+      if (ent === player) bladeSample('main', 6, 31);
       drawDagger(bf, bs.glow);
     } else {
       const big = wk === 'greatsword';
       ctx.fillStyle = '#fcc419'; ctx.fillRect(0, big ? -9 : -6, big ? 6 : 4, big ? 18 : 12);
       const bl = isPlayer ? ((big ? 46 : 32) + Math.min(player.swordTier, 12) * 3) : 26, hw = big ? 6 : 3.5;
+      if (ent === player) bladeSample('main', 6 + bl * 0.2, 4 + bl + 8);
       ctx.fillStyle = bf;
       ctx.beginPath(); ctx.moveTo(6, -hw); ctx.lineTo(4 + bl, -hw * 0.6); ctx.lineTo(4 + bl + 8, 0); ctx.lineTo(4 + bl, hw * 0.6); ctx.lineTo(6, hw); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#343a40'; ctx.lineWidth = 1.2; ctx.stroke();

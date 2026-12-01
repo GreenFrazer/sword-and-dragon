@@ -96,6 +96,7 @@ src/              Source parts, concatenated in order by build.sh
   p6d_terrain.js  Baked terrain: hill-shaded land, roads, ponds, biome detail
   p6e_beasts.js   Articulated dragons and fallen foes
   p6f_folk.js     Townsfolk with trades (villagers and woodcutters)
+  p6g_banner.js   Heraldic ribbon banners for wave, boss, quest and rare announcements
   p8a_titlebg.js  Animated title-screen backdrop
   p8b_menu.js     Title menu (Armoury, Forge, Chronicle)
   p8c_saga.js     The Waystone: run saves, Continue, carry-a-run links

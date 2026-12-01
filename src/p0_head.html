@@ -67,6 +67,7 @@
   #boss-bar-wrap { width: 100%; height: 14px; background: #1f0a0a; border: 1px solid #fa5252; border-radius: 7px; overflow: hidden; margin-top: 4px; position: relative; }
   #boss-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #d9480f, #ff922b); transition: width 0.1s; }
   #boss-bar-wrap::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.5); }
+  #banner-cv { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 13; pointer-events: none; }
   #minimap { position: absolute; left: 14px; bottom: 40px; width: 150px; height: 117px; border: 2px solid #8a7346; border-radius: 8px; background: rgba(0,0,0,0.5); z-index: 10; pointer-events: none; opacity: 0.92; }
   #controls { position: absolute; bottom: 22px; right: 22px; display: flex; gap: 12px; z-index: 15; align-items: flex-end; }
   #build { position: absolute; right: 22px; bottom: 122px; display: flex; flex-direction: column; gap: 10px; z-index: 15; }
@@ -480,6 +481,7 @@
 
 <canvas id="game"></canvas>
 <canvas id="minimap" width="150" height="117"></canvas>
+<canvas id="banner-cv"></canvas>
 
 <div id="hud">
   <div id="hud-hero">

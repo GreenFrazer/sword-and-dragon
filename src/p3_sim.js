@@ -221,7 +221,11 @@ function stepSimulation(dt) {
     if (p.kind === 'fire' && Math.random() < 0.7 && particles.length < MAXP) particles.push({ x: p.x, y: p.y - 22, vx: rand(-20, 20), vy: rand(-30, 10), life: 0.3, maxLife: 0.3, color: p.col || (p.friendly ? '#74c0fc' : '#ff922b'), size: rand(5, 9), kind: 'ember', g: 0 });
     let dead = p.life <= 0 || p.x < 10 || p.y < 10 || p.x > WORLD_W - 10 || p.y > WORLD_H - 10;
     if (!dead && p.friendly && p.pierce) {
-      for (const e of [...enemies]) if (!e.flying && !p.hit.includes(e) && Math.hypot(e.x - p.x, e.y - p.y) < e.r + (p.r || 14)) { p.hit.push(e); damageEnemy(e, p.dmg, Math.atan2(p.vy, p.vx), 260, true, false, p); }
+      for (const e of [...enemies]) if (!e.flying && !p.hit.includes(e) && Math.hypot(e.x - p.x, e.y - p.y) < e.r + (p.r || 14)) {
+        const n = p.hit.length; p.hit.push(e);
+        damageEnemy(e, p.cap ? Math.round(p.dmg * (CAST_FALL[n] || CAST_FALL[CAST_FALL.length - 1])) : p.dmg, Math.atan2(p.vy, p.vx), 260, true, false, p);
+        if (p.cap && p.hit.length >= p.cap) { dead = true; boltBurst(p); break; }
+      }
       if (Math.random() < 0.8 && particles.length < MAXP) particles.push({ x: p.x, y: p.y - 22, vx: rand(-30, 30), vy: rand(-30, 30), life: 0.3, maxLife: 0.3, color: p.col || '#b197fc', size: rand(5, 8), kind: 'ember', g: 0 });
     } else if (!dead && p.friendly) {
       for (const e of enemies) {

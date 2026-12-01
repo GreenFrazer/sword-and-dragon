@@ -168,6 +168,13 @@ function shockwave() {
 }
 
 // ---------- Cast (Hades-style limited-charge ranged attack) ----------
+// A bolt passes through up to CAST_PIERCE foes, weaker after each, then bursts.
+const CAST_PIERCE = 3, CAST_FALL = [1, 0.8, 0.6];
+function boltBurst(p) {
+  const c = p.col || '#b197fc';
+  spawnBurst(p.x, p.y - 20, c, 14, 'spark'); addRing(p.x, p.y, 46, c, 0.25, 4);
+  glows.push({ x: p.x, y: p.y - 20, r: 55, life: 0.22, maxLife: 0.22, color: c }); sfx('zap');
+}
 function triggerCast() {
   if (state !== 'play' || player.cast < 1) return;
   player.cast--; if (player.castT <= 0) player.castT = 4 * cdrMul();
@@ -177,7 +184,7 @@ function triggerCast() {
   const fan = comboReady('spin', 'fan'); noteMove('cast'); if (fan) comboMove('Arcane Fan', '#d0bfff');
   for (const off of fan ? [-0.28, 0, 0.28] : [0]) {
     shootProjectile('bolt', player.x + Math.cos(ang + off) * 24, player.y + Math.sin(ang + off) * 24, ang + off, 780, Math.round(atkDmg() * 1.8), 1.1, 16);
-    const p = projectiles[projectiles.length - 1]; p.friendly = true; p.pierce = true; p.hit = []; p.col = '#b197fc';
+    const p = projectiles[projectiles.length - 1]; p.friendly = true; p.pierce = true; p.hit = []; p.cap = CAST_PIERCE; p.col = '#b197fc';
   }
   sfx('cast'); shake = Math.max(shake, 4); spawnBurst(player.x + Math.cos(ang) * 28, player.y - 20, '#d0bfff', 10, 'spark');
 }

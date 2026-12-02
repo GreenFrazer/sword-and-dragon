@@ -31,7 +31,7 @@ function drawWyrm(d, pose) {
     for (const s of d.tail) pts.push(fly ? [pts[pts.length - 1][0] - Math.cos(f) * 15, pts[pts.length - 1][1] - Math.sin(f) * 8 + Math.sin(time * 4 + pts.length) * 2] : [s.x - d.x, s.y - d.y - 22]);
     const n = pts.length, L = [], R = [];
     for (let i = 0; i < n; i++) {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, w = 14 * (1 - i / n) + 2.5;
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, w = 14 * (1 - i / (d.tailCut ? 9 : n)) + 2.5;
       L.push([pts[i][0] - dy / l * w, pts[i][1] + dx / l * w]); R.push([pts[i][0] + dy / l * w, pts[i][1] - dx / l * w]);
     }
     ctx.fillStyle = fl ? '#fff' : wyrmGrad(sk, 'body'); ctx.strokeStyle = ink(sk.body); ctx.lineWidth = 2;
@@ -43,8 +43,12 @@ function drawWyrm(d, pose) {
     for (let i = 1; i < n - 1; i++) { const p = pts[i], top = L[i][1] < R[i][1] ? L[i] : R[i], h = 9 * (1 - i / n) + 3; ctx.beginPath(); ctx.moveTo(top[0] - 3, top[1] + 1); ctx.lineTo(top[0] + (p[0] - top[0]) * -0.2, top[1] - h); ctx.lineTo(top[0] + 3, top[1] + 1); ctx.fill(); }
     const tip = pts[n - 1], pre = pts[n - 2], ta = Math.atan2(tip[1] - pre[1], tip[0] - pre[0]);
     ctx.save(); ctx.translate(tip[0], tip[1]); ctx.rotate(ta);
-    ctx.fillStyle = C(sk.wing); ctx.strokeStyle = ink(sk.wing); ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(10, -11); ctx.lineTo(22, 0); ctx.lineTo(10, 11); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    if (d.tailCut) tailStump(sk, fl); // severed: a raw, smouldering stump instead of the spade
+    else {
+      ctx.fillStyle = C(sk.wing); ctx.strokeStyle = ink(sk.wing); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(10, -11); ctx.lineTo(22, 0); ctx.lineTo(10, 11); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // ---- wings: arm bone to the wrist, three fingers, a scalloped membrane between them ----

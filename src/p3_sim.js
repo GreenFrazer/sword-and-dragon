@@ -394,9 +394,12 @@ function updateDragon(d, dt) {
   const rage = d.enraged ? 1.3 : 1;
   const st = d.aiState;
   if (st === 'chase') {
-    const ang = Math.atan2(player.y - d.y, player.x - d.x); d.facing = ang;
-    d.x += Math.cos(ang) * d.speed * rage * dt; d.y += Math.sin(ang) * d.speed * rage * dt; d.walkPhase += dt * 6;
-    if (Math.hypot(player.x - d.x, player.y - d.y) < d.r + 36) { damagePlayer(d.damage, d.x, d.y); d.aiState = 'recover'; d.aiTimer = 1.5; }
+    // a wyrm is heavy: it turns its whole body after the hero and slows while it wheels, so a quick hero can slip behind it
+    const ang = Math.atan2(player.y - d.y, player.x - d.x), turn = (d.enraged ? 2.6 : 1.9) * dt, off = normalizeAngle(ang - d.facing);
+    d.facing += Math.max(-turn, Math.min(turn, off));
+    const pace = d.speed * rage * (0.3 + 0.7 * Math.max(0, Math.cos(off)));
+    d.x += Math.cos(d.facing) * pace * dt; d.y += Math.sin(d.facing) * pace * dt; d.walkPhase += dt * (2 + 4 * pace / d.speed);
+    if (Math.hypot(player.x - d.x, player.y - d.y) < d.r + 36 && Math.abs(off) < 1.6) { damagePlayer(d.damage, d.x, d.y); d.aiState = 'recover'; d.aiTimer = 1.5; }
     else if (d.aiTimer <= 0) {
       const opts = ['breath', 'breath', 'fly']; if (d.enraged) opts.push('barrage', 'nova', 'barrage', 'breath');
       const pick = opts[Math.floor(Math.random() * opts.length)];

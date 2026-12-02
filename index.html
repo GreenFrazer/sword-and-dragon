@@ -1962,14 +1962,15 @@ function shopCounsel(avail) {
   const has = k => avail.find(it => it.key === k), hp = player.hp / player.maxHp;
   const rules = [
     [() => hp < 0.5 && has('s1'), "You're bleeding on my rug, friend. Drink."],
-    [() => has('s2') && companions.some(c => c.down), "Your friends can't fight from the grave."],
+    [() => companions.some(c => c.down) && has('s2'), "Your friends can't fight from the grave."],
     [() => avail.find(it => it.hire), 'A blade at your side is worth two in my cart.'],
     [() => has('sht'), 'Steel that turns a blow is coin well spent.'],
     [() => avail.find(it => it.key[0] === 'b'), 'A sip before the storm? It may save your hide.'],
     [() => avail.find(it => it.key.startsWith('sp')), 'Hold this charm close when they come for you.'],
     [() => hp < 1 && has('s1'), 'Patch yourself up before the road.']
   ];
-  for (const [f, say] of rules) { const it = f(); if (it) return { it, say }; }
+  // a rule must hand back the ware itself (an object with a key), never a bare true
+  for (const [f, say] of rules) { const it = f(); if (it && typeof it === 'object' && it.key) return { it, say }; }
   return null;
 }
 // the merchant buys logs: rows show what you get (earn), not a price

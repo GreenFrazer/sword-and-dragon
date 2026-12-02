@@ -49,6 +49,8 @@ run('tickWaveTimers()');ok(run('companions.length')===1,'stays after 1 wave');ru
 run('player.hp=1;player.maxHp=400;renderShop()');ok(run(`(()=>{${FIND}return find($('shop-box'),'s1')===$('shop-box').children[0]})()`),'counsel recommends the draught to a wounded hero');
 tap('s1');ok(run('player.hp')===101,'healing draught heals 25%: '+run('player.hp'));
 run('companions.length=0;recruitCompanion("squire");companions[0].down=true;gold=260;renderShop()');
+run('player.hp=player.maxHp;renderShop()');ok(run(`(()=>{${FIND}return find($('shop-box'),'s2')===$('shop-box').children[0]})()`),'counsel recommends the field medic when an ally is down (the ware, not true)');
+ok(run(`(()=>{const c=$('shop-box').children[0];return !!(c&&c._key==='s2')})()`),'counsel card carries the medic item');
 tap('s2');ok(run('gold')===10&&!run('companions[0].down'),'field medic costs 250 gold and revives');
 // a light purse: only what you can afford is laid out, the rest is locked in the vault
 run('gold=0;player.hp=player.maxHp;companions.length=0;wood=0;openMerchant()');ok(run(`$('shop-box').children.some(c=>c.className==='shop-empty')`),'empty purse: merchant says so');

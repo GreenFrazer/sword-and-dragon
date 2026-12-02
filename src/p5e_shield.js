@@ -66,6 +66,7 @@ function shieldBash() {
     if (e.flying || player.bashHit.includes(e)) return;
     if (Math.hypot(e.x - player.x, e.y - player.y) > e.r + 30) return;
     player.bashHit.push(e);
+    sfxLater(e.hasShield && l >= 3 ? 'shatter' : (tb ? 'rend' : 'bash'), (player.bashHit.length - 1) * 0.045, e.x, e.y); // a pile-up lands blow by blow
     if (e.hasShield && l >= 3) { e.hasShield = false; questEvent('shield'); addFloatText(e.x, e.y - 38, tb ? 'STRAPS CUT!' : 'SHIELD SHATTERED!', '#ffd43b'); }
     const a = Math.atan2(e.y - player.y, e.x - player.x);
     if (tb) {

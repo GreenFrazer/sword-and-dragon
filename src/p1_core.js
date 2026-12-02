@@ -173,7 +173,9 @@ function taiko(t0, vol, f, bus) {
 
 // ---- sound effects ----
 const sfxLast = {};
-const SFX_GAP = { hoof: 70, neigh: 600, whistle: 400, fuse: 90, fire: 70, zap: 70, shoot: 55, hit: 45, swing: 70 };
+const SFX_GAP = { rend: 22, bash: 35, bolthit: 30, smash: 50, shatter: 70, hoof: 70, neigh: 600, whistle: 400, fuse: 90, fire: 70, zap: 70, shoot: 55, hit: 45, swing: 70 };
+// play a sound a moment from now (a spinning blade reaches each foe in turn)
+function sfxLater(name, delay, wx, wy) { if (!actx || muted) return; if (delay <= 0.005) sfx(name, wx, wy); else setTimeout(() => sfx(name, wx, wy), delay * 1000); }
 function sfx(name, wx, wy) {
   if (!actx || muted) return;
   const n = performance.now();
@@ -214,6 +216,28 @@ function sfx(name, wx, wy) {
     case 'spin':
       for (let i = 0; i < 3; i++) nz({ dur: 0.2, vol: 0.17, atk: 0.06, delay: i * 0.1, fl: [600, 3200, 1.8, 'bandpass'], pan: (i - 1) * 0.5, rev: 0.12 });
       voice({ f: 240, slide: 900, dur: 0.34, type: 'sawtooth', vol: 0.05, fl: [700, 3500, 2], rev: 0.15 }); break;
+    // ---- move impacts: what a special move sounds like when it actually connects ----
+    case 'rend': // a blade carving through a foe mid-spin: bright tearing cut over a solid thump
+      nz({ dur: 0.09, vol: v(0.34), fl: [4200, 900, 1.4, 'bandpass'], pan, rev: 0.1 });
+      voice({ f: 175 * pv, slide: 58, dur: 0.16, type: 'sine', vol: v(0.42), ...P });
+      voice({ f: 620 * pv, slide: 260, dur: 0.05, type: 'square', vol: v(0.06), fl: [3000, 800, 1], ...P }); break;
+    case 'bash': // shield rim slamming into a body: deep wooden thud with a dull ring
+      voice({ f: 118 * pv, slide: 46, dur: 0.22, type: 'triangle', vol: v(0.5), ...P });
+      nz({ dur: 0.1, vol: v(0.32), fl: [1600, 250, 1], brown: true, pan, rev: 0.12 });
+      fm({ f: 420, ratio: 2.4, idx: 2.5, dur: 0.28, vol: v(0.07), pan, rev: 0.25, pv }); break;
+    case 'shatter': // a shield bursting apart: hard clang, a spray of shards, a long metallic tail
+      fm({ f: 760, ratio: 3.5, idx: 6, dur: 0.5, vol: v(0.17), pan, rev: 0.4, pv });
+      nz({ dur: 0.45, vol: v(0.22), atk: 0.002, fl: [9000, 3500, 0.7, 'highpass'], pan, rev: 0.35 });
+      voice({ f: 140, slide: 50, dur: 0.2, type: 'sine', vol: v(0.35), ...P });
+      for (let i = 0; i < 4; i++) voice({ f: 2400 + Math.random() * 2600, slide: 1600, dur: 0.05, type: 'triangle', vol: v(0.05), delay: 0.03 + i * 0.045 + Math.random() * 0.02, pan: Math.max(-1, Math.min(1, pan + (Math.random() - 0.5) * 0.8)), rev: 0.3 }); break;
+    case 'bolthit': // an arcane bolt punching through: a struck bell and a crackle
+      fm({ f: 990, ratio: 1.5, idx: 3.2, dur: 0.3, vol: v(0.13), pan, rev: 0.35, pv });
+      nz({ dur: 0.06, vol: v(0.24), fl: [5200, 1500, 1, 'bandpass'], pan, rev: 0.15 });
+      voice({ f: 210 * pv, slide: 70, dur: 0.12, type: 'sine', vol: v(0.3), ...P }); break;
+    case 'smash': // a meteor landing on foes: crushing low crunch under the blast
+      voice({ f: 92, slide: 32, dur: 0.34, type: 'sine', vol: v(0.5), ...P });
+      nz({ dur: 0.18, vol: v(0.36), fl: [2600, 500, 1.2, 'bandpass'], pan, rev: 0.15 });
+      nz({ dur: 0.3, vol: v(0.25), brown: true, fl: [900, 120, 0.8], pan, rev: 0.25 }); break;
     case 'dash':
       nz({ dur: 0.22, vol: 0.2, atk: 0.02, fl: [1200, 7000, 1.2, 'bandpass'], rev: 0.2 });
       voice({ f: 500, slide: 120, dur: 0.18, type: 'sine', vol: 0.08 }); break;

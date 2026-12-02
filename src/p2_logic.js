@@ -270,6 +270,9 @@ function triggerSpin() {
     if (e.flying) return;
     if (Math.hypot(e.x - player.x, e.y - player.y) <= R + e.r) {
       hits++;
+      // the blade reaches each foe in turn as it sweeps round from where the hero faces (first turn takes ~0.17s)
+      const sweep = ((normalizeAngle(Math.atan2(e.y - player.y, e.x - player.x) - player.facing) + TAU) % TAU) / TAU, dl = 0.035 + sweep * 0.17;
+      sfxLater(e.hasShield ? 'shatter' : 'rend', dl, e.x, e.y);
       if (e.hasShield) {
         e.hasShield = false; e.stun = 1.1; questEvent('shield');
         addFloatText(e.x, e.y - 38, 'SHIELD SHATTERED!', '#ffd43b'); spawnBurst(e.x, e.y, '#adb5bd', 14);

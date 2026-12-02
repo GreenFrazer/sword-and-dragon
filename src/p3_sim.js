@@ -224,7 +224,7 @@ function stepSimulation(dt) {
     let dead = p.life <= 0 || p.x < 10 || p.y < 10 || p.x > WORLD_W - 10 || p.y > WORLD_H - 10;
     if (!dead && p.friendly && p.pierce) {
       for (const e of [...enemies]) if (!e.flying && !p.hit.includes(e) && Math.hypot(e.x - p.x, e.y - p.y) < e.r + (p.r || 14)) {
-        const n = p.hit.length; p.hit.push(e);
+        const n = p.hit.length; p.hit.push(e); sfx(p.kind === 'bolt' ? 'bolthit' : 'rend', e.x, e.y);
         damageEnemy(e, p.cap ? Math.round(p.dmg * (CAST_FALL[n] || CAST_FALL[CAST_FALL.length - 1])) : p.dmg, Math.atan2(p.vy, p.vx), 260, true, false, p);
         if (p.cap && p.hit.length >= p.cap) { dead = true; boltBurst(p); break; }
       }
@@ -254,7 +254,8 @@ function stepSimulation(dt) {
     if (m.delay <= 0) {
       explosionFx(m.x, m.y, m.r, '#ffa94d', true); sfx('meteor'); meteorLanded(m);
       suppressUlt = true;
-      forEachEnemy(e => { if (!e.flying && Math.hypot(e.x - m.x, e.y - m.y) <= m.r + e.r) { e.hasShield = false;
+      let crushed = 0, broke = false;
+      forEachEnemy(e => { if (!e.flying && Math.hypot(e.x - m.x, e.y - m.y) <= m.r + e.r) { crushed++; if (e.hasShield) broke = true; e.hasShield = false;
     let md = m.dmg;
     if (e.type === 'dragon') { // dragons shrug off most of a storm: 40% per meteor, and a storm can take at most 30% of max HP
       if (e.stormId !== m.storm) { e.stormId = m.storm; e.stormDmg = 0; }
@@ -263,6 +264,7 @@ function stepSimulation(dt) {
     }
     damageEnemy(e, md, Math.atan2(e.y - m.y, e.x - m.x), 380, true); } });
       suppressUlt = false;
+      if (crushed) { sfxLater('smash', 0.03, m.x, m.y); if (broke) sfxLater('shatter', 0.07, m.x, m.y); }
       checkPropsInRadius(m.x, m.y, m.r);
       meteors.splice(i, 1);
     }

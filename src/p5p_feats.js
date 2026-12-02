@@ -13,6 +13,7 @@ const ARMS = [
   { id: 'skewer',   icon: '🔮', name: 'Skewer',               unit: 'bolts through three foes',       need: 3, grow: 3 },
   { id: 'breaker',  icon: '🔨', name: 'Shieldbreaker',        unit: 'shields broken',                 need: 5, grow: 5 },
   { id: 'stampede', icon: '🐎', name: 'Stampede',             unit: 'cavalry charges',                need: 4, grow: 4 },
+  { id: 'slam',     icon: '💢', name: 'Bowled Over',          unit: 'foes slammed into trees, walls or each other', need: 6, grow: 6 },
   { id: 'clean',    icon: '✨', name: 'Untouchable',          unit: 'waves cleared without a scratch', need: 1, grow: 1 }
 ];
 const ARMS_NAMED = { 'Whirlwind Rush': 1, 'Arcane Fan': 1, 'Starcall': 1 };

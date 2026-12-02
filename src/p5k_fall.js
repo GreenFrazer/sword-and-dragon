@@ -13,7 +13,7 @@ const FALL_LESSON = {
   brute: 'Brutes rear back before they swing. <b>DASH</b> through them during the wind-up, then strike.',
   shield: 'Shieldbearers block from the front. <b>DASH</b> behind them or <b>CAST</b> a bolt through the line.',
   bomber: 'Bombers burst on contact. Pick them off with <b>CAST</b> before they reach you.',
-  dragon: 'When the wyrm takes off it marks the ground. <b>DASH</b> out of the circle, and never stand before its jaws.',
+  dragon: 'When the wyrm takes off it marks the ground. <b>DASH</b> out of the circle, never stand before its jaws, and never lean on its hide while it rages: strike the cool tail.',
   fire: 'Dragonfire travels slowly. Step sideways out of its line rather than running away from it.',
   rare: 'Rare beasts telegraph every slam and cleave. Watch the ground, then punish the recovery.',
   pool: 'Rare beasts leave burning pools. Fight them on clean ground.',

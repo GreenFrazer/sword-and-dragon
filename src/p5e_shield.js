@@ -211,6 +211,7 @@ const BACK_ARC = 2.0;      // radians from facing beyond which a blow counts as 
 const BACKSTAB_MUL = 1.25; // extra damage taken from behind
 var backTips = 0;          // coaching lines shown this session
 function inBladeArc(e) {
+  if (e.type === 'dragon' && typeof bodyPoint === 'function') e = bodyPoint(e, player.x, player.y); // aim at the part in reach
   const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy);
   const off = Math.abs(normalizeAngle(Math.atan2(dy, dx) - player.facing));
   if (player.cone) return off < player.cone + 0.25;

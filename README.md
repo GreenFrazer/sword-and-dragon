@@ -32,6 +32,7 @@ Your weapon attacks automatically. Arrows and fireballs are not turned aside on 
 
 - **The Ballad:** every run is a story. Your hero has a name and is one of a line (Cedric of Brackenridge, the third of the line). A bard turns the most notable thing in each wave (a dragon slain, a village saved or burnt, a named beast, a close call) into a verse, inked across the blessing screen. When you fall, the whole song is written out as an illuminated manuscript with an epithet you earned (the Wyrm-Slayer, the Tail-Cutter, the Brief), the blow that ended it, and the heir who takes up the sword next. Share the ballad as text. It survives run saves.
 - **The Legend Card:** when you fall, the game paints a portrait poster of your run from the run itself: the real frame of your hero toppling under the killing blow, framed in a gilded arch with your killer's name, and a **Glory** medallion holding the moment your finest kill landed (a dragon, your nemesis or a rare beast). Your ballad's name, epithet and death verse, the wave and your stats sit around it. Tap the card to share it with a challenge link.
+- **Solid bodies:** nothing is a ghost. You, your allies and every foe have a body with a weight, so you shoulder goblins aside but a brute barely budges, and your dash barges through a crowd but stops dead with a THUD against a rare beast or the wyrm. The dragon is a real shape on the ground (body, chest and every link of its tail), so you walk round it, never under it, your blade lands on whichever part is in reach (a cut on the tail always counts as a blow from behind), and it only bites from its jaws: its flanks are safe from teeth. While it rages its hide is white-hot and sears anyone leaning on it; the tail stays cool. Knockback now has somewhere to go: a foe flung into a tree, a house, a barricade or another foe is **slammed**, hurt and dazed, and bowls over whoever it hits (a new Feat of Arms, *Bowled Over*).
 - **Four biomes** (Emerald Meadow and three more) with their own dragon bosses, ground art, weather and music.
 - **Waves and bosses:** a dragon with multi-phase attacks every third wave. Its fire breath is long and sweeps after you, its fireball volleys are wide, and breath and landings leave the ground burning for a few seconds. It is heavy and turns slowly, so you can slip behind it, but linger at its back and it coils its tail (a glowing crescent marks the ground) and whips it round, flinging you, your allies and its own minions aside: dash through it or step out of reach. Blows from behind crack the tail, and enough of them **sever it**: the tail thrashes on the ground, the wyrm reels, spills gold and loot, earns you embers and can never sweep again. At a third of its health it makes its **last stand (Skyfire)**: its wings blast you back, the sky darkens and it takes to the air, marking burning lanes straight through where you stand and strafing them three times, raining fire and leaving them alight. Get out of the lane. Spent, it crashes down on your spot (get clear of the circle) and lies **grounded**, hurt by its own fall and open to a long punish.
 - **Village defence:** raiders attack houses and villagers; save them for gold and a chance to recruit a companion (squire, ranger or cleric). Fallen companions leave a grave you can revive them at. Any house still in ruins when the wave ends is billed to you (25 + 6 gold per wave each), so rebuild with timber first.
@@ -101,6 +102,7 @@ src/              Source parts, concatenated in order by build.sh
   p5n_tail.js     The Wyrm's Tail: heavy turning, rear tail sweep, severable tail
   p5o_ballad.js   The Ballad: a named hero of a line, a verse per wave, an illuminated manuscript and heir on death
   p5p_feats.js    Feats of Arms: repeatable skill trials (parry shots back, shieldbreaker...) paying gold or embers
+  p5q_bodies.js   Solid bodies: weighted shoving, the wyrm's footprint, reach to the body, slams, searing scales
   p6_fx.js        Lighting, bloom, weather, fog, music
   p6b_ambience.js Ambient life and sound
   p6c_canopy.js   Wind, gusts, painterly trees, grass and drifting leaves
@@ -133,6 +135,7 @@ tests/build7.js   Headless barricade, campfire and watchtower test
 tests/cast7.js    Headless cast-bolt test (pierce three foes, then burst)
 tests/mastery7.js Headless blessing rank and Mastery test
 tests/pact7.js    Headless Wyrm's Pact test (rules, rewards, sealing, saves)
+tests/bodies7.js  Headless solid-bodies test (shoving, wyrm footprint, dash thud, reach, bite, slams, searing scales)
 tests/house7.js   Headless solid-house and dragon-fire test
 tests/parry7.js   Headless parry test (timing, reflection, no cooldown)
 tests/shop7.js    Headless merchant, blessings and armoury gate test

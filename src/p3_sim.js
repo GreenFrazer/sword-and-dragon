@@ -111,10 +111,10 @@ function stepSimulation(dt) {
 
   // --- auto attack ---
   let nearest = null, nd = Infinity;
-  for (const e of enemies) { if (e.flying) continue; const d = Math.hypot(e.x - player.x, e.y - player.y) - e.r; if (d < nd) { nd = d; nearest = e; } }
+  for (const e of enemies) { if (e.flying) continue; const d = bodyGap(e, player.x, player.y); if (d < nd) { nd = d; nearest = e; } } // reach is to the body, not its middle
   for (const p of props) { const d = Math.hypot(p.x - player.x, p.y - player.y) - p.r; if (d < nd) { nd = d; nearest = p; } }
   if (nearest && !player.mount && nd <= player.range && player.atkCooldown <= 0 && player.spinTime <= 0 && player.dashTime <= 0) {
-    player.facing = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+    { const np = nearest.hp !== undefined && enemies.includes(nearest) ? bodyPoint(nearest, player.x, player.y) : nearest; player.facing = Math.atan2(np.y - player.y, np.x - player.x); }
     player.atkCooldown = player.atkRate / (1 + gM().atkspd + (frenzyT > 0 ? 0.35 : 0)); player.atkTimer = player.atkDuration; player.atkDir *= -1;
     hitStop = 0.025; shake = Math.max(shake, 3.5); sfx('swing');
     player.swings = (player.swings || 0) + 1;
@@ -123,9 +123,9 @@ function stepSimulation(dt) {
     let tempestUsed = false, firstHit = true;
     forEachEnemy(e => {
       if (e.flying) return;
-      if (Math.hypot(e.x - player.x, e.y - player.y) <= player.range + e.r + 14 && inBladeArc(e)) {
+      if (bodyGap(e, player.x, player.y) <= player.range + 14 && inBladeArc(e)) {
         const crit = Math.random() < critCh();
-        const ang = Math.atan2(e.y - player.y, e.x - player.x);
+        const ang = bodyHitAng(e, bodyPoint(e, player.x, player.y));
         const hit = damageEnemy(e, Math.round(atkDmg() * (crit ? critMul() : 1)), ang, player.weapon === 'greatsword' ? 330 : 230, false, crit);
         if (hit) healPlayer(vampAmt());
         if (hit && crit && player.evo && player.evo.tempest && !tempestUsed) { tempestUsed = true; lightningStrike(e.x, e.y); }
@@ -210,7 +210,7 @@ function stepSimulation(dt) {
     else if (e.type === 'rare') updateRare(e, edt);
     else updateMelee(e, edt);
   });
-  separateEnemies();
+  separateEnemies(edt);
   if (village) forEachEnemy(e => { if (!e.flying) pushOutOfHouses(e, e.r * 0.6, edt); });
   stepBuild(edt);
   stepRare(edt); stepQuest(dt);
@@ -399,7 +399,7 @@ function updateDragon(d, dt) {
     d.facing += Math.max(-turn, Math.min(turn, off));
     const pace = d.speed * rage * (0.3 + 0.7 * Math.max(0, Math.cos(off)));
     d.x += Math.cos(d.facing) * pace * dt; d.y += Math.sin(d.facing) * pace * dt; d.walkPhase += dt * (2 + 4 * pace / d.speed);
-    if (Math.hypot(player.x - d.x, player.y - d.y) < d.r + 36 && Math.abs(off) < 1.6) { damagePlayer(d.damage, d.x, d.y); d.aiState = 'recover'; d.aiTimer = 1.5; }
+    if (wyrmBite(d)) { /* only the jaws bite: its flanks and tail carry no teeth */ damagePlayer(d.damage, d.x, d.y); d.aiState = 'recover'; d.aiTimer = 1.5; }
     else if (d.aiTimer <= 0) {
       const opts = ['breath', 'breath', 'fly']; if (d.enraged) opts.push('barrage', 'nova', 'barrage', 'breath');
       const pick = opts[Math.floor(Math.random() * opts.length)];

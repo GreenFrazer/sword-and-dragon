@@ -200,3 +200,37 @@ crescent drawn was a frontal arc. A planted hero locked melee foes out: in a hea
 | Spin, Dash, Cast, Meteor, Storm Blade sparks, companions | — | unchanged (Spin is now the all-round answer) |
 
 Result in the same test: melee share of damage taken rose to ~44%.
+
+## 18. Dread (v5, 2026-12-02) — threat that grows with the hero (`src/p8e_dread.js`)
+
+Why: foe health grew on a fixed line (`1 + 0.14 × (wave − 1)`) while the hero's damage multiplied. In a headless
+test (bot that moves at its foes and fires every move, started at wave 4 with 7 blessings, 3 seeds, before Dread)
+the hero's sustained damage against the foe-health curve rose from ~1.3× at wave 4 to 6–12× by wave 23, and
+8 of 33 waves from 14 to 24 cost under 12% of max HP (several cost nothing).
+
+After each cleared wave Dread moves by how hard the wave pushed the hero:
+
+| Wave result | Change |
+|---|---|
+| Fell below 20% HP | −2 |
+| Fell below 40% HP, or lost over 80% of max HP in total | −1 |
+| Lost under 12% of max HP (from wave 3) | +2 |
+| Lost under 30% of max HP (from wave 3) | +1 |
+| Otherwise | 0 |
+
+| Per Dread level | first tuning (not shipped) | v5 (shipped) |
+|---|---|---|
+| Ordinary foe health | +16% (linear) | ×1.12 (compounding; XVI = ×6.1) |
+| Ordinary foe damage | +9% (linear) | ×1.07 (XVI = ×2.95) |
+| Dragon health / damage | +10% / +5% | ×1.07 / ×1.04 |
+| Extra elite chance | +2.5% | +2.5% (max 40%) |
+| Foes at once | +1 per 3 levels | +1 per 3 levels |
+| Gold | +5% | +5% |
+| Embers | +4 per level per cleared wave | +4 per level per cleared wave |
+| Cap | XII | XVI, and never above 0.6 × wave (wave 5: III, wave 10: VI) |
+
+The first tuning was measured and rejected: one seed reached the cap (XII) by wave 21 and still had waves
+22 and 23 at 0 damage taken (damage ratio 5–7× the curve against a ×2.9 health cap).
+
+The ceiling was added after a v5 seed climbed to Dread IV by wave 5 and then fell to the wave 6 dragon that the
+old build survived.

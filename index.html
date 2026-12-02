@@ -363,6 +363,12 @@
   .hh-chip { display: inline-flex; align-items: center; gap: 4px; }
   .hh-chip svg { width: 14px; height: 14px; flex: none; }
   .hh-chip b { font-size: 14px; color: var(--gold); letter-spacing: 0; display: inline-block; }
+  #dread-chip { color: var(--dc, #e8d18a); }
+  #dread-chip b { color: var(--dc, #e8d18a); text-shadow: 0 0 6px var(--dc, #e8d18a); }
+  #dread-chip.up { animation: dreadUp 1.6s ease-out; }
+  #dread-chip.down { animation: dreadDown 1.2s ease-out; }
+  @keyframes dreadUp { 0% { transform: scale(1.6); filter: brightness(2.2); } 100% { transform: none; filter: none; } }
+  @keyframes dreadDown { 0% { opacity: .3; } 100% { opacity: 1; } }
   #gold-chip.pop b { animation: hhPop .35s ease-out; }
   @keyframes hhPop { 40% { transform: scale(1.45); color: #fff6d6; text-shadow: 0 0 10px #ffb347; } }
   #biome-text { margin-top: 3px; font-size: 9px; letter-spacing: .28em; color: #ffb347; opacity: .8; }
@@ -714,6 +720,7 @@
         <span class="hh-chip" id="gold-chip"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#ffd76a" stroke="#a8620e" stroke-width="1.5"/><circle cx="8" cy="8" r="3.4" fill="none" stroke="#c98a1c" stroke-width="1"/></svg><b id="gold-text">0</b></span>
         <span class="hh-chip"><svg viewBox="0 0 16 16"><rect x="1.5" y="5" width="12" height="6.5" rx="1.5" fill="#9c6b3c" stroke="#5a3a1c" stroke-width="1"/><ellipse cx="13.2" cy="8.25" rx="2" ry="3.25" fill="#e8c48c" stroke="#5a3a1c" stroke-width="1"/><circle cx="13.2" cy="8.25" r="1" fill="#b98a52"/></svg><b id="wood-text">0</b></span>
         <span class="hh-chip"><svg viewBox="0 0 16 16"><path d="M13.5 1.5 L6 9 L7 10 L14.5 2.5Z" fill="#dfe6f2" stroke="#7a8296" stroke-width=".8"/><path d="M3.5 8.5 L7.5 12.5 M5 11 L2 14" stroke="#ffb347" stroke-width="1.8" stroke-linecap="round"/></svg>LV<b id="sword-text">1</b></span>
+        <span class="hh-chip" id="dread-chip" style="display:none"><svg viewBox="0 0 16 16"><path d="M1 8 Q8 1.5 15 8 Q8 14.5 1 8Z" fill="#2a0f0f" stroke="currentColor" stroke-width="1.3"/><ellipse cx="8" cy="8" rx="1.6" ry="3.6" fill="currentColor"/></svg>DREAD<b id="dread-text"></b></span>
       </div>
       <div id="biome-text">Emerald Meadow</div><div id="rival-text"></div>
     </div>
@@ -3817,7 +3824,7 @@ function claimDaily() {
 // logs left at the end of a run are burnt to charcoal for the Forge: 2 embers per log carried, 1 per log at the camp
 function logEmbers() { return Math.max(0, (wood || 0) * 2 + (campStock || 0)); }
 function runEmbers() {
-  let e = Math.floor(wave * 8 + kills * 0.4 + bossKills * 40 + bloodMoons * 25 + rareKills * 30 + questsDone * 15 + tailCuts * 20 + logEmbers());
+  let e = Math.floor(wave * 8 + kills * 0.4 + bossKills * 40 + bloodMoons * 25 + rareKills * 30 + questsDone * 15 + tailCuts * 20 + logEmbers() + (typeof dreadEmb === 'number' ? dreadEmb : 0));
   if (runOmen) e = Math.floor(e * runOmen.mul);
   if (runPact) e = Math.floor(e * pactMul());
   const base = Math.max(0, e - runPaid); runPaid += base; // a resumed saga is never paid twice
@@ -9683,6 +9690,118 @@ renderMenu = function () {
   const it = MENU[menuIdx]; if (!it || state !== 'title') return;
   if (it.id === 'saves') { const p = $('menu-panel'); p.innerHTML = scrollPanelHtml() + '<button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>'; bindScrollPanel(); const bk = $('tm-back'); if (bk) bk.onclick = () => { panelFocus = false; menuIdx = 0; uiTone(400); renderMenu(); }; }
 };
+
+// ======================= DREAD: the Wyrm takes your measure =======================
+// Foes used to grow on a fixed line (+14% HP a wave) while the hero's power multiplied (blessings x gear x
+// Forge x companions), so by wave ~15 a built hero took no damage at all. Dread is a run-long director:
+// after each cleared wave it reads how hard that wave pushed the hero (damage taken against max HP and the
+// lowest HP reached). A wave that barely scratched them raises Dread; a close call lowers it. Each level makes
+// every foe tougher and fiercer, adds elites and a bigger crowd, and pays more gold and embers, so mastery is
+// rewarded rather than punished. It is shown on the HUD (eye chip) and named on the wave banner.
+// The hero's power multiplies, so Dread compounds: each level multiplies foe health and damage.
+// (A first, linear tuning, +16%/+9% a level capped at XII, still left a measured build untouched at the cap.)
+const DREAD_MAX = 16;
+const DREAD_HP = 1.12, DREAD_DMG = 1.07;         // ordinary foes, multiplier per level (XVI: x6.1 health, x2.95 damage)
+const DREAD_DRG_HP = 1.07, DREAD_DRG_DMG = 1.04; // dragons (they already scale with masteries)
+const DREAD_ELITE = 0.025, DREAD_GOLD = 0.05, DREAD_EMB = 4;
+const DREAD_NUM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
+var dread = 0, dreadPeak = 0, dreadEmb = 0, dreadHurt = 0, dreadLow = 1, dreadDone = 0, dreadMove = 0, dreadKeep = null, dreadShown = -1;
+
+function dreadName(l) { return l > 0 ? 'Dread ' + DREAD_NUM[Math.min(DREAD_MAX, l)] : 'Unmeasured'; }
+function dreadHpMul(l) { return Math.pow(DREAD_HP, l); }
+function dreadDmgMul(l) { return Math.pow(DREAD_DMG, l); }
+function dreadCol(l) { return l >= 12 ? '#ff2d55' : l >= 9 ? '#ff4d4d' : l >= 6 ? '#ff7a2a' : l >= 3 ? '#ffb347' : '#e8d18a'; }
+// How hard the wave just cleared pushed the hero: returns the change in Dread.
+function dreadVerdict(hurt, low, w) {
+  if (low < 0.2) return -2;
+  if (low < 0.4 || hurt > 0.8) return -1;
+  if (w < 3) return 0; // the first waves teach; Dread starts measuring after them
+  if (hurt < 0.12) return 2;
+  if (hurt < 0.3) return 1;
+  return 0;
+}
+function dreadSettle() {
+  if (dreadDone === wave || state === 'title') return;
+  dreadDone = wave;
+  const mx = Math.max(1, player.maxHp), d = dreadVerdict(dreadHurt / mx, dreadLow, wave);
+  const old = dread; dread = Math.max(0, Math.min(dreadCeil(wave), dread + d)); dreadMove = dread - old;
+  dreadPeak = Math.max(dreadPeak, dread); dreadEmb += dread * DREAD_EMB;
+}
+// a young hero's kit is thin: Dread may not outrun the run itself (wave 5: III, wave 10: VI, wave 27: XVI)
+function dreadCeil(w) { return Math.max(0, Math.min(DREAD_MAX, Math.floor(w * 0.6))); }
+function dreadResetWave() { dreadHurt = 0; dreadLow = player && player.maxHp ? player.hp / player.maxHp : 1; }
+function dreadFoe(en, type) {
+  if (!dread || !en) return;
+  if (type === 'dragon') { en.hp = en.maxHp = Math.round(en.maxHp * Math.pow(DREAD_DRG_HP, dread)); en.damage = Math.round(en.damage * Math.pow(DREAD_DRG_DMG, dread)); return; }
+  en.hp = en.maxHp = Math.round(en.maxHp * dreadHpMul(dread)); en.damage = Math.round(en.damage * dreadDmgMul(dread));
+  if (en.barrier) en.barrier = Math.round(en.barrier * dreadHpMul(dread));
+  if (!en.elite && !en.rare && !en.nemesis && type !== 'rare' && wave >= 3 && Math.random() < Math.min(0.4, DREAD_ELITE * dread)) makeElite(en);
+}
+
+resetGame = (function (orig) {
+  return function () {
+    const k = dreadKeep; dreadKeep = null;
+    dread = k ? k.dr : 0; dreadPeak = k ? k.pk : 0; dreadEmb = k ? k.de : 0; dreadDone = 0; dreadMove = 0; dreadShown = -1;
+    const r = orig.apply(this, arguments); dreadResetWave(); return r;
+  };
+})(resetGame);
+startWave = (function (orig) {
+  return function (w) {
+    const r = orig.apply(this, arguments);
+    dreadResetWave();
+    if (dread > 0 || dreadMove < 0) {
+      const line = dreadMove > 0 ? "The Wyrm's gaze sharpens" : dreadMove < 0 ? "The Wyrm's gaze eases" : "The Wyrm watches";
+      // the biome name alone gives way to the Wyrm's line; a road, omen or other subtitle keeps its place
+      bannerSub = !bannerSub || (biome && bannerSub === biome.name) ? line + ' · ' + dreadName(dread) : bannerSub + ' · ' + dreadName(dread);
+    }
+    dreadMove = 0;
+    return r;
+  };
+})(startWave);
+spawnEnemy = (function (orig) {
+  return function (type) {
+    const n = enemies.length, r = orig.apply(this, arguments);
+    if (enemies.length > n) dreadFoe(enemies[enemies.length - 1], type);
+    return r;
+  };
+})(spawnEnemy);
+maxAlive = (function (orig) { return function () { return orig() + Math.floor(dread / 3); }; })(maxAlive);
+goldMul = (function (orig) { return function () { return orig() * (1 + DREAD_GOLD * dread); }; })(goldMul);
+damagePlayer = (function (orig) {
+  return function () {
+    const h = player.hp, r = orig.apply(this, arguments);
+    if (player.hp < h) { dreadHurt += h - player.hp; dreadLow = Math.min(dreadLow, Math.max(0, player.hp) / Math.max(1, player.maxHp)); }
+    return r;
+  };
+})(damagePlayer);
+openUpgradeModal = (function (orig) { return function () { dreadSettle(); return orig.apply(this, arguments); }; })(openUpgradeModal);
+sagaSnapshot = (function (orig) { return function (w) { const s = orig.apply(this, arguments); s.dr = dread; s.pk = dreadPeak; s.de = dreadEmb; return s; }; })(sagaSnapshot);
+resumeSaga = (function (orig) {
+  return function (s) {
+    const n = (v, hi) => Math.max(0, Math.min(hi, Math.floor(+v || 0)));
+    dreadKeep = { dr: n(s && s.dr, DREAD_MAX), pk: n(s && s.pk, DREAD_MAX), de: n(s && s.de, 1e6) };
+    return orig.apply(this, arguments);
+  };
+})(resumeSaga);
+
+// HUD: the eye chip beside gold / timber / sword level
+updateHUD = (function (orig) {
+  return function () {
+    const r = orig.apply(this, arguments);
+    if (dreadShown !== dread) {
+      const chip = $('dread-chip');
+      if (chip) {
+        const was = dreadShown; dreadShown = dread;
+        chip.style.display = dread > 0 ? '' : 'none';
+        if (chip.style.setProperty) chip.style.setProperty('--dc', dreadCol(dread));
+        const v = $('dread-text'); if (v) v.textContent = DREAD_NUM[dread] || '';
+        chip.title = dread > 0 ? `${dreadName(dread)}: foes +${Math.round((dreadHpMul(dread) - 1) * 100)}% health, +${Math.round((dreadDmgMul(dread) - 1) * 100)}% damage, more elites; gold +${Math.round(DREAD_GOLD * dread * 100)}%, +${dread * DREAD_EMB} embers a wave` : '';
+        if (was >= 0 && chip.classList) { chip.classList.remove('up', 'down'); void chip.offsetWidth; chip.classList.add(dread > was ? 'up' : 'down'); }
+      }
+    }
+    return r;
+  };
+})(updateHUD);
 // ======================= START =======================
 resetGame();
 showTitle();

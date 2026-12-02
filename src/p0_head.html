@@ -363,6 +363,12 @@
   .hh-chip { display: inline-flex; align-items: center; gap: 4px; }
   .hh-chip svg { width: 14px; height: 14px; flex: none; }
   .hh-chip b { font-size: 14px; color: var(--gold); letter-spacing: 0; display: inline-block; }
+  #dread-chip { color: var(--dc, #e8d18a); }
+  #dread-chip b { color: var(--dc, #e8d18a); text-shadow: 0 0 6px var(--dc, #e8d18a); }
+  #dread-chip.up { animation: dreadUp 1.6s ease-out; }
+  #dread-chip.down { animation: dreadDown 1.2s ease-out; }
+  @keyframes dreadUp { 0% { transform: scale(1.6); filter: brightness(2.2); } 100% { transform: none; filter: none; } }
+  @keyframes dreadDown { 0% { opacity: .3; } 100% { opacity: 1; } }
   #gold-chip.pop b { animation: hhPop .35s ease-out; }
   @keyframes hhPop { 40% { transform: scale(1.45); color: #fff6d6; text-shadow: 0 0 10px #ffb347; } }
   #biome-text { margin-top: 3px; font-size: 9px; letter-spacing: .28em; color: #ffb347; opacity: .8; }
@@ -714,6 +720,7 @@
         <span class="hh-chip" id="gold-chip"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#ffd76a" stroke="#a8620e" stroke-width="1.5"/><circle cx="8" cy="8" r="3.4" fill="none" stroke="#c98a1c" stroke-width="1"/></svg><b id="gold-text">0</b></span>
         <span class="hh-chip"><svg viewBox="0 0 16 16"><rect x="1.5" y="5" width="12" height="6.5" rx="1.5" fill="#9c6b3c" stroke="#5a3a1c" stroke-width="1"/><ellipse cx="13.2" cy="8.25" rx="2" ry="3.25" fill="#e8c48c" stroke="#5a3a1c" stroke-width="1"/><circle cx="13.2" cy="8.25" r="1" fill="#b98a52"/></svg><b id="wood-text">0</b></span>
         <span class="hh-chip"><svg viewBox="0 0 16 16"><path d="M13.5 1.5 L6 9 L7 10 L14.5 2.5Z" fill="#dfe6f2" stroke="#7a8296" stroke-width=".8"/><path d="M3.5 8.5 L7.5 12.5 M5 11 L2 14" stroke="#ffb347" stroke-width="1.8" stroke-linecap="round"/></svg>LV<b id="sword-text">1</b></span>
+        <span class="hh-chip" id="dread-chip" style="display:none"><svg viewBox="0 0 16 16"><path d="M1 8 Q8 1.5 15 8 Q8 14.5 1 8Z" fill="#2a0f0f" stroke="currentColor" stroke-width="1.3"/><ellipse cx="8" cy="8" rx="1.6" ry="3.6" fill="currentColor"/></svg>DREAD<b id="dread-text"></b></span>
       </div>
       <div id="biome-text">Emerald Meadow</div><div id="rival-text"></div>
     </div>

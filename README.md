@@ -31,7 +31,7 @@ Your weapon attacks automatically. Arrows and fireballs are not turned aside on 
 ## Features
 
 - **Four biomes** (Emerald Meadow and three more) with their own dragon bosses, ground art, weather and music.
-- **Waves and bosses:** a dragon with multi-phase attacks every third wave. Its fire breath is long and sweeps after you, its fireball volleys are wide, and breath and landings leave the ground burning for a few seconds. It is heavy and turns slowly, so you can slip behind it, but linger at its back and it coils its tail (a glowing crescent marks the ground) and whips it round, flinging you, your allies and its own minions aside: dash through it or step out of reach. Blows from behind crack the tail, and enough of them **sever it**: the tail thrashes on the ground, the wyrm reels, spills gold and loot, earns you embers and can never sweep again.
+- **Waves and bosses:** a dragon with multi-phase attacks every third wave. Its fire breath is long and sweeps after you, its fireball volleys are wide, and breath and landings leave the ground burning for a few seconds. It is heavy and turns slowly, so you can slip behind it, but linger at its back and it coils its tail (a glowing crescent marks the ground) and whips it round, flinging you, your allies and its own minions aside: dash through it or step out of reach. Blows from behind crack the tail, and enough of them **sever it**: the tail thrashes on the ground, the wyrm reels, spills gold and loot, earns you embers and can never sweep again. At a third of its health it makes its **last stand (Skyfire)**: its wings blast you back, the sky darkens and it takes to the air, marking burning lanes straight through where you stand and strafing them three times, raining fire and leaving them alight. Get out of the lane. Spent, it crashes down on your spot (get clear of the circle) and lies **grounded**, hurt by its own fall and open to a long punish.
 - **Village defence:** raiders attack houses and villagers; save them for gold and a chance to recruit a companion (squire, ranger or cleric). Fallen companions leave a grave you can revive them at. Any house still in ruins when the wave ends is billed to you (25 + 6 gold per wave each), so rebuild with timber first.
 - **The merchant:** between waves a travelling merchant offers a random two or three hired hands (Sellsword, Archer, Healer, Elf Archer, Elf Swordsman). Some let you choose a 1–3 wave contract; others will only sign for a fixed term. Two random brews or charms are on sale, and you may buy one per visit. Houses are solid: you, your companions and the raiders walk round them, behind or in front.
 - **Weapons:** Longsword, Greatsword, Twin Daggers and Spear, each with different speed, reach and crit.
@@ -106,6 +106,7 @@ src/              Source parts, concatenated in order by build.sh
   p6h_arts.js     Signature Arts: special-move VFX (spin vortex, comet meteors and craters, cast runes, combo cut-ins)
   p6i_sever.js    Severing Blows: killing blows cut foes in two; slow-motion final cut of each wave
   p6j_trails.js   Blade ribbons: the hero's weapon paints a swept trail of light that follows the real blade
+  p6k_sky.js      Skyfire: the dragon's last stand, strafing fire lanes and a crash landing
   p8a_titlebg.js  Animated title-screen backdrop
   p8b_menu.js     Title menu (Armoury, Forge, Chronicle)
   p8c_saga.js     The Waystone: run saves, Continue, carry-a-run links
@@ -120,6 +121,7 @@ tests/towns7.js   Headless two-town test (layout, raids, wave length)
 tests/mount7.js   Headless warhorse test (summon, gallop, charge, dazed, tree dismount)
 tests/dive7.js    Headless dragon dive test (landing spot fixed at take-off, dodgeable)
 tests/tail7.js    Headless wyrm's tail test (rear sweep, dash dodge, severing)
+tests/sky7.js     Headless Skyfire test (strafing lanes, crash, grounded)
 tests/rare7.js    Headless rare-hunt test (abilities, pools, rally, flee, hoard)
 tests/quest7.js   Headless quest test (every bounty type, turn-in, courier, failure)
 tests/build7.js   Headless barricade, campfire and watchtower test

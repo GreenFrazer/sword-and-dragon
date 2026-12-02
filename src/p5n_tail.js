@@ -28,15 +28,17 @@ function tailSweepEnd(d) { return d.enraged ? 2.7 : 2.05; }
 function tailTip(d) { return d.tail[d.tail.length - 1]; }
 function between(v, a, b) { return a <= b ? v >= a && v <= b : v >= b && v <= a; }
 
+// the hero is being flung (tail sweep, wing buffet): a short, decaying shove
+function stepFling(dt) {
+  if (!(player._tkb && player._tkb.t > 0 && state === 'play')) return;
+  const k = player._tkb; k.t -= dt; const m = Math.max(0, k.t / 0.4);
+  player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + k.vx * m * dt)); player.y = Math.max(50, Math.min(WORLD_H - 40, player.y + k.vy * m * dt));
+  if (Math.random() < dt * 30 && particles.length < MAXP) particles.push({ x: player.x + rand(-8, 8), y: player.y + 2, vx: rand(-30, 30), vy: rand(-40, -10), life: 0.5, maxLife: 0.5, color: biome.path2, size: rand(4, 7), kind: 'smoke', g: 0 });
+}
 updateDragon = (function (orig) { return function (d, dt) {
   if (d.rearT === undefined) { if (d.tailCd === undefined) d.tailCd = 2; d.rearT = 0; d.tailDmg = d.tailDmg || 0; d.tailCut = !!d.tailCut; d.tailMark = d.tailMark || 0; }
   d.tailCd -= dt;
-  // the hero is being flung by a sweep
-  if (player._tkb && player._tkb.t > 0 && state === 'play') {
-    const k = player._tkb; k.t -= dt; const m = Math.max(0, k.t / 0.4);
-    player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + k.vx * m * dt)); player.y = Math.max(50, Math.min(WORLD_H - 40, player.y + k.vy * m * dt));
-    if (Math.random() < dt * 30 && particles.length < MAXP) particles.push({ x: player.x + rand(-8, 8), y: player.y + 2, vx: rand(-30, 30), vy: rand(-40, -10), life: 0.5, maxLife: 0.5, color: biome.path2, size: rand(4, 7), kind: 'smoke', g: 0 });
-  }
+  stepFling(dt);
   const st = d.aiState;
   if (st === 'tail_wind') {
     d.wingPhase += dt * 4; d.aiTimer -= dt;

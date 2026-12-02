@@ -518,7 +518,12 @@
   .go-row { display: flex; gap: 8px; width: min(440px, 100%); margin: 12px 0 16px; }
   .go-sec { flex: 1; min-height: 44px; padding: 8px 6px; font-family: var(--serif); font-weight: 800; font-size: 11px; letter-spacing: .14em; color: var(--gold); background: rgba(255,120,30,.08); border: 1px solid rgba(255,179,71,.45); cursor: pointer; touch-action: manipulation; }
   .go-sec:hover { background: rgba(255,120,30,.25); }
-  #go-card { width: min(440px, 100%); height: auto; border: 1px solid #6b4a1e; border-radius: 4px; box-shadow: 0 6px 28px rgba(0,0,0,.6); }
+  #go-legend { margin: 14px 0 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  #go-card { width: min(380px, 86vw); height: auto; aspect-ratio: 4 / 5; border-radius: 6px; cursor: pointer; box-shadow: 0 14px 44px rgba(0,0,0,.75), 0 0 0 1px #6b4a1e, 0 0 34px rgba(255,120,40,.18); animation: lcRise .9s .35s cubic-bezier(.2,.9,.3,1) both; transition: transform .2s; }
+  #go-card:active { transform: scale(.98); }
+  #go-legend figcaption { font: 600 11px Georgia, serif; letter-spacing: .22em; color: #c9a87a; }
+  @keyframes lcRise { from { opacity: 0; transform: translateY(18px) rotate(-1.5deg) scale(.96); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #go-card { animation: none; } }
   #gameover-stats { margin: 8px 0 6px; font-size: 13px; }
   #gameover-stats:empty { display: none; }
   .go-txt { background: none; border: none; color: #8fb8e0; font-family: Georgia, serif; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 10px; min-height: 44px; }
@@ -813,8 +818,8 @@
     <button class="go-sec" id="forge-btn">THE FORGE</button>
     <button class="go-sec" id="go-menu-btn">MAIN MENU</button>
   </div>
+  <figure id="go-legend"><canvas id="go-card" width="1080" height="1350"></canvas><figcaption>TAP YOUR LEGEND CARD TO SHARE IT</figcaption></figure>
   <div id="go-ballad"></div>
-  <canvas id="go-card" width="600" height="340"></canvas>
   <p id="gameover-stats"></p>
   <button class="go-txt" id="go-link">💾 Save progress to Files · play on another device</button>
   <div class="tm-pd" id="go-code-note" style="margin:6px 0 4px;max-width:420px">Your progress can't be stored in some viewers. Save to Files above, or copy this save code into Notes and load it from SAVE &amp; LOAD next time:</div>

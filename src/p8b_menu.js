@@ -260,7 +260,7 @@ function stepFeats(dt) {
   if (featShow > 0) { featShow -= dt; if (featShow <= 0) { const t = $('feat-toast'); if (t) t.style.top = '-120px'; } }
   else if (featQ.length) {
     const f = featQ.shift(), t = $('feat-toast'); featShow = 3.2;
-    if (t) { t.innerHTML = `<div style="font-size:10px;letter-spacing:.3em;color:#ffb347">${f.kick || 'DEED ACHIEVED · ' + featsDone() + '/' + FEATS.length}</div><div style="font-size:18px;font-weight:700">${f.name}</div><div style="font-size:12px;color:#c9b79c">${f.desc} — <b style="color:#ffd76a">+${f.e} embers</b></div>`; t.style.top = '64px'; }
+    if (t) { t.innerHTML = `<div style="font-size:10px;letter-spacing:.3em;color:#ffb347">${f.kick || 'DEED ACHIEVED · ' + featsDone() + '/' + FEATS.length}</div><div style="font-size:18px;font-weight:700">${f.name}</div><div style="font-size:12px;color:#c9b79c">${f.desc} — <b style="color:#ffd76a">${f.pay || '+' + f.e + ' embers'}</b></div>`; t.style.top = '64px'; }
     try { sfx('legend'); } catch (e) {}
   }
 }

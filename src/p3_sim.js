@@ -234,7 +234,7 @@ function stepSimulation(dt) {
         if (!e.flying && Math.hypot(e.x - p.x, e.y - p.y) < e.r + 12) {
           const ang = Math.atan2(p.vy, p.vx);
           if (p.soft) { suppressUlt = true; damageEnemy(e, p.dmg, ang, 150, false, false, p); suppressUlt = false; }
-          else damageEnemy(e, p.dmg, ang, 200, true, true);
+          else damageEnemy(e, p.dmg, ang, 200, true, true, p);
           dead = true; break;
         }
       }

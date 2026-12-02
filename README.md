@@ -30,6 +30,7 @@ Your weapon attacks automatically. Arrows and fireballs are not turned aside on 
 
 ## Features
 
+- **The Ballad:** every run is a story. Your hero has a name and is one of a line (Cedric of Brackenridge, the third of the line). A bard turns the most notable thing in each wave (a dragon slain, a village saved or burnt, a named beast, a close call) into a verse, inked across the blessing screen. When you fall, the whole song is written out as an illuminated manuscript with an epithet you earned (the Wyrm-Slayer, the Tail-Cutter, the Brief), the blow that ended it, and the heir who takes up the sword next. Share the ballad as text. It survives run saves.
 - **Four biomes** (Emerald Meadow and three more) with their own dragon bosses, ground art, weather and music.
 - **Waves and bosses:** a dragon with multi-phase attacks every third wave. Its fire breath is long and sweeps after you, its fireball volleys are wide, and breath and landings leave the ground burning for a few seconds. It is heavy and turns slowly, so you can slip behind it, but linger at its back and it coils its tail (a glowing crescent marks the ground) and whips it round, flinging you, your allies and its own minions aside: dash through it or step out of reach. Blows from behind crack the tail, and enough of them **sever it**: the tail thrashes on the ground, the wyrm reels, spills gold and loot, earns you embers and can never sweep again. At a third of its health it makes its **last stand (Skyfire)**: its wings blast you back, the sky darkens and it takes to the air, marking burning lanes straight through where you stand and strafing them three times, raining fire and leaving them alight. Get out of the lane. Spent, it crashes down on your spot (get clear of the circle) and lies **grounded**, hurt by its own fall and open to a long punish.
 - **Village defence:** raiders attack houses and villagers; save them for gold and a chance to recruit a companion (squire, ranger or cleric). Fallen companions leave a grave you can revive them at. Any house still in ruins when the wave ends is billed to you (25 + 6 gold per wave each), so rebuild with timber first.
@@ -96,6 +97,7 @@ src/              Source parts, concatenated in order by build.sh
   p5i_mastery.js  Blessing Mastery: capstone powers at each blessing's last rank
   p5j_pact.js     The Wyrm's Pact: opt-in difficulty ladder with ember rewards
   p5n_tail.js     The Wyrm's Tail: heavy turning, rear tail sweep, severable tail
+  p5o_ballad.js   The Ballad: a named hero of a line, a verse per wave, an illuminated manuscript and heir on death
   p6_fx.js        Lighting, bloom, weather, fog, music
   p6b_ambience.js Ambient life and sound
   p6c_canopy.js   Wind, gusts, painterly trees, grass and drifting leaves

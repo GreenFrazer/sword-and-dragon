@@ -29,7 +29,10 @@ ok(kinds.size===5,'every hire type turns up: '+[...kinds]);ok(fixed>50&&flex>50,
 run('wave=4;gold=5000;companions.length=0;rebuildParty();openMerchant()');
 const o=JSON.parse(run('JSON.stringify(shopOffer)'));
 // click the real shop buttons: [hire header, hire cards..., brew header, brew card, brew card, ...]
-const buy=i=>run(`(()=>{const g=gold;const card=$('shop-box').children[${o.hires.length}+2+${i}];card.children[0].onclick();return gold<g})()`);
+run('shopVaultOpen=true;renderShop()');
+const FIND="const find=(el,k)=>{for(const c of el.children){if(c._key===k)return c;const r=find(c,k);if(r)return r;}return null};";
+const tap=k=>run(`(()=>{${FIND}const g=gold;const card=find($('shop-box'),'${k}');if(!card)return 'missing';card.children[0].onclick();return gold<g})()`);
+const buy=i=>tap('b'+o.buffs[i]);
 ok(buy(0)===true,'first brew/charm bought');ok(buy(1)===false,'second brew/charm refused this visit');
 run('closeMerchant()');run('openMerchant()');ok(run('shopOffer.buffBought')===false,'next visit allows another');
 // hire the elf swordsman with a fixed contract and watch him fight and leave
@@ -43,10 +46,15 @@ const hp0=run('enemies[0].hp');for(let i=0;i<120;i++){run('player.hp=player.maxH
 ok(run('enemies.length&&enemies[0].hp')<hp0,'elf swordsman cuts the enemy');
 run('tickWaveTimers()');ok(run('companions.length')===1,'stays after 1 wave');run('tickWaveTimers()');ok(run('companions.length')===0,'leaves after the 2-wave contract');
 // supplies
-const n=()=>run('$("shop-box").children.length');run('player.hp=1;player.maxHp=400;renderShop()');
-run(`$('shop-box').children[${n()-2}].children[0].onclick()`);ok(run('player.hp')===101,'healing draught heals 25%: '+run('player.hp'));
+run('player.hp=1;player.maxHp=400;renderShop()');ok(run(`(()=>{${FIND}return find($('shop-box'),'s1')===$('shop-box').children[0]})()`),'counsel recommends the draught to a wounded hero');
+tap('s1');ok(run('player.hp')===101,'healing draught heals 25%: '+run('player.hp'));
 run('companions.length=0;recruitCompanion("squire");companions[0].down=true;gold=260;renderShop()');
-run(`$('shop-box').children[${n()-1}].children[0].onclick()`);ok(run('gold')===10&&!run('companions[0].down'),'field medic costs 250 gold and revives');
+tap('s2');ok(run('gold')===10&&!run('companions[0].down'),'field medic costs 250 gold and revives');
+// a light purse: only what you can afford is laid out, the rest is locked in the vault
+run('gold=0;player.hp=player.maxHp;companions.length=0;wood=0;openMerchant()');ok(run(`$('shop-box').children.some(c=>c.className==='shop-empty')`),'empty purse: merchant says so');
+ok(run(`$('shop-box').children.some(c=>/shop-vault/.test(c.className))`),'empty purse: wares locked in the vault');
+run('shopVaultOpen=true;renderShop()');ok(tap('sht')===false,'locked ware refuses to sell');
+run("gold=60;shopOffer.hires=[{k:'squire',fixed:0}];hireSel={};renderShop()");ok(run("hireCost('squire')")<=60||run(`(()=>{${FIND}const c=find($('shop-box'),'hsquire');return !c||c.className==='sv-row'})()`),'flexible hire shortens to what the purse covers, or locks: '+run("hireWavesFor('squire')+' waves '+hireCost('squire')"));
 run('wave=10;openMerchant()');
 // blessings: always two cards, order varies
 run('$("merchant-modal").style.display="none"');const firsts=new Set();

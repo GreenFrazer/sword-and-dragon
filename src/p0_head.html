@@ -170,6 +170,34 @@
   .si-price.no small { font-size: 10px; letter-spacing: 0.02em; opacity: 1; }
   .si-price.earn { background: linear-gradient(180deg, #b2f2bb, #51cf66); color: #0b2e13; }
   .shop-item .hire-seg { padding: 0 10px 9px; gap: 6px; }
+  .shop-item .hire-n.dim { opacity: .35; }
+  .shop-pick { position: relative; margin-top: 6px; border: 1px solid #c9a227; border-left: 1px solid #c9a227; border-radius: 10px; background: radial-gradient(120% 90% at 50% 0%, rgba(255,190,80,.28), rgba(40,26,20,.95) 60%), #1a1218; box-shadow: 0 0 0 1px rgba(255,215,106,.15) inset, 0 8px 28px rgba(255,150,40,.22); animation: pkGlow 2.6s ease-in-out infinite; }
+  @keyframes pkGlow { 0%, 100% { box-shadow: 0 0 0 1px rgba(255,215,106,.15) inset, 0 8px 24px rgba(255,150,40,.16); } 50% { box-shadow: 0 0 0 1px rgba(255,215,106,.3) inset, 0 8px 34px rgba(255,170,60,.38); } }
+  .shop-pick .shop-buy { flex-direction: column; align-items: stretch; gap: 6px; padding: 12px 12px 12px; }
+  .pk-rib { align-self: center; font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: #ffd76a; }
+  .pk-q { text-align: center; font-family: Georgia, serif; font-style: italic; font-size: 14px; color: #f3e6d0; line-height: 1.35; padding: 0 8px; }
+  .pk-row { display: flex; align-items: center; gap: 12px; margin-top: 2px; padding-top: 8px; border-top: 1px solid rgba(255,215,106,.2); }
+  .shop-pick .si-ico { width: 52px; height: 52px; font-size: 30px; border-color: rgba(255,215,106,.5); box-shadow: 0 0 14px rgba(255,190,80,.35); }
+  .shop-pick .si-price { min-width: 70px; font-size: 21px; box-shadow: 0 0 16px rgba(255,160,60,.5); }
+  .shop-empty { margin: 10px 4px 0; padding: 14px; text-align: center; border: 1px dashed #5a4a3a; border-radius: 8px; display: flex; flex-direction: column; gap: 6px; font-family: Georgia, serif; }
+  .shop-empty b { font-style: italic; font-weight: 400; color: #f3e6d0; font-size: 14px; } .shop-empty span { font-size: 12.5px; color: #9a8d78; }
+  .shop-vault { margin-top: 14px; border: 1px solid #3e3446; border-radius: 8px; background: repeating-linear-gradient(135deg, rgba(255,255,255,.015) 0 8px, transparent 8px 16px), #120e16; overflow: hidden; }
+  .sv-head, .sv-ware { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; font-family: var(--serif); }
+  .sv-head { min-height: 52px; padding: 9px 12px; }
+  .sv-lock { font-size: 20px; filter: grayscale(.4); }
+  .sv-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .sv-t b { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #b8a77a; }
+  .sv-t em { font-style: normal; font-family: Georgia, serif; font-size: 12px; color: #8a7f70; }
+  .sv-chev { color: #8a7f70; font-size: 14px; }
+  .sv-row { border-top: 1px solid #2a2230; }
+  .sv-ware { min-height: 46px; padding: 7px 12px; opacity: .78; }
+  .sv-ware:active { animation: svNo .3s; }
+  @keyframes svNo { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  .sv-ico { width: 30px; text-align: center; font-size: 18px; filter: grayscale(.8); }
+  .sv-n { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .sv-n b { font-size: 13px; color: #a99d88; font-weight: 600; }
+  .sv-bar { display: block; height: 3px; border-radius: 2px; background: rgba(255,255,255,.07); overflow: hidden; } .sv-bar i { display: block; height: 100%; background: linear-gradient(90deg, #8a5a10, #ffd76a); }
+  .sv-why { flex: none; font-size: 11px; color: #8a7f70; text-align: right; max-width: 110px; } .sv-why.poor { color: #e0a85a; }
   .shop-item .hire-n { min-height: 34px; font-family: var(--serif); border-radius: 4px; }
   /* the waystone (run saves) */
   #waystone { width: 100%; max-width: 560px; padding: 4px 12px 0; }

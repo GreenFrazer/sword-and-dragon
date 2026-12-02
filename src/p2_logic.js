@@ -628,7 +628,22 @@ function tickWaveTimers() {
   if (gone) { companions.forEach((c, i) => c.slot = i); rebuildParty(); }
   renderBuffHud();
 }
-var shopFlash = '';
+var shopFlash = '', shopVaultOpen = false;
+// the merchant leans over the counter and recommends one ware you can afford, chosen by what you need most
+function shopCounsel(avail) {
+  const has = k => avail.find(it => it.key === k), hp = player.hp / player.maxHp;
+  const rules = [
+    [() => hp < 0.5 && has('s1'), "You're bleeding on my rug, friend. Drink."],
+    [() => has('s2') && companions.some(c => c.down), "Your friends can't fight from the grave."],
+    [() => avail.find(it => it.hire), 'A blade at your side is worth two in my cart.'],
+    [() => has('sht'), 'Steel that turns a blow is coin well spent.'],
+    [() => avail.find(it => it.key[0] === 'b'), 'A sip before the storm? It may save your hide.'],
+    [() => avail.find(it => it.key.startsWith('sp')), 'Hold this charm close when they come for you.'],
+    [() => hp < 1 && has('s1'), 'Patch yourself up before the road.']
+  ];
+  for (const [f, say] of rules) { const it = f(); if (it) return { it, say }; }
+  return null;
+}
 // the merchant buys logs: rows show what you get (earn), not a price
 function timberShopItems() {
   return [
@@ -653,31 +668,71 @@ function renderShop() {
       { key: 's2', icon: '🩹', name: 'Field Medic', desc: 'Heal & revive all companions', cost: 250, ok: () => companions.some(c => c.down || c.hp < c.maxHp), no: 'No one needs it', fn: () => { for (const c of companions) { c.down = false; c.hp = c.maxHp; c.invuln = 1; } } }
     ]]
   ];
+  // a flexible hire the purse can't cover at the chosen length drops to the longest contract it can
+  hireItems.forEach(it => { if (it.fixed || gold >= it.cost) return; const was = hireSel[it.hire];
+    for (let n = hireWavesFor(it.hire) - 1; n >= 1; n--) { hireSel[it.hire] = n; if (hireCost(it.hire) <= gold) { it.cost = hireCost(it.hire); it.tag = ''; return; } }
+    hireSel[it.hire] = was; });
+  // only wares you can take right now are laid out; the rest go into the locked chest at the bottom
+  const all = [], vault = [];
+  sections.forEach(s => s[2].forEach(it => { it.sec = s; const blocked = !it.ok(); it.why = blocked ? it.no : gold < it.cost ? `${it.cost - gold} gold short` : ''; (it.why ? vault : all).push(it); }));
+  const pick = shopCounsel(all);
+  const buyFn = it => ev => { if (ev) ev.stopPropagation(); if (gold < it.cost || !it.ok()) return; gold -= it.cost; it.fn(); sfx('coin'); shopFlash = it.key; renderShop(); };
+  const wareHtml = it => `<span class="si-ico">${it.icon}</span><span class="si-txt"><b>${it.name}</b><em>${it.desc}</em>${it.tag ? `<u>${it.tag}</u>` : ''}</span><span class="si-price${it.earn !== undefined ? ' earn' : ''}">${it.earn !== undefined ? `+${it.earn}<small>YOU GET</small>` : `${it.cost}<small>GOLD</small>`}</span>`;
+  const hireSeg = (card, it) => {
+    if (!it.hire || it.fixed) return;
+    const seg = document.createElement('div'); seg.className = 'hire-seg';
+    for (let n = 1; n <= HIRE_WAVES; n++) {
+      const was = hireSel[it.hire]; hireSel[it.hire] = n; const c = hireCost(it.hire); hireSel[it.hire] = was;
+      const s = document.createElement('button'); s.className = 'hire-n' + (n === hireWavesFor(it.hire) ? ' on' : '') + (c > gold ? ' dim' : ''); s.disabled = c > gold;
+      s.textContent = n + (n > 1 ? ' waves' : ' wave');
+      s.onclick = ev => { if (ev) ev.stopPropagation(); if (c > gold) return; hireSel[it.hire] = n; shopFlash = ''; renderShop(); };
+      seg.appendChild(s);
+    }
+    card.appendChild(seg);
+  };
+  if (pick) {
+    const it = pick.it, card = document.createElement('div'); card._key = it.key;
+    card.className = 'shop-item shop-pick' + (shopFlash === it.key ? ' bought' : '');
+    const b = document.createElement('button'); b.className = 'shop-buy'; b.onclick = buyFn(it);
+    b.innerHTML = `<span class="pk-rib">✦ Merchant's counsel ✦</span><span class="pk-q">“${pick.say}”</span><span class="pk-row">${wareHtml(it)}</span>`;
+    card.appendChild(b); hireSeg(card, it); box.appendChild(card);
+  }
+  if (!all.length) {
+    const e = document.createElement('div'); e.className = 'shop-empty';
+    e.innerHTML = `<b>“Coin talks, friend — and yours is whispering.”</b><span>Nothing here fits your purse. Fell trees and hunt elites, then come back richer.</span>`;
+    box.appendChild(e);
+  }
   sections.forEach(([title, note, items]) => {
+    const here = items.filter(it => !it.why && (!pick || it !== pick.it));
+    if (!here.length) return;
     const h = document.createElement('div'); h.className = 'shop-sec'; h.innerHTML = `<span>${title}</span><i>${note}</i>`; box.appendChild(h);
-    items.forEach(it => {
-      const poor = gold < it.cost, blocked = !it.ok(), off = poor || blocked;
-      const card = document.createElement('div'); card.className = 'shop-item' + (off ? ' off' : '') + (shopFlash === it.key ? ' bought' : '');
-      const b = document.createElement('button'); b.className = 'shop-buy'; b.disabled = off;
-      const why = blocked ? it.no : '';
-      b.innerHTML = `<span class="si-ico">${it.icon}</span><span class="si-txt"><b>${it.name}</b><em>${it.desc}</em>${it.tag ? `<u>${it.tag}</u>` : ''}</span><span class="si-price${blocked ? ' no' : poor ? ' poor' : it.earn !== undefined ? ' earn' : ''}">${why ? `<small>${why}</small>` : it.earn !== undefined ? `+${it.earn}<small>YOU GET</small>` : `${it.cost}<small>${poor ? `short ${it.cost - gold}` : 'GOLD'}</small>`}</span>`;
-      b.onclick = ev => { if (ev) ev.stopPropagation(); if (gold < it.cost || !it.ok()) return; gold -= it.cost; it.fn(); sfx('coin'); shopFlash = it.key; renderShop(); };
-      card.appendChild(b);
-      if (it.hire && !it.fixed) {
-        const seg = document.createElement('div'); seg.className = 'hire-seg';
-        for (let n = 1; n <= HIRE_WAVES; n++) {
-          const s = document.createElement('button'); s.className = 'hire-n' + (n === hireWavesFor(it.hire) ? ' on' : ''); s.textContent = n + (n > 1 ? ' waves' : ' wave');
-          s.onclick = ev => { if (ev) ev.stopPropagation(); hireSel[it.hire] = n; shopFlash = ''; renderShop(); };
-          seg.appendChild(s);
-        }
-        card.appendChild(seg);
-      }
-      box.appendChild(card);
+    here.forEach(it => {
+      const card = document.createElement('div'); card._key = it.key; card.className = 'shop-item' + (shopFlash === it.key ? ' bought' : '');
+      const b = document.createElement('button'); b.className = 'shop-buy'; b.innerHTML = wareHtml(it); b.onclick = buyFn(it);
+      card.appendChild(b); hireSeg(card, it); box.appendChild(card);
     });
   });
+  if (vault.length) {
+    // nearest goals first: what you're closest to affording, then the ones blocked for other reasons
+    vault.sort((x, y) => (x.ok() ? x.cost - gold : 1e9) - (y.ok() ? y.cost - gold : 1e9));
+    const near = vault.find(it => it.ok());
+    const v = document.createElement('div'); v.className = 'shop-vault' + (shopVaultOpen ? ' open' : '');
+    const t = document.createElement('button'); t.className = 'sv-head';
+    t.innerHTML = `<span class="sv-lock">🔒</span><span class="sv-t"><b>Beyond your purse</b><em>${vault.length} ware${vault.length > 1 ? 's' : ''} locked away${near ? ` · nearest: ${near.name}, ${near.cost - gold} gold short` : ''}</em></span><span class="sv-chev">${shopVaultOpen ? '▴' : '▾'}</span>`;
+    t.onclick = ev => { if (ev) ev.stopPropagation(); shopVaultOpen = !shopVaultOpen; renderShop(); };
+    v.appendChild(t);
+    if (shopVaultOpen) vault.forEach(it => {
+      const row = document.createElement('div'); row._key = it.key; row.className = 'sv-row';
+      const b = document.createElement('button'); b.className = 'sv-ware'; b.onclick = buyFn(it);
+      const pct = it.ok() && it.cost > 0 ? Math.min(100, Math.round(gold / it.cost * 100)) : 0;
+      b.innerHTML = `<span class="sv-ico">${it.icon}</span><span class="sv-n"><b>${it.name}</b>${it.ok() ? `<i class="sv-bar"><i style="width:${pct}%"></i></i>` : ''}</span><span class="sv-why${it.ok() ? ' poor' : ''}">${it.why}</span>`;
+      row.appendChild(b); v.appendChild(row);
+    });
+    box.appendChild(v);
+  }
   $('merchant-modal').scrollTop = scrollY;
 }
-function openMerchant() { shopFlash = ''; rollShopOffer(); renderShop(); $('merchant-modal').scrollTop = 0; $('merchant-modal').style.display = 'flex'; }
+function openMerchant() { shopFlash = ''; shopVaultOpen = false; rollShopOffer(); renderShop(); $('merchant-modal').scrollTop = 0; $('merchant-modal').style.display = 'flex'; }
 function closeMerchant() {
   if ($('merchant-modal').style.display === 'none') return;
   $('merchant-modal').style.display = 'none'; wave++; state = 'play'; inscribeSaga(wave); startWave(wave); sfx('wave');

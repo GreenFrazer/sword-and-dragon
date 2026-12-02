@@ -1,10 +1,10 @@
 // ======================= WEAPONS / FORGE / LOOT / ELITES / EVOLUTIONS / CAST =======================
 const WEAPONS = {
-  sword: { name: 'Longsword', icon: '⚔️', desc: 'Balanced 360° cleave. A reliable all-rounder.', rate: 0.48, range: 92, dmg: 1.0, crit: 0.10, cone: 0, cost: 0 },
+  sword: { name: 'Longsword', icon: '⚔️', desc: 'Broad sweeping cleave ahead of you. A reliable all-rounder.', rate: 0.48, range: 92, dmg: 1.0, crit: 0.10, cone: 0, arc: 1.35, cost: 0 },
   // stronger steel is earned twice over: a heavy ember price AND a best wave you must first reach
   spear: { name: 'Spear', icon: '🔱', desc: 'Long piercing thrust in a line. Keeps foes at bay.', rate: 0.52, range: 150, dmg: 1.1, crit: 0.12, cone: 0.5, cost: 400, reqWave: 10 },
-  daggers: { name: 'Twin Daggers', icon: '🔪', desc: 'Blinding speed and huge crit chance. Short reach.', rate: 0.25, range: 72, dmg: 0.5, crit: 0.28, cone: 0, cost: 650, reqWave: 15 },
-  greatsword: { name: 'Greatsword', icon: '🗡️', desc: 'Slow, enormous arcs. Hits like a falling tower.', rate: 0.80, range: 120, dmg: 1.9, crit: 0.05, cone: 0, cost: 900, reqWave: 20 }
+  daggers: { name: 'Twin Daggers', icon: '🔪', desc: 'Blinding speed and huge crit chance. Short reach.', rate: 0.25, range: 72, dmg: 0.5, crit: 0.28, cone: 0, arc: 1.15, cost: 650, reqWave: 15 },
+  greatsword: { name: 'Greatsword', icon: '🗡️', desc: 'Slow, enormous arcs. Hits like a falling tower.', rate: 0.80, range: 120, dmg: 1.9, crit: 0.05, cone: 0, arc: 1.75, cost: 900, reqWave: 20 }
 };
 let selectedWeapon = 'sword', bossKills = 0, waveTotal = 1;
 let meta = { hero: 'm', embers: 0, vit: 0, might: 0, fort: 0, wind: 0, unlocked: { sword: true }, prov: {} };
@@ -55,7 +55,7 @@ const FORGE = [
 function zeroG() { return { dmg: 0, crit: 0, atkspd: 0, vamp: 0, hp: 0, dr: 0, spd: 0, regen: 0, cdr: 0, gold: 0, ult: 0, luck: 0, exec: false, phoenix: false, warp: false }; }
 function initPlayerExtras(p) {
   const w = WEAPONS[selectedWeapon] || WEAPONS.sword;
-  p.weapon = selectedWeapon; p.atkRate = w.rate; p.range = w.range; p.damage = Math.round(28 * w.dmg); p.crit = w.crit; p.cone = w.cone;
+  p.weapon = selectedWeapon; p.atkRate = w.rate; p.range = w.range; p.damage = Math.round(28 * w.dmg); p.crit = w.crit; p.cone = w.cone; p.arc = w.arc || 1.35;
   p.maxHp = 150 + 15 * meta.vit; p.hp = p.maxHp;
   p.cast = 3; p.castT = 0; p.g = zeroG(); p.gearHp = 0; p.barrier = 0; p.shieldT = 0; p.shieldLvl = 1; p.blockFx = 0; p.riposte = 0; p.lastMove = ''; p.lastMoveT = -99; p.combosDone = 0; p.windUsed = false; p.phoenixUsed = false; p.swings = 0; p.evo = {}; p.ward = 0;
   return p;

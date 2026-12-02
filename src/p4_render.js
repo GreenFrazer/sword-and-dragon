@@ -131,7 +131,7 @@ function render() {
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const s of slashes) {
     if (s.thrust) { drawThrust(s); continue; }
-    const p = 1 - s.life / s.maxLife, a1 = s.ang + s.dir * (-1.25 + 2.5 * p), a0 = a1 - s.dir * 1.6;
+    const A = s.arc || 1.25, p = 1 - s.life / s.maxLife, a1 = s.ang + s.dir * (-A + 2 * A * p), a0 = a1 - s.dir * Math.min(1.6, A * 1.25);
     ctx.save(); ctx.translate(s.x, s.y); ctx.scale(1, 0.8);
     ctx.globalAlpha = (1 - p) * (s.hero ? 0.38 : 0.9); ctx.fillStyle = s.color;
     ctx.beginPath(); ctx.arc(0, 0, s.R, a0, a1, s.dir < 0); ctx.arc(0, 0, s.R * 0.7, a1, a0, s.dir > 0); ctx.closePath(); ctx.fill();

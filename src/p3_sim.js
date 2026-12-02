@@ -118,12 +118,12 @@ function stepSimulation(dt) {
     player.atkCooldown = player.atkRate / (1 + gM().atkspd + (frenzyT > 0 ? 0.35 : 0)); player.atkTimer = player.atkDuration; player.atkDir *= -1;
     hitStop = 0.025; shake = Math.max(shake, 3.5); sfx('swing');
     player.swings = (player.swings || 0) + 1;
-    slashes.push({ x: player.x, y: player.y - 20, ang: player.facing, dir: player.atkDir, life: 0.2, maxLife: 0.2, R: player.range * 0.95, color: bladeStyle().glow || '#ffffff', thrust: player.cone > 0, hero: true });
+    slashes.push({ x: player.x, y: player.y - 20, ang: player.facing, dir: player.atkDir, life: 0.2, maxLife: 0.2, R: player.range * 0.95, color: bladeStyle().glow || '#ffffff', thrust: player.cone > 0, hero: true, arc: player.arc });
     if (player.evo && player.evo.world && player.swings % 3 === 0) shockwave();
     let tempestUsed = false, firstHit = true;
     forEachEnemy(e => {
       if (e.flying) return;
-      if (Math.hypot(e.x - player.x, e.y - player.y) <= player.range + e.r + 14 && (!player.cone || Math.abs(normalizeAngle(Math.atan2(e.y - player.y, e.x - player.x) - player.facing)) < player.cone + 0.25)) {
+      if (Math.hypot(e.x - player.x, e.y - player.y) <= player.range + e.r + 14 && inBladeArc(e)) {
         const crit = Math.random() < critCh();
         const ang = Math.atan2(e.y - player.y, e.x - player.x);
         const hit = damageEnemy(e, Math.round(atkDmg() * (crit ? critMul() : 1)), ang, player.weapon === 'greatsword' ? 330 : 230, false, crit);

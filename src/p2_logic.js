@@ -477,6 +477,7 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
   }
   if (!unblockable && parryBlock(fromX, fromY)) { player.invuln = 0.35; return; }
   if (!unblockable) { const soak = shieldBlock(fromX, fromY); if (soak >= 1) { player.invuln = 0.35; return; } if (soak > 0) amount = Math.round(amount * (1 - soak)); }
+  if (!unblockable) amount = backstab(amount, fromX, fromY);
   if (player.mount) dismount('dazed');
   questEvent('hurt');
   let dmg = Math.max(4, Math.round(amount * Math.max(0.15, 1 - player.armor - gM().dr - (hasBuff('salve') ? 0.15 : 0)) * (player.barrier > 0 ? 0.5 : 1)));

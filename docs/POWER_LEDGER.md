@@ -182,3 +182,21 @@ stacks with the daily omen). A rank is sealed by reaching wave 10 under it; seal
 | VIII | Relentless: foes +15% move speed | ×2.20 |
 | IX | No Second Chances: Phoenix Heart and Second Wind do not raise you | ×2.35 |
 | X | The Hunt Is On: a Rare Hunt on every wave without a dragon (from wave 2) | ×2.50 |
+
+## 17. Guard your back (v4, 2026-12-02) — auto-swing arc and blows from behind
+
+Why: the auto-swing hit every foe in a full circle round the hero, with knockback, every 0.48s, although the
+crescent drawn was a frontal arc. A planted hero locked melee foes out: in a headless test of a planted hero
+(waves 4+, 11 blessings, 6 seeds) melee foes dealt only ~25% of the damage taken; arrows dealt the rest.
+
+| Stat | v1–v3 | v4 |
+|---|---|---|
+| Longsword swing coverage | 360° (`cone: 0`) | ±1.35 rad (~155° arc) ahead, plus the foe's own width (`arc`) |
+| Greatsword swing coverage | 360° | ±1.75 rad (~200°) |
+| Twin Daggers swing coverage | 360° | ±1.15 rad (~130°) |
+| Spear | `cone` 0.5 (+0.25) | unchanged |
+| Foe touching the hero (< 26px) | hit | always hit, whatever the side |
+| Damage from behind (beyond ±2.0 rad of facing; not unblockable hits, not while mounted or spinning) | ×1.0 | ×1.25 (`BACKSTAB_MUL`) |
+| Spin, Dash, Cast, Meteor, Storm Blade sparks, companions | — | unchanged (Spin is now the all-round answer) |
+
+Result in the same test: melee share of damage taken rose to ~44%.

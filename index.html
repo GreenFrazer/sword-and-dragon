@@ -1805,6 +1805,7 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
   }
   if (!unblockable && parryBlock(fromX, fromY)) { player.invuln = 0.35; return; }
   if (!unblockable) { const soak = shieldBlock(fromX, fromY); if (soak >= 1) { player.invuln = 0.35; return; } if (soak > 0) amount = Math.round(amount * (1 - soak)); }
+  if (!unblockable) amount = backstab(amount, fromX, fromY);
   if (player.mount) dismount('dazed');
   questEvent('hurt');
   let dmg = Math.max(4, Math.round(amount * Math.max(0.15, 1 - player.armor - gM().dr - (hasBuff('salve') ? 0.15 : 0)) * (player.barrier > 0 ? 0.5 : 1)));
@@ -2589,12 +2590,12 @@ function stepSimulation(dt) {
     player.atkCooldown = player.atkRate / (1 + gM().atkspd + (frenzyT > 0 ? 0.35 : 0)); player.atkTimer = player.atkDuration; player.atkDir *= -1;
     hitStop = 0.025; shake = Math.max(shake, 3.5); sfx('swing');
     player.swings = (player.swings || 0) + 1;
-    slashes.push({ x: player.x, y: player.y - 20, ang: player.facing, dir: player.atkDir, life: 0.2, maxLife: 0.2, R: player.range * 0.95, color: bladeStyle().glow || '#ffffff', thrust: player.cone > 0, hero: true });
+    slashes.push({ x: player.x, y: player.y - 20, ang: player.facing, dir: player.atkDir, life: 0.2, maxLife: 0.2, R: player.range * 0.95, color: bladeStyle().glow || '#ffffff', thrust: player.cone > 0, hero: true, arc: player.arc });
     if (player.evo && player.evo.world && player.swings % 3 === 0) shockwave();
     let tempestUsed = false, firstHit = true;
     forEachEnemy(e => {
       if (e.flying) return;
-      if (Math.hypot(e.x - player.x, e.y - player.y) <= player.range + e.r + 14 && (!player.cone || Math.abs(normalizeAngle(Math.atan2(e.y - player.y, e.x - player.x) - player.facing)) < player.cone + 0.25)) {
+      if (Math.hypot(e.x - player.x, e.y - player.y) <= player.range + e.r + 14 && inBladeArc(e)) {
         const crit = Math.random() < critCh();
         const ang = Math.atan2(e.y - player.y, e.x - player.x);
         const hit = damageEnemy(e, Math.round(atkDmg() * (crit ? critMul() : 1)), ang, player.weapon === 'greatsword' ? 330 : 230, false, crit);
@@ -3095,7 +3096,7 @@ function render() {
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const s of slashes) {
     if (s.thrust) { drawThrust(s); continue; }
-    const p = 1 - s.life / s.maxLife, a1 = s.ang + s.dir * (-1.25 + 2.5 * p), a0 = a1 - s.dir * 1.6;
+    const A = s.arc || 1.25, p = 1 - s.life / s.maxLife, a1 = s.ang + s.dir * (-A + 2 * A * p), a0 = a1 - s.dir * Math.min(1.6, A * 1.25);
     ctx.save(); ctx.translate(s.x, s.y); ctx.scale(1, 0.8);
     ctx.globalAlpha = (1 - p) * (s.hero ? 0.38 : 0.9); ctx.fillStyle = s.color;
     ctx.beginPath(); ctx.arc(0, 0, s.R, a0, a1, s.dir < 0); ctx.arc(0, 0, s.R * 0.7, a1, a0, s.dir > 0); ctx.closePath(); ctx.fill();
@@ -3781,11 +3782,11 @@ function updateHUD() {
 // ======================= START =======================
 // ======================= WEAPONS / FORGE / LOOT / ELITES / EVOLUTIONS / CAST =======================
 const WEAPONS = {
-  sword: { name: 'Longsword', icon: '⚔️', desc: 'Balanced 360° cleave. A reliable all-rounder.', rate: 0.48, range: 92, dmg: 1.0, crit: 0.10, cone: 0, cost: 0 },
+  sword: { name: 'Longsword', icon: '⚔️', desc: 'Broad sweeping cleave ahead of you. A reliable all-rounder.', rate: 0.48, range: 92, dmg: 1.0, crit: 0.10, cone: 0, arc: 1.35, cost: 0 },
   // stronger steel is earned twice over: a heavy ember price AND a best wave you must first reach
   spear: { name: 'Spear', icon: '🔱', desc: 'Long piercing thrust in a line. Keeps foes at bay.', rate: 0.52, range: 150, dmg: 1.1, crit: 0.12, cone: 0.5, cost: 400, reqWave: 10 },
-  daggers: { name: 'Twin Daggers', icon: '🔪', desc: 'Blinding speed and huge crit chance. Short reach.', rate: 0.25, range: 72, dmg: 0.5, crit: 0.28, cone: 0, cost: 650, reqWave: 15 },
-  greatsword: { name: 'Greatsword', icon: '🗡️', desc: 'Slow, enormous arcs. Hits like a falling tower.', rate: 0.80, range: 120, dmg: 1.9, crit: 0.05, cone: 0, cost: 900, reqWave: 20 }
+  daggers: { name: 'Twin Daggers', icon: '🔪', desc: 'Blinding speed and huge crit chance. Short reach.', rate: 0.25, range: 72, dmg: 0.5, crit: 0.28, cone: 0, arc: 1.15, cost: 650, reqWave: 15 },
+  greatsword: { name: 'Greatsword', icon: '🗡️', desc: 'Slow, enormous arcs. Hits like a falling tower.', rate: 0.80, range: 120, dmg: 1.9, crit: 0.05, cone: 0, arc: 1.75, cost: 900, reqWave: 20 }
 };
 let selectedWeapon = 'sword', bossKills = 0, waveTotal = 1;
 let meta = { hero: 'm', embers: 0, vit: 0, might: 0, fort: 0, wind: 0, unlocked: { sword: true }, prov: {} };
@@ -3836,7 +3837,7 @@ const FORGE = [
 function zeroG() { return { dmg: 0, crit: 0, atkspd: 0, vamp: 0, hp: 0, dr: 0, spd: 0, regen: 0, cdr: 0, gold: 0, ult: 0, luck: 0, exec: false, phoenix: false, warp: false }; }
 function initPlayerExtras(p) {
   const w = WEAPONS[selectedWeapon] || WEAPONS.sword;
-  p.weapon = selectedWeapon; p.atkRate = w.rate; p.range = w.range; p.damage = Math.round(28 * w.dmg); p.crit = w.crit; p.cone = w.cone;
+  p.weapon = selectedWeapon; p.atkRate = w.rate; p.range = w.range; p.damage = Math.round(28 * w.dmg); p.crit = w.crit; p.cone = w.cone; p.arc = w.arc || 1.35;
   p.maxHp = 150 + 15 * meta.vit; p.hp = p.maxHp;
   p.cast = 3; p.castT = 0; p.g = zeroG(); p.gearHp = 0; p.barrier = 0; p.shieldT = 0; p.shieldLvl = 1; p.blockFx = 0; p.riposte = 0; p.lastMove = ''; p.lastMoveT = -99; p.combosDone = 0; p.windUsed = false; p.phoenixUsed = false; p.swings = 0; p.evo = {}; p.ward = 0;
   return p;
@@ -4752,6 +4753,30 @@ function parryBlock(fromX, fromY) {
   return true;
 }
 COMBOS.unshift({ id: 'parry', name: 'Parry', keys: 'PARRY [R] as a shot or blow lands', desc: 'A brief guard that strikes arrows and fireballs back at your foes and turns aside a frontal blow. No cooldown: it works whenever you press it.' });
+
+// ---------- Guard your back ----------
+// The auto-swing only cuts where the blade is drawn: an arc ahead of the hero (per weapon, `player.arc`;
+// the spear keeps its narrow `cone`). Foes behind are not touched, and their blows land harder,
+// so a hero who plants their feet in a crowd gets flanked: turn, step out, or Spin to clear all round.
+const BACK_ARC = 2.0;      // radians from facing beyond which a blow counts as from behind (about 115°)
+const BACKSTAB_MUL = 1.25; // extra damage taken from behind
+var backTips = 0;          // coaching lines shown this session
+function inBladeArc(e) {
+  const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy);
+  const off = Math.abs(normalizeAngle(Math.atan2(dy, dx) - player.facing));
+  if (player.cone) return off < player.cone + 0.25;
+  if (d < 26) return true; // standing on the hero: the swing catches it whatever the side
+  return off < (player.arc || 1.35) + Math.asin(Math.min(1, (e.r || 14) / d));
+}
+function backstab(amount, fromX, fromY) {
+  if (!player || player.mount || player.spinTime > 0 || fromX === undefined || fromY === undefined) return amount;
+  const dx = fromX - player.x, dy = fromY - player.y;
+  if (dx * dx + dy * dy < 64) return amount;
+  if (Math.abs(normalizeAngle(Math.atan2(dy, dx) - player.facing)) <= BACK_ARC) return amount;
+  addFloatText(player.x, player.y - 58, 'FROM BEHIND', '#ff8787', 14);
+  if (backTips < 2 && wave <= 8) { backTips++; addFloatText(player.x, player.y - 82, backTips === 1 ? 'Your back is open: step out or SPIN' : 'Spin strikes all round', '#ffd8a8', 17); }
+  return Math.round(amount * BACKSTAB_MUL);
+}
 // ======================= BUILDING WITH TIMBER: BARRICADES & CAMPFIRES =======================
 // Logs (from felled trees) can be spent in the field. WALL (B) drops a wooden barricade across the hero's facing:
 // foes can't walk through it, so they hack at it or go round, and it stops arrows and fireballs. FIRE (C) lights a

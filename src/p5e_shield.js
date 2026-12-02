@@ -202,3 +202,27 @@ function parryBlock(fromX, fromY) {
   return true;
 }
 COMBOS.unshift({ id: 'parry', name: 'Parry', keys: 'PARRY [R] as a shot or blow lands', desc: 'A brief guard that strikes arrows and fireballs back at your foes and turns aside a frontal blow. No cooldown: it works whenever you press it.' });
+
+// ---------- Guard your back ----------
+// The auto-swing only cuts where the blade is drawn: an arc ahead of the hero (per weapon, `player.arc`;
+// the spear keeps its narrow `cone`). Foes behind are not touched, and their blows land harder,
+// so a hero who plants their feet in a crowd gets flanked: turn, step out, or Spin to clear all round.
+const BACK_ARC = 2.0;      // radians from facing beyond which a blow counts as from behind (about 115°)
+const BACKSTAB_MUL = 1.25; // extra damage taken from behind
+var backTips = 0;          // coaching lines shown this session
+function inBladeArc(e) {
+  const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy);
+  const off = Math.abs(normalizeAngle(Math.atan2(dy, dx) - player.facing));
+  if (player.cone) return off < player.cone + 0.25;
+  if (d < 26) return true; // standing on the hero: the swing catches it whatever the side
+  return off < (player.arc || 1.35) + Math.asin(Math.min(1, (e.r || 14) / d));
+}
+function backstab(amount, fromX, fromY) {
+  if (!player || player.mount || player.spinTime > 0 || fromX === undefined || fromY === undefined) return amount;
+  const dx = fromX - player.x, dy = fromY - player.y;
+  if (dx * dx + dy * dy < 64) return amount;
+  if (Math.abs(normalizeAngle(Math.atan2(dy, dx) - player.facing)) <= BACK_ARC) return amount;
+  addFloatText(player.x, player.y - 58, 'FROM BEHIND', '#ff8787', 14);
+  if (backTips < 2 && wave <= 8) { backTips++; addFloatText(player.x, player.y - 82, backTips === 1 ? 'Your back is open: step out or SPIN' : 'Spin strikes all round', '#ffd8a8', 17); }
+  return Math.round(amount * BACKSTAB_MUL);
+}

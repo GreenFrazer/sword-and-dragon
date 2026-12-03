@@ -88,7 +88,7 @@ var bfSeen = {};
 // change (a buff's last wave stays open). Everywhere: a side panel fades to a ghost while the hero,
 // an ally, a foe, an enemy shot, loot or the herald is underneath it, so the world is never hidden.
 function hudCompact() { return W <= 600 || (W < H && W <= 820); }
-const HUD_GHOST = ['party', 'quest-hud', 'buff-hud', 'minimap', 'village-hud', 'combo'];
+const HUD_GHOST = ['hud-hero', 'party', 'quest-hud', 'buff-hud', 'minimap', 'village-hud', 'combo'];
 let hgT = 0, hgRects = [];
 function hudGhostStep(dt) {
   const cmp = hudCompact();

@@ -25,6 +25,9 @@ Or open `index.html` locally in a browser.
 | Cast (bolt that pierces up to 3 foes, 3 charges) | F | CAST button |
 | Pause | P / Esc | ❚❚ button |
 | Mute | M | 🔊 button |
+| Arrange controls | Pause → ARRANGE CONTROLS | Pause → ARRANGE CONTROLS |
+
+**The War Table:** pause and tap **ARRANGE CONTROLS** to lay out the buttons your way. Pick a grip: **Sword Hand** (the wheel round the right thumb), **Shield Hand** (mirrored for the left hand, the map moves right), **Twin Grip** (skills on the right, Wall/Fire/Tower on the left) or **Free Hand**: drag any button anywhere and use − / + to size it. Your layout is saved and travels with your save code.
 
 Your weapon attacks automatically. Arrows and fireballs are not turned aside on their own: time a **PARRY** (R or Shift, or the PARRY button) as one lands to strike it back at your foes. It also turns aside a frontal blow, and it has no cooldown: it works whenever you press it. Spin still sweeps shots away too.
 
@@ -120,6 +123,7 @@ src/              Source parts, concatenated in order by build.sh
   p8c_saga.js     The Waystone: run saves, Continue, carry-a-run links
   p8d_scroll.js   Save scrolls: Save & Load panel, save files, codes and links
   p8g_seal.js     The Bound Scroll: one save file, remembered location, autosave each wave
+  p8h_wartable.js The War Table: move, resize and regrip the command wheel
   p7_start.js     Game start-up
 build.sh          Assembles src/ into index.html
 tests/sim7.js     Headless simulation test (Node.js)

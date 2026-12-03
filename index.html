@@ -647,7 +647,7 @@
   #controls, #build { position: absolute; display: block; width: 0; height: 0; gap: 0; z-index: 15; right: calc(max(10px, env(safe-area-inset-right)) + 46px); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 46px); transform-origin: 0 0; }
   @media (min-width: 601px) { #controls, #build { right: 74px; bottom: 70px; transform: scale(1.14); } }
   @media (max-height: 520px) and (orientation: landscape) { #controls, #build { transform: scale(0.82); } }
-  #controls .sk, #build .sk { position: absolute; left: calc(var(--x) - var(--d) / 2); top: calc(-1 * var(--y) - var(--d) / 2); width: var(--d); height: var(--d); margin: 0; padding: 0; border: none; border-radius: 50%; overflow: visible; color: #fff3d6; font-family: var(--serif); background: radial-gradient(circle at 35% 28%, #4a3a44, #160f1a 62%, #0a070c); box-shadow: 0 7px 14px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,215,106,0.35), inset 0 1px 0 rgba(255,240,200,0.25); touch-action: none; -webkit-tap-highlight-color: transparent; transform: none; animation: none; }
+  #controls .sk, #build .sk { position: absolute; left: calc(var(--x) * var(--mx, 1) - var(--d) / 2); top: calc(-1 * var(--y) - var(--d) / 2); width: var(--d); height: var(--d); margin: 0; padding: 0; border: none; border-radius: 50%; overflow: visible; color: #fff3d6; font-family: var(--serif); background: radial-gradient(circle at 35% 28%, #4a3a44, #160f1a 62%, #0a070c); box-shadow: 0 7px 14px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,215,106,0.35), inset 0 1px 0 rgba(255,240,200,0.25); touch-action: none; -webkit-tap-highlight-color: transparent; transform: none; animation: none; }
   #btn-dash { --x: 0px; --y: 0px; --d: 84px; --c1: #5f80b8; --c2: #1d3557; --rc: #ffd76a; --hl: #ffd76a; }
   #btn-parry { --x: -112px; --y: -10px; --d: 56px; --c1: #6f8cff; --c2: #1c2f6b; --rc: #a5d8ff; --hl: #a5d8ff; }
   #btn-spin { --x: -99px; --y: 53px; --d: 62px; --c1: #d27a32; --c2: #6f1d1b; --rc: #ffb347; --hl: #ffe066; }
@@ -730,6 +730,51 @@
   .bl-heir span { display: block; font-size: 11px; font-style: italic; color: #6a4422; }
   .bl-heir b { display: block; font-size: 19px; color: #3a1608; margin: 2px 0; }
   .bl-share { display: block; margin: 0 auto; padding: 8px 16px; font: 700 12px Georgia, serif; letter-spacing: .14em; color: #fff3d6; background: linear-gradient(180deg, #a41e12, #6a0e08); border: 1px solid #d9a441; border-radius: 4px; cursor: pointer; }
+  /* ======================= THE WAR TABLE: grips and free placement (p8h_wartable.js) ======================= */
+  /* SHIELD HAND: the wheel mirrored into the bottom-left corner, the minimap moved right */
+  body.grip-shield #controls, body.grip-shield #build { right: auto; left: calc(max(10px, env(safe-area-inset-left)) + 46px); --mx: -1; }
+  @media (min-width: 601px) { body.grip-shield #controls, body.grip-shield #build { right: auto; left: 74px; } }
+  body.grip-shield #minimap { left: auto; right: max(10px, env(safe-area-inset-right)); }
+  body.grip-shield .sk-cd, body.grip-shield .sk-face { direction: ltr; }
+  /* TWIN GRIP: skills stay on the right thumb, the builds stand in a column on the left above the map */
+  body.grip-twin #build { right: auto; left: calc(max(10px, env(safe-area-inset-left)) + 30px); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 130px); transform: none; }
+  @media (min-width: 601px) { body.grip-twin #build { left: 46px; bottom: 196px; transform: scale(1.14); } }
+  @media (max-height: 520px) and (orientation: landscape) { body.grip-twin #build { bottom: 150px; transform: scale(0.82); } }
+  body.grip-twin #btn-fire { --x: 0px; --y: 0px; --d: 54px; }
+  body.grip-twin #btn-wall { --x: 0px; --y: 64px; --d: 54px; }
+  body.grip-twin #btn-tower { --x: 0px; --y: 128px; --d: 54px; }
+  /* the editor: a dark war table, the reach of each thumb, a plate of grips */
+  #wt { display: none; position: fixed; inset: 0; z-index: 14; touch-action: none; background: radial-gradient(ellipse at 50% 40%, rgba(20,14,10,0.55), rgba(6,4,3,0.86)); }
+  #wt::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,215,106,0.16) 1px, transparent 1.4px); background-size: 16px 16px; pointer-events: none; }
+  .wt-reach { position: absolute; bottom: -150px; width: 420px; height: 420px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255,190,80,0.2), rgba(255,190,80,0.07) 55%, transparent 70%); border: 1px dashed rgba(255,215,106,0.3); }
+  .wt-reach.l { left: -150px; } .wt-reach.r { right: -150px; }
+  .wt-reach span { position: absolute; top: 64px; font: italic 11px Georgia, serif; color: rgba(255,232,181,0.55); letter-spacing: .08em; }
+  .wt-reach.l span { left: 180px; } .wt-reach.r span { right: 180px; }
+  .wt-plate { position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 56px); transform: translateX(-50%); width: min(420px, calc(100vw - 20px)); padding: 12px 14px 14px; box-sizing: border-box; text-align: center; color: #fff3d6; font-family: var(--serif); background: linear-gradient(180deg, rgba(48,34,22,0.97), rgba(22,15,10,0.97)); border: 1px solid rgba(255,215,106,0.5); border-radius: 10px; box-shadow: 0 14px 30px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,240,200,0.18); }
+  .wt-plate h3 { margin: 0; font-size: 15px; letter-spacing: .32em; color: #ffd76a; text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
+  .wt-plate p { margin: 3px 0 10px; font: italic 12px Georgia, serif; color: #cbbfae; min-height: 15px; }
+  #wt-grips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .wt-g { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 2px 6px; border-radius: 8px; border: 1px solid rgba(255,215,106,0.25); background: rgba(0,0,0,0.35); color: #e8dcc4; font: 700 8.5px var(--serif); letter-spacing: .1em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .wt-g svg { width: 30px; height: 46px; }
+  .wt-g svg rect.ph { fill: rgba(255,255,255,0.04); stroke: rgba(255,232,181,0.55); stroke-width: 1.2; }
+  .wt-g svg circle { fill: #ffd76a; } .wt-g svg circle.b { fill: #c08a4a; }
+  .wt-g.on { border-color: #ffd76a; background: linear-gradient(180deg, rgba(255,190,80,0.28), rgba(120,60,10,0.3)); color: #fff; box-shadow: 0 0 12px rgba(255,190,80,0.35); }
+  .wt-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+  .wt-row button { min-width: 40px; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,215,106,0.45); background: rgba(0,0,0,0.4); color: #fff3d6; font: 700 13px var(--serif); letter-spacing: .12em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .wt-row .wt-sz { min-width: 112px; font: 700 11px var(--serif); letter-spacing: .14em; color: #ffd76a; }
+  .wt-row .wt-sz small { display: block; color: #cbbfae; font-weight: 400; letter-spacing: .05em; }
+  #wt-done { background: linear-gradient(180deg, #ffd76a, #ff9a3c 55%, #c2410c); color: #2a0c04; border: none; padding: 0 22px; }
+  body.wt #controls, body.wt #build { z-index: 15; }
+  body.wt #btn-tower { display: block !important; }
+  body.wt #controls .sk, body.wt #build .sk { opacity: 1 !important; cursor: grab; animation: wtBob 1.6s ease-in-out infinite alternate; }
+  body.wt #build .sk { animation-delay: -.8s; }
+  body.wt .sk::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px dashed rgba(255,232,181,0.55); pointer-events: none; }
+  body.wt .sk.wt-pick::before { border: 2px solid #ffd76a; box-shadow: 0 0 14px rgba(255,215,106,0.7); }
+  body.wt .sk.wt-lift { animation: none; transform: scale(1.12); z-index: 5; cursor: grabbing; filter: drop-shadow(0 14px 12px rgba(0,0,0,0.7)); }
+  body.wt .sk .kb { display: none; }
+  @keyframes wtBob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+  @media (prefers-reduced-motion: reduce) { body.wt #controls .sk, body.wt #build .sk { animation: none; } }
+  #wt-btn { background: linear-gradient(180deg, #d9b27c, #8a5a2b); }
 </style>
 </head>
 <body>
@@ -777,6 +822,21 @@
   <button class="skill-btn sk build tower" id="btn-tower" tabindex="-1" style="display:none" aria-label="Tower"><i class="sk-ring"></i><span class="sk-face"><svg viewBox="0 0 24 24"><path d="M7 21.5 V9 H17 V21.5 M6 9 V5.5 H8 V7 H10 V5.5 H14 V7 H16 V5.5 H18 V9 M10.5 21.5 V17 A1.5 1.5 0 0 1 13.5 17 V21.5"/></svg><b>TOWER</b></span><em class="bc">6</em><span class="kb">[T]</span></button>
   <button class="skill-btn sk build" id="btn-wall" tabindex="-1" aria-label="Wall"><i class="sk-ring"></i><span class="sk-face"><svg viewBox="0 0 24 24"><path d="M4 21 V8 L5.5 5 L7 8 V21 M10.5 21 V7 L12 4 L13.5 7 V21 M17 21 V8 L18.5 5 L20 8 V21 M2.5 11.5 H21.5 M2.5 16.5 H21.5"/></svg><b>WALL</b></span><em class="bc">3</em><span class="kb">[B]</span></button>
   <button class="skill-btn sk build fire" id="btn-fire" tabindex="-1" aria-label="Campfire"><i class="sk-ring"></i><span class="sk-face"><svg viewBox="0 0 24 24"><path class="sk-fill" d="M12 2.5 C13 6.5 18 8.5 18 14 A6 6 0 0 1 6 14 C6 10.8 8.2 9.6 9 6.8 C10 8.4 11 8.6 11 8.6 C11 6.6 11.3 4.6 12 2.5Z"/><path d="M4 21.5 L20 18.5 M4 18.5 L20 21.5"/></svg><b>FIRE</b></span><em class="bc">2</em><span class="kb">[C]</span></button>
+</div>
+<div id="wt">
+  <div class="wt-reach l"><span>left thumb</span></div><div class="wt-reach r"><span>right thumb</span></div>
+  <div class="wt-plate">
+    <h3>THE WAR TABLE</h3>
+    <p id="wt-hint">Every move round the right thumb.</p>
+    <div id="wt-grips">
+      <button class="wt-g" data-g="sword"><svg viewBox="0 0 30 46"><rect class="ph" x="1" y="1" width="28" height="44" rx="5"/><circle cx="23" cy="39" r="3.4"/><circle cx="16" cy="40" r="2"/><circle cx="17" cy="34" r="2"/><circle cx="21" cy="31" r="2"/><circle class="b" cx="11" cy="35" r="1.6"/><circle class="b" cx="14" cy="28" r="1.6"/><circle class="b" cx="20" cy="25" r="1.6"/></svg>SWORD HAND</button>
+      <button class="wt-g" data-g="shield"><svg viewBox="0 0 30 46"><rect class="ph" x="1" y="1" width="28" height="44" rx="5"/><circle cx="7" cy="39" r="3.4"/><circle cx="14" cy="40" r="2"/><circle cx="13" cy="34" r="2"/><circle cx="9" cy="31" r="2"/><circle class="b" cx="19" cy="35" r="1.6"/><circle class="b" cx="16" cy="28" r="1.6"/><circle class="b" cx="10" cy="25" r="1.6"/></svg>SHIELD HAND</button>
+      <button class="wt-g" data-g="twin"><svg viewBox="0 0 30 46"><rect class="ph" x="1" y="1" width="28" height="44" rx="5"/><circle cx="23" cy="39" r="3.4"/><circle cx="16" cy="40" r="2"/><circle cx="17" cy="34" r="2"/><circle cx="21" cy="31" r="2"/><circle class="b" cx="6" cy="33" r="1.8"/><circle class="b" cx="6" cy="28" r="1.8"/><circle class="b" cx="6" cy="23" r="1.8"/></svg>TWIN GRIP</button>
+      <button class="wt-g" data-g="free"><svg viewBox="0 0 30 46"><rect class="ph" x="1" y="1" width="28" height="44" rx="5"/><circle cx="22" cy="38" r="3.4"/><circle cx="8" cy="38" r="2.4"/><circle cx="15" cy="33" r="2"/><circle cx="23" cy="27" r="2"/><circle cx="7" cy="27" r="2"/><circle class="b" cx="15" cy="21" r="1.6"/><path d="M12 12 l3 -4 l3 4 M15 8 v8" stroke="#ffd76a" stroke-width="1.2" fill="none"/></svg>FREE HAND</button>
+    </div>
+    <div class="wt-row"><button id="wt-minus" aria-label="Smaller">−</button><div class="wt-sz"><span id="wt-sel">DASH</span><small id="wt-pct">100%</small></div><button id="wt-plus" aria-label="Larger">+</button></div>
+    <div class="wt-row"><button id="wt-reset">RESET</button><button id="wt-done">DONE</button></div>
+  </div>
 </div>
 <div id="controls">
   <button class="skill-btn sk parry" id="btn-parry" tabindex="-1" aria-label="Parry"><i class="sk-ring" id="sr-parry"></i><span class="sk-face"><svg viewBox="0 0 24 24"><path d="M12 3 L19 5.5 V11 C19 15.5 16 18.8 12 21 C8 18.8 5 15.5 5 11 V5.5Z"/><path class="sk-hl" d="M1.5 8.5 L9 12 L3.5 16"/></svg><b>PARRY</b></span><span class="sk-tag" id="tag-parry"></span><span class="kb">[R]</span></button>
@@ -857,6 +917,7 @@
   <p id="pause-note">Tap Resume to continue</p>
   <div id="pause-moves" style="max-width:min(460px,92vw);margin:0 0 12px"></div>
   <button class="btn-restart" id="resume-btn">RESUME</button>
+  <button class="btn-restart" id="wt-btn">ARRANGE CONTROLS</button>
   <button class="btn-restart tm-menu-btn" id="quit-btn" style="background:linear-gradient(180deg,#8c93a6,#4a4f5e)">MAIN MENU</button>
 </div>
 
@@ -10836,6 +10897,218 @@ if (sealCan()) sealLoad().then(h => {
   if (!h) return; sealH = h; if (!sealInfo.name) sealInfo.name = h.name || SEAL_NAME;
   sealPerm(h, false).then(ok => { sealPend = !ok; if (state === 'title' && MENU[menuIdx] && MENU[menuIdx].id === 'saves') renderMenu(); });
 });
+// ---------- The War Table: arrange the command wheel ----------
+// From the pause screen (ARRANGE CONTROLS) the field becomes a war table: every medallion can be
+// dragged anywhere and resized, or the hero can pick a grip:
+//   sword  — the wheel round the bottom-right corner (the default)
+//   shield — the same wheel mirrored into the bottom-left corner, minimap moved right (left-handed)
+//   twin   — skills on the right thumb, the builds in a column on the left above the minimap
+//   free   — the hero's own placement (any drag or resize switches to it)
+// Free positions are kept as a distance from the nearest screen edges (so a turn of the phone keeps
+// each medallion under the same thumb) plus a size. Stored in meta.hud ({g, c}), carried by save codes.
+const WT_IDS = ['dash', 'parry', 'spin', 'cast', 'ult', 'fire', 'wall', 'tower'];
+const WT_BASE = { dash: 84, parry: 56, spin: 62, cast: 62, ult: 72, fire: 48, wall: 48, tower: 48 };
+const WT_GRIPS = ['sword', 'shield', 'twin', 'free'];
+const WT_NAME = { sword: 'SWORD HAND', shield: 'SHIELD HAND', twin: 'TWIN GRIP', free: 'FREE HAND' };
+const WT_HINT = {
+  sword: 'Every move round the right thumb.',
+  shield: 'The wheel mirrored for the left hand. The map moves right.',
+  twin: 'Skills on the right thumb, builds on the left.',
+  free: 'Your own field. Drag any medallion; use − / + to size it.'
+};
+const WT_SMIN = 0.7, WT_SMAX = 1.5;
+var wtOn = false, wtSel = 'dash', wtDrag = null;
+
+function wtHud() {
+  if (!meta.hud || typeof meta.hud !== 'object') meta.hud = { g: 'sword', c: {} };
+  if (!WT_GRIPS.includes(meta.hud.g)) meta.hud.g = 'sword';
+  if (!meta.hud.c || typeof meta.hud.c !== 'object') meta.hud.c = {};
+  return meta.hud;
+}
+function cleanHud(h) {
+  const o = { g: 'sword', c: {} };
+  if (!h || typeof h !== 'object') return o;
+  if (WT_GRIPS.includes(h.g)) o.g = h.g;
+  const n = (v, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null; };
+  if (h.c && typeof h.c === 'object') for (const id of WT_IDS) {
+    const p = h.c[id]; if (!p || typeof p !== 'object') continue;
+    const x = n(p.x, 0, 4000), y = n(p.y, 0, 4000), s = n(p.s, WT_SMIN, WT_SMAX);
+    if (x === null || y === null) continue;
+    o.c[id] = { h: p.h === 'l' ? 'l' : 'r', v: p.v === 't' ? 't' : 'b', x, y, s: s === null ? 1 : s };
+  }
+  if (o.g === 'free' && !Object.keys(o.c).length) o.g = 'sword';
+  return o;
+}
+
+function wtBody() { return typeof document !== 'undefined' && document.body && document.body.classList ? document.body.classList : null; }
+function wtView() {
+  const W = (typeof window !== 'undefined' && window.innerWidth) || 900, H = (typeof window !== 'undefined' && window.innerHeight) || 600;
+  return { W, H };
+}
+// the anchor (#controls/#build) is a 0×0 point, possibly scaled by the media queries
+function wtAnchor(id) {
+  const a = $(['fire', 'wall', 'tower'].includes(id) ? 'build' : 'controls');
+  if (!a || !a.getBoundingClientRect) return null;
+  const r = a.getBoundingClientRect();
+  let k = 1;
+  try { const m = /matrix\(([^,]+)/.exec(getComputedStyle(a).transform || ''); if (m) k = parseFloat(m[1]) || 1; } catch (e) {}
+  return { x: r.left, y: r.top, k };
+}
+function wtBtnStyle(id) { const b = $('btn-' + id); return b && b.style && b.style.setProperty ? b.style : null; }
+function wtClearInline() {
+  for (const id of WT_IDS) { const s = wtBtnStyle(id); if (s) { s.removeProperty('--x'); s.removeProperty('--y'); s.removeProperty('--d'); } }
+}
+// place one free medallion from its stored edge distances
+function wtPlace(id) {
+  const p = wtHud().c[id], s = wtBtnStyle(id), a = wtAnchor(id);
+  if (!p || !s || !a) return;
+  const { W, H } = wtView(), d = WT_BASE[id] * p.s * a.k, m = d / 2 + 4;
+  let cx = p.h === 'l' ? p.x : W - p.x, cy = p.v === 't' ? p.y : H - p.y;
+  cx = Math.max(m, Math.min(W - m, cx)); cy = Math.max(m, Math.min(H - m, cy));
+  s.setProperty('--x', ((cx - a.x) / a.k).toFixed(1) + 'px');
+  s.setProperty('--y', ((a.y - cy) / a.k).toFixed(1) + 'px');
+  s.setProperty('--d', (WT_BASE[id] * p.s).toFixed(1) + 'px');
+}
+// remember a medallion's centre as distances from the nearest edges
+function wtStore(id, cx, cy, sz) {
+  const { W, H } = wtView(), c = wtHud().c, old = c[id];
+  const h = cx < W / 2 ? 'l' : 'r', v = cy < H / 2 ? 't' : 'b';
+  c[id] = { h, v, x: Math.round(h === 'l' ? cx : W - cx), y: Math.round(v === 't' ? cy : H - cy), s: sz || (old && old.s) || 1 };
+}
+function wtCentre(id) {
+  const b = $('btn-' + id); if (!b || !b.getBoundingClientRect) return null;
+  const r = b.getBoundingClientRect(); if (!r.width) return null;
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width };
+}
+// turning a grip into the hero's own: freeze every medallion where it stands now
+function wtFreeze() {
+  const hud = wtHud(); if (hud.g === 'free') return;
+  for (const id of WT_IDS) {
+    const c = wtCentre(id); if (!c) continue;
+    const a = wtAnchor(id), k = a ? a.k : 1;
+    wtStore(id, c.x, c.y, Math.max(WT_SMIN, Math.min(WT_SMAX, c.d / (WT_BASE[id] * k))));
+  }
+  hud.g = 'free'; wtApply();
+}
+
+function wtApply() {
+  const hud = wtHud(), cl = wtBody();
+  if (cl) for (const g of WT_GRIPS) cl.remove('grip-' + g);
+  if (cl) cl.add('grip-' + hud.g);
+  wtClearInline();
+  if (hud.g === 'free') for (const id of WT_IDS) wtPlace(id);
+  if (wtOn) wtPanel();
+}
+
+// ---------- the editor ----------
+function wtPanel() {
+  const hud = wtHud();
+  const g = $('wt-grips');
+  if (g && g.querySelectorAll) g.querySelectorAll('.wt-g').forEach(b => b.classList.toggle('on', b.dataset.g === hud.g));
+  if ($('wt-hint')) $('wt-hint').textContent = WT_HINT[hud.g];
+  const sel = $('btn-' + wtSel);
+  if ($('wt-sel')) $('wt-sel').textContent = (sel && sel.getAttribute ? sel.getAttribute('aria-label') : wtSel).toUpperCase();
+  for (const id of WT_IDS) setClass('btn-' + id, 'wt-pick', wtOn && id === wtSel);
+  const p = hud.c[wtSel], c = wtCentre(wtSel), a = wtAnchor(wtSel);
+  const sz = hud.g === 'free' && p ? p.s : (c && a ? c.d / (WT_BASE[wtSel] * a.k) : 1);
+  if ($('wt-pct')) $('wt-pct').textContent = Math.round(sz * 100) + '%';
+}
+function openWarTable() {
+  if (state !== 'paused') return;
+  wtOn = true; wtHud();
+  $('pause-modal').style.display = 'none';
+  $('wt').style.display = 'block';
+  const cl = wtBody(); if (cl) cl.add('wt');
+  if (wtHud().g === 'free') wtApply();
+  wtPanel(); uiTone && uiTone(520);
+}
+function closeWarTable() {
+  if (!wtOn) return;
+  wtOn = false; wtDrag = null;
+  $('wt').style.display = 'none';
+  const cl = wtBody(); if (cl) cl.remove('wt');
+  for (const id of WT_IDS) setClass('btn-' + id, 'wt-pick', false);
+  saveMeta();
+  if (state === 'paused') $('pause-modal').style.display = 'flex';
+}
+function wtGrip(g) {
+  if (!WT_GRIPS.includes(g)) return;
+  const hud = wtHud();
+  if (g === 'free') { if (Object.keys(hud.c).length) { hud.g = 'free'; wtApply(); } else wtFreeze(); }
+  else { hud.g = g; wtApply(); }
+  uiTone && uiTone(600);
+}
+function wtSize(dir) {
+  wtFreeze();
+  const p = wtHud().c[wtSel]; if (!p) return;
+  p.s = Math.max(WT_SMIN, Math.min(WT_SMAX, Math.round((p.s + dir * 0.1) * 10) / 10));
+  wtPlace(wtSel); wtPanel(); uiTone && uiTone(dir > 0 ? 660 : 440);
+}
+function wtReset() { meta.hud = { g: 'sword', c: {} }; wtSel = 'dash'; wtApply(); uiTone && uiTone(380); }
+
+function wtDown(e) {
+  if (!wtOn) return;
+  const b = e.target && e.target.closest ? e.target.closest('.sk') : null;
+  e.preventDefault(); e.stopPropagation();
+  if (!b) return;
+  const id = b.id.replace('btn-', ''); if (!WT_IDS.includes(id)) return;
+  wtSel = id;
+  const c = wtCentre(id); if (!c) return;
+  wtDrag = { id, pid: e.pointerId, ox: e.clientX - c.x, oy: e.clientY - c.y, moved: false, sx: e.clientX, sy: e.clientY };
+  try { b.setPointerCapture(e.pointerId); } catch (err) {}
+  wtPanel();
+}
+function wtMove(e) {
+  if (!wtDrag || e.pointerId !== wtDrag.pid) return;
+  if (!wtDrag.moved && Math.hypot(e.clientX - wtDrag.sx, e.clientY - wtDrag.sy) < 6) return;
+  if (!wtDrag.moved) { wtDrag.moved = true; wtFreeze(); setClass('btn-' + wtDrag.id, 'wt-lift', true); }
+  // snap to an 8px grid so rows line up
+  const x = Math.round((e.clientX - wtDrag.ox) / 8) * 8, y = Math.round((e.clientY - wtDrag.oy) / 8) * 8;
+  wtStore(wtDrag.id, x, y); wtPlace(wtDrag.id);
+}
+function wtUp(e) {
+  if (!wtDrag || e.pointerId !== wtDrag.pid) return;
+  setClass('btn-' + wtDrag.id, 'wt-lift', false);
+  if (wtDrag.moved) uiTone && uiTone(480);
+  wtDrag = null; wtPanel();
+}
+
+(function wtWire() {
+  for (const a of ['controls', 'build']) {
+    const el = $(a); if (!el || !el.addEventListener) continue;
+    // capture: while arranging, a press picks the medallion up instead of firing it
+    el.addEventListener('pointerdown', wtDown, true);
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('pointermove', wtMove);
+    window.addEventListener('pointerup', wtUp);
+    window.addEventListener('pointercancel', wtUp);
+    window.addEventListener('resize', () => { if (wtHud().g === 'free') wtApply(); });
+    window.addEventListener('orientationchange', () => setTimeout(() => { if (wtHud().g === 'free') wtApply(); }, 250));
+    window.addEventListener('keydown', e => {
+      if (!wtOn) return;
+      if (e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); closeWarTable(); }
+    }, true);
+  }
+  const on = (id, fn) => { const el = $(id); if (el && el.addEventListener) el.addEventListener('click', fn); };
+  on('wt-btn', () => openWarTable());
+  on('wt-done', () => closeWarTable());
+  on('wt-reset', () => wtReset());
+  on('wt-minus', () => wtSize(-1));
+  on('wt-plus', () => wtSize(1));
+  const g = $('wt-grips');
+  if (g && g.querySelectorAll) g.querySelectorAll('.wt-g').forEach(b => b.addEventListener('click', () => wtGrip(b.dataset.g)));
+})();
+
+// save codes carry the arrangement (cleaned, never trusted)
+var _loadCodeWt = loadCode;
+loadCode = function (str) {
+  const ok = _loadCodeWt.apply(this, arguments);
+  if (ok) { try { const o = JSON.parse(atob((str || '').trim())); meta.hud = cleanHud(o.m && o.m.hud); saveMeta(); wtApply(); } catch (e) {} }
+  return ok;
+};
+meta.hud = cleanHud(meta.hud);
+wtApply();
 // ======================= START =======================
 resetGame();
 showTitle();

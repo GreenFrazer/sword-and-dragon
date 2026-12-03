@@ -647,7 +647,7 @@
   #controls, #build { position: absolute; display: block; width: 0; height: 0; gap: 0; z-index: 15; right: calc(max(10px, env(safe-area-inset-right)) + 46px); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 46px); transform-origin: 0 0; }
   @media (min-width: 601px) { #controls, #build { right: 74px; bottom: 70px; transform: scale(1.14); } }
   @media (max-height: 520px) and (orientation: landscape) { #controls, #build { transform: scale(0.82); } }
-  #controls .sk, #build .sk { position: absolute; left: calc(var(--x) - var(--d) / 2); top: calc(-1 * var(--y) - var(--d) / 2); width: var(--d); height: var(--d); margin: 0; padding: 0; border: none; border-radius: 50%; overflow: visible; color: #fff3d6; font-family: var(--serif); background: radial-gradient(circle at 35% 28%, #4a3a44, #160f1a 62%, #0a070c); box-shadow: 0 7px 14px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,215,106,0.35), inset 0 1px 0 rgba(255,240,200,0.25); touch-action: none; -webkit-tap-highlight-color: transparent; transform: none; animation: none; }
+  #controls .sk, #build .sk { position: absolute; left: calc(var(--x) * var(--mx, 1) - var(--d) / 2); top: calc(-1 * var(--y) - var(--d) / 2); width: var(--d); height: var(--d); margin: 0; padding: 0; border: none; border-radius: 50%; overflow: visible; color: #fff3d6; font-family: var(--serif); background: radial-gradient(circle at 35% 28%, #4a3a44, #160f1a 62%, #0a070c); box-shadow: 0 7px 14px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,215,106,0.35), inset 0 1px 0 rgba(255,240,200,0.25); touch-action: none; -webkit-tap-highlight-color: transparent; transform: none; animation: none; }
   #btn-dash { --x: 0px; --y: 0px; --d: 84px; --c1: #5f80b8; --c2: #1d3557; --rc: #ffd76a; --hl: #ffd76a; }
   #btn-parry { --x: -112px; --y: -10px; --d: 56px; --c1: #6f8cff; --c2: #1c2f6b; --rc: #a5d8ff; --hl: #a5d8ff; }
   #btn-spin { --x: -99px; --y: 53px; --d: 62px; --c1: #d27a32; --c2: #6f1d1b; --rc: #ffb347; --hl: #ffe066; }
@@ -730,6 +730,51 @@
   .bl-heir span { display: block; font-size: 11px; font-style: italic; color: #6a4422; }
   .bl-heir b { display: block; font-size: 19px; color: #3a1608; margin: 2px 0; }
   .bl-share { display: block; margin: 0 auto; padding: 8px 16px; font: 700 12px Georgia, serif; letter-spacing: .14em; color: #fff3d6; background: linear-gradient(180deg, #a41e12, #6a0e08); border: 1px solid #d9a441; border-radius: 4px; cursor: pointer; }
+  /* ======================= THE WAR TABLE: grips and free placement (p8h_wartable.js) ======================= */
+  /* SHIELD HAND: the wheel mirrored into the bottom-left corner, the minimap moved right */
+  body.grip-shield #controls, body.grip-shield #build { right: auto; left: calc(max(10px, env(safe-area-inset-left)) + 46px); --mx: -1; }
+  @media (min-width: 601px) { body.grip-shield #controls, body.grip-shield #build { right: auto; left: 74px; } }
+  body.grip-shield #minimap { left: auto; right: max(10px, env(safe-area-inset-right)); }
+  body.grip-shield .sk-cd, body.grip-shield .sk-face { direction: ltr; }
+  /* TWIN GRIP: skills stay on the right thumb, the builds stand in a column on the left above the map */
+  body.grip-twin #build { right: auto; left: calc(max(10px, env(safe-area-inset-left)) + 30px); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 130px); transform: none; }
+  @media (min-width: 601px) { body.grip-twin #build { left: 46px; bottom: 196px; transform: scale(1.14); } }
+  @media (max-height: 520px) and (orientation: landscape) { body.grip-twin #build { bottom: 150px; transform: scale(0.82); } }
+  body.grip-twin #btn-fire { --x: 0px; --y: 0px; --d: 54px; }
+  body.grip-twin #btn-wall { --x: 0px; --y: 64px; --d: 54px; }
+  body.grip-twin #btn-tower { --x: 0px; --y: 128px; --d: 54px; }
+  /* the editor: a dark war table, the reach of each thumb, a plate of grips */
+  #wt { display: none; position: fixed; inset: 0; z-index: 14; touch-action: none; background: radial-gradient(ellipse at 50% 40%, rgba(20,14,10,0.55), rgba(6,4,3,0.86)); }
+  #wt::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,215,106,0.16) 1px, transparent 1.4px); background-size: 16px 16px; pointer-events: none; }
+  .wt-reach { position: absolute; bottom: -150px; width: 420px; height: 420px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255,190,80,0.2), rgba(255,190,80,0.07) 55%, transparent 70%); border: 1px dashed rgba(255,215,106,0.3); }
+  .wt-reach.l { left: -150px; } .wt-reach.r { right: -150px; }
+  .wt-reach span { position: absolute; top: 64px; font: italic 11px Georgia, serif; color: rgba(255,232,181,0.55); letter-spacing: .08em; }
+  .wt-reach.l span { left: 180px; } .wt-reach.r span { right: 180px; }
+  .wt-plate { position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 56px); transform: translateX(-50%); width: min(420px, calc(100vw - 20px)); padding: 12px 14px 14px; box-sizing: border-box; text-align: center; color: #fff3d6; font-family: var(--serif); background: linear-gradient(180deg, rgba(48,34,22,0.97), rgba(22,15,10,0.97)); border: 1px solid rgba(255,215,106,0.5); border-radius: 10px; box-shadow: 0 14px 30px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,240,200,0.18); }
+  .wt-plate h3 { margin: 0; font-size: 15px; letter-spacing: .32em; color: #ffd76a; text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
+  .wt-plate p { margin: 3px 0 10px; font: italic 12px Georgia, serif; color: #cbbfae; min-height: 15px; }
+  #wt-grips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .wt-g { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 2px 6px; border-radius: 8px; border: 1px solid rgba(255,215,106,0.25); background: rgba(0,0,0,0.35); color: #e8dcc4; font: 700 8.5px var(--serif); letter-spacing: .1em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .wt-g svg { width: 30px; height: 46px; }
+  .wt-g svg rect.ph { fill: rgba(255,255,255,0.04); stroke: rgba(255,232,181,0.55); stroke-width: 1.2; }
+  .wt-g svg circle { fill: #ffd76a; } .wt-g svg circle.b { fill: #c08a4a; }
+  .wt-g.on { border-color: #ffd76a; background: linear-gradient(180deg, rgba(255,190,80,0.28), rgba(120,60,10,0.3)); color: #fff; box-shadow: 0 0 12px rgba(255,190,80,0.35); }
+  .wt-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+  .wt-row button { min-width: 40px; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,215,106,0.45); background: rgba(0,0,0,0.4); color: #fff3d6; font: 700 13px var(--serif); letter-spacing: .12em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .wt-row .wt-sz { min-width: 112px; font: 700 11px var(--serif); letter-spacing: .14em; color: #ffd76a; }
+  .wt-row .wt-sz small { display: block; color: #cbbfae; font-weight: 400; letter-spacing: .05em; }
+  #wt-done { background: linear-gradient(180deg, #ffd76a, #ff9a3c 55%, #c2410c); color: #2a0c04; border: none; padding: 0 22px; }
+  body.wt #controls, body.wt #build { z-index: 15; }
+  body.wt #btn-tower { display: block !important; }
+  body.wt #controls .sk, body.wt #build .sk { opacity: 1 !important; cursor: grab; animation: wtBob 1.6s ease-in-out infinite alternate; }
+  body.wt #build .sk { animation-delay: -.8s; }
+  body.wt .sk::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px dashed rgba(255,232,181,0.55); pointer-events: none; }
+  body.wt .sk.wt-pick::before { border: 2px solid #ffd76a; box-shadow: 0 0 14px rgba(255,215,106,0.7); }
+  body.wt .sk.wt-lift { animation: none; transform: scale(1.12); z-index: 5; cursor: grabbing; filter: drop-shadow(0 14px 12px rgba(0,0,0,0.7)); }
+  body.wt .sk .kb { display: none; }
+  @keyframes wtBob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+  @media (prefers-reduced-motion: reduce) { body.wt #controls .sk, body.wt #build .sk { animation: none; } }
+  #wt-btn { background: linear-gradient(180deg, #d9b27c, #8a5a2b); }
 </style>
 </head>
 <body>
@@ -777,6 +822,21 @@
   <button class="skill-btn sk build tower" id="btn-tower" tabindex="-1" style="display:none" aria-label="Tower"><i class="sk-ring"></i><span class="sk-face"><svg viewBox="0 0 24 24"><path d="M7 21.5 V9 H17 V21.5 M6 9 V5.5 H8 V7 H10 V5.5 H14 V7 H16 V5.5 H18 V9 M10.5 21.5 V17 A1.5 1.5 0 0 1 13.5 17 V21.5"/></svg><b>TOWER</b></span><em class="bc">6</em><span class="kb">[T]</span></button>
   <button class="skill-btn sk build" id="btn-wall" tabindex="-1" aria-label="Wall"><i class="sk-ring"></i><span class="sk-face"><svg viewBox="0 0 24 24"><path d="M4 21 V8 L5.5 5 L7 8 V21 M10.5 21 V7 L12 4 L13.5 7 V21 M17 21 V8 L18.5 5 L20 8 V21 M2.5 11.5 H21.5 M2.5 16.5 H21.5"/></svg><b>WALL</b></span><em class="bc">3</em><span class="kb">[B]</span></button>
   <button class="skill-btn sk build fire" id="btn-fire" tabindex="-1" aria-label="Campfire"><i class="sk-ring"></i><span class="sk-face"><svg viewBox="0 0 24 24"><path class="sk-fill" d="M12 2.5 C13 6.5 18 8.5 18 14 A6 6 0 0 1 6 14 C6 10.8 8.2 9.6 9 6.8 C10 8.4 11 8.6 11 8.6 C11 6.6 11.3 4.6 12 2.5Z"/><path d="M4 21.5 L20 18.5 M4 18.5 L20 21.5"/></svg><b>FIRE</b></span><em class="bc">2</em><span class="kb">[C]</span></button>
+</div>
+<div id="wt">
+  <div class="wt-reach l"><span>left thumb</span></div><div class="wt-reach r"><span>right thumb</span></div>
+  <div class="wt-plate">
+    <h3>THE WAR TABLE</h3>
+    <p id="wt-hint">Every move round the right thumb.</p>
+    <div id="wt-grips">
+      <button class="wt-g" data-g="sword"><svg viewBox="0 0 30 46"><rect class="ph" x="1" y="1" width="28" height="44" rx="5"/><circle cx="23" cy="39" r="3.4"/><circle cx="16" cy="40" r="2"/><circle cx="17" cy="34" r="2"/><circle cx="21" cy="31" r="2"/><circle class="b" cx="11" cy="35" r="1.6"/><circle class="b" cx="14" cy="28" r="1.6"/><circle class="b" cx="20" cy="25" r="1.6"/></svg>SWORD HAND</button>
+      <button class="wt-g" data-g="shield"><svg viewBox="0 0 30 46"><rect class="ph" x="1" y="1" width="28" height="44" rx="5"/><circle cx="7" cy="39" r="3.4"/><circle cx="14" cy="40" r="2"/><circle cx="13" cy="34" r="2"/><circle cx="9" cy="31" r="2"/><circle class="b" cx="19" cy="35" r="1.6"/><circle class="b" cx="16" cy="28" r="1.6"/><circle class="b" cx="10" cy="25" r="1.6"/></svg>SHIELD HAND</button>
+      <button class="wt-g" data-g="twin"><svg viewBox="0 0 30 46"><rect class="ph" x="1" y="1" width="28" height="44" rx="5"/><circle cx="23" cy="39" r="3.4"/><circle cx="16" cy="40" r="2"/><circle cx="17" cy="34" r="2"/><circle cx="21" cy="31" r="2"/><circle class="b" cx="6" cy="33" r="1.8"/><circle class="b" cx="6" cy="28" r="1.8"/><circle class="b" cx="6" cy="23" r="1.8"/></svg>TWIN GRIP</button>
+      <button class="wt-g" data-g="free"><svg viewBox="0 0 30 46"><rect class="ph" x="1" y="1" width="28" height="44" rx="5"/><circle cx="22" cy="38" r="3.4"/><circle cx="8" cy="38" r="2.4"/><circle cx="15" cy="33" r="2"/><circle cx="23" cy="27" r="2"/><circle cx="7" cy="27" r="2"/><circle class="b" cx="15" cy="21" r="1.6"/><path d="M12 12 l3 -4 l3 4 M15 8 v8" stroke="#ffd76a" stroke-width="1.2" fill="none"/></svg>FREE HAND</button>
+    </div>
+    <div class="wt-row"><button id="wt-minus" aria-label="Smaller">−</button><div class="wt-sz"><span id="wt-sel">DASH</span><small id="wt-pct">100%</small></div><button id="wt-plus" aria-label="Larger">+</button></div>
+    <div class="wt-row"><button id="wt-reset">RESET</button><button id="wt-done">DONE</button></div>
+  </div>
 </div>
 <div id="controls">
   <button class="skill-btn sk parry" id="btn-parry" tabindex="-1" aria-label="Parry"><i class="sk-ring" id="sr-parry"></i><span class="sk-face"><svg viewBox="0 0 24 24"><path d="M12 3 L19 5.5 V11 C19 15.5 16 18.8 12 21 C8 18.8 5 15.5 5 11 V5.5Z"/><path class="sk-hl" d="M1.5 8.5 L9 12 L3.5 16"/></svg><b>PARRY</b></span><span class="sk-tag" id="tag-parry"></span><span class="kb">[R]</span></button>
@@ -857,6 +917,7 @@
   <p id="pause-note">Tap Resume to continue</p>
   <div id="pause-moves" style="max-width:min(460px,92vw);margin:0 0 12px"></div>
   <button class="btn-restart" id="resume-btn">RESUME</button>
+  <button class="btn-restart" id="wt-btn">ARRANGE CONTROLS</button>
   <button class="btn-restart tm-menu-btn" id="quit-btn" style="background:linear-gradient(180deg,#8c93a6,#4a4f5e)">MAIN MENU</button>
 </div>
 

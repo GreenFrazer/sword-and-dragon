@@ -793,6 +793,31 @@
   #keys-body { width: min(440px, 92vw); text-align: left; }
   #keys-btn { background: linear-gradient(180deg, #a3b8d9, #4a5d82); }
   @media (hover: none) and (pointer: coarse) { #keys-btn { display: none; } }
+  /* The Reclaiming (p8j_reclaim.js): a stolen relic taken back from a slain nemesis */
+  #relic-modal { z-index: 34; touch-action: pan-y; justify-content: center; padding: max(18px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 35%, rgba(90,10,20,.82), rgba(6,2,6,.96) 70%); }
+  #relic-modal .rl-wrap { max-width: 640px; width: 100%; animation: rlRise .55s cubic-bezier(.2,1.2,.4,1) both; }
+  #relic-modal .rl-from { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: #ff8a8a; margin-bottom: 4px; }
+  #relic-modal h2 { margin: 0 0 16px; font-size: clamp(26px, 6vw, 40px); }
+  #relic-modal .rl-pair { display: flex; gap: 12px; align-items: stretch; justify-content: center; }
+  #relic-modal .rl-vs { align-self: center; font-weight: 700; letter-spacing: .2em; color: #ff6b6b; font-size: 13px; }
+  #relic-modal .rl-item { --rc: #ffd43b; flex: 1 1 0; max-width: 270px; padding: 14px 12px; border: 1px solid color-mix(in srgb, var(--rc) 50%, #3a2228); border-top: 3px solid var(--rc); border-radius: 6px; background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--rc) 24%, transparent), transparent 65%), linear-gradient(180deg, #2a1420, #12080e); box-shadow: 0 14px 30px rgba(0,0,0,.6); text-align: center; }
+  #relic-modal .rl-item:last-child { box-shadow: 0 0 0 1px rgba(255,74,74,.35), 0 0 34px color-mix(in srgb, var(--rc) 40%, transparent), 0 14px 30px rgba(0,0,0,.6); }
+  #relic-modal .rl-tag { font-size: 10px; letter-spacing: .2em; color: #e9c9c9; opacity: .85; }
+  #relic-modal .rl-ico { font-size: 34px; margin: 6px 0 2px; filter: drop-shadow(0 0 10px var(--rc)); }
+  #relic-modal .rl-rar { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--rc); }
+  #relic-modal .rl-name { font-size: 17px; color: #fff3dc; margin: 2px 0 8px; }
+  #relic-modal ul { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 1.55; color: #f1e4d4; font-family: system-ui, sans-serif; }
+  #relic-modal .rl-leg { color: #ffa94d; font-size: 12px; }
+  #relic-modal .rl-diff { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,.15); display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: center; font: 600 11px system-ui, sans-serif; }
+  #relic-modal .rl-diff .up { color: #69db7c; } #relic-modal .rl-diff .dn { color: #ff8787; }
+  #relic-modal .rl-btns { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #relic-modal .rl-keep { font-family: var(--serif); letter-spacing: .12em; font-size: 12px; padding: 10px 18px; color: #f1e4d4; background: rgba(30,12,18,.8); border: 1px solid #6a3a40; border-radius: 4px; touch-action: manipulation; }
+  #relic-modal .rl-pulse { animation: rlPulse 1.4s ease-in-out infinite; }
+  #relic-modal .rl-key { margin-top: 10px; font-size: 11px; letter-spacing: .14em; color: #a98; }
+  @keyframes rlRise { from { opacity: 0; transform: translateY(26px) scale(.94); } to { opacity: 1; transform: none; } }
+  @keyframes rlPulse { 0%,100% { filter: drop-shadow(0 0 0 rgba(255,74,74,0)); } 50% { filter: drop-shadow(0 0 12px rgba(255,120,60,.8)); } }
+  @media (max-width: 560px) { #relic-modal .rl-pair { flex-direction: column; align-items: center; } #relic-modal .rl-item { width: 100%; max-width: 340px; } #relic-modal .rl-key { display: none; } }
+  @media (prefers-reduced-motion: reduce) { #relic-modal .rl-wrap, #relic-modal .rl-pulse { animation: none; } }
 </style>
 </head>
 <body>
@@ -892,6 +917,16 @@
   <div id="recruit-box"></div>
   <div class="cards" id="card-container"></div>
   <div id="up-build"></div>
+</div>
+
+<div class="modal" id="relic-modal">
+  <div class="rl-wrap">
+    <div class="rl-from" id="rl-from">Torn from the grip of your nemesis</div>
+    <h2>RELIC RECLAIMED</h2>
+    <div class="rl-pair" id="rl-pair"></div>
+    <div class="rl-btns"><button class="btn-restart" id="rl-take">WIELD IT AGAIN</button><button class="rl-keep" id="rl-keep"></button></div>
+    <div class="rl-key">ENTER / 1 WIELD &nbsp;·&nbsp; 2 KEEP</div>
+  </div>
 </div>
 
 <div class="modal" id="merchant-modal">

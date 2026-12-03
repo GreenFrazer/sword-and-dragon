@@ -78,7 +78,7 @@ function stepSimulation(dt) {
     if (spawnTimer <= 0 && enemies.length < maxAlive()) { spawnEnemy(waveQueue.shift()); spawnTimer = 1.3; }
   } else if (enemies.length === 0) {
     if (clearTimer === null) { clearTimer = slainT > 0 ? 3.7 : 1.7; settleVillage(); questWaveEnd(); if (!villageResult) { addFloatText(player.x, player.y - 80, 'WAVE CLEARED!', '#ffd43b', 26); flash('#ffe066', 0.18); } }
-    else { clearTimer -= dt; if (clearTimer <= 0) { clearTimer = null; openUpgradeModal(); return; } }
+    else { if (relicHold()) clearTimer = Math.max(clearTimer, 0.4); /* a reclaimed relic waits on the ground */ clearTimer -= dt; if (clearTimer <= 0) { clearTimer = null; openUpgradeModal(); return; } }
   }
 
   for (let i = props.length - 1; i >= 0; i--) {
@@ -168,7 +168,7 @@ function stepSimulation(dt) {
 
   // --- pickups (magnetised when close or after a clear) ---
   for (let i = pickups.length - 1; i >= 0; i--) {
-    const pk = pickups[i]; pk.bob += dt * 4; pk.age = (pk.age || 0) + dt;
+    const pk = pickups[i]; pk.bob += dt * 4; if (pk.type === 'relic') continue; pk.age = (pk.age || 0) + dt; // relics: stepRelic()
     const dist = Math.hypot(pk.x - player.x, pk.y - player.y);
     if (pk.type === 'potion' && player.hp >= player.maxHp) continue; // potions wait on the ground until you need them
     if (pk.type === 'wood' && (wood >= WOOD_MAX || pk.claim || pk.age < 0.9)) continue; // brief delay so the pile is seen landing
@@ -184,6 +184,8 @@ function stepSimulation(dt) {
       pickups.splice(i, 1);
     }
   }
+
+  stepRelic(dt); if (state !== 'play') return;
 
   // --- traps ---
   for (const h of hazards) {

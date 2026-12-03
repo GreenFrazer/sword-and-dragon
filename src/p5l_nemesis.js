@@ -75,10 +75,10 @@ function nemesisSlain(e) {
   const n = meta.nemesis ? cleanNemesis(meta.nemesis) : null; if (!n) return;
   const emb = nemBounty(n);
   meta.embers += emb; meta.nemesis = null; meta.nemSlain = (meta.nemSlain || 0) + 1; saveMeta();
-  if (n.purse) { gold += n.purse; addFloatText(e.x, e.y - 100, `+${n.purse}G reclaimed`, '#ffd43b', 18); }
-  if (n.relic) pickups.push({ x: e.x, y: e.y + 10, type: 'loot', item: n.relic, bob: 0 });
+  if (n.purse) addFloatText(e.x, e.y - 100, `${n.purse}G spills out`, '#ffd43b', 18);
+  if (n.relic || n.purse) dropRelic(e, n); // p8j_reclaim.js: the relic waits as a shrine, the purse as coins
   addFloatText(e.x, e.y - 76, 'NEMESIS SLAIN', '#ff6b6b', 26);
-  bannerText = 'NEMESIS SLAIN'; bannerSub = `${e.nName} falls · +${emb} embers` + (n.relic ? ` · your ${n.relic.name} lies on the ground` : '');
+  bannerText = 'NEMESIS SLAIN'; bannerSub = `${e.nName} falls · +${emb} embers` + (n.relic ? ` · reclaim your ${n.relic.name}` : '');
   bannerT = bannerMax = 3.6;
   flash('#ffd43b', 0.5); shake = Math.max(shake, 14); slowT = Math.max(slowT, 0.8); zoomKick = Math.max(zoomKick, 0.08); sfx('legend');
   explosionFx(e.x, e.y, 130, '#ff2a3a', true); addRing(e.x, e.y, 200, '#ffd43b', 0.7, 10);

@@ -42,8 +42,28 @@ run('enemies.length=0;spawnEnemy("nemesis");__n=enemies[enemies.length-1];0');
 ok(run('__n.nemesis&&__n.type==="brute"&&__n.maxHp>145*3')===true,'nemesis is a big named brute: '+run('__n.nName')+' hp '+run('__n.maxHp'));
 const e0=run('meta.embers'),g0=run('gold');run('pickups.length=0;__n.hp=0;killEnemy(__n)');
 ok(run('meta.nemesis')===null,'nemesis cleared');
-ok(run('meta.embers')>e0&&run('gold')===g0+200,'bounty embers and purse paid');
-ok(run('pickups.some(p=>p.type==="loot"&&p.item.name==="Test Fang")'),'Test Fang dropped');
+ok(run('meta.embers')>e0,'bounty embers paid');
+ok(run('pickups.filter(p=>p.type==="gold").reduce((a,p)=>a+p.val,0)')>=200&&run('pickups.filter(p=>p.type==="gold").length')>=4&&run('gold')===g0,'the 200 gold purse spills out as coins');
+ok(run('pickups.some(p=>p.type==="relic"&&p.item.name==="Test Fang")'),'Test Fang planted as a relic shrine');
+// 4b. the Reclaiming: the relic is never magnetised, the wave waits for it, and the hero chooses
+run('gear.weapon=null;recalcGear();enemies.length=0;waveQueue.length=0;state="play";__r=pickups.find(p=>p.type==="relic");__r.x=player.x+500;__r.y=player.y;0');
+for(let i=0;i<300;i++)step();
+ok(run('state')==='play'&&run('pickups.includes(__r)')&&run('Math.round(__r.x-player.x)')===500,'5s after the clear the relic still waits where it lies (no magnet, no upgrade screen)');
+ok(run('clearTimer')!==null,'the wave is held open');
+run('__r.x=player.x+10;__r.y=player.y;0');step();
+ok(run('state')==='relic'&&!run('pickups.includes(__r)'),'walking onto it starts the reclaiming');
+for(let i=0;i<60;i++)step();
+ok(run('relicFx&&relicFx.shown')===true&&run('$("relic-modal").style.display')==='flex','the Reclaiming card opens');
+run('resolveRelic(true)');
+ok(run('gear.weapon&&gear.weapon.name')==='Test Fang'&&run('state')==='play','WIELD IT AGAIN equips the relic');
+for(let i=0;i<200&&run('state')==='play';i++)step();
+ok(run('state')==='upgrade','then the wave ends');
+// 4c. keeping a stronger piece sells the relic instead of losing it
+run('state="play";wave=4;startWave(4);enemies.length=0;waveQueue.length=0;gear.weapon=makeItem(3);gear.weapon.name="Better Blade";recalcGear();dropRelic({x:player.x+5,y:player.y},{type:"brute",name:"Vexra",rank:1,w:4,purse:0,relic:{slot:"weapon",rarity:1,aff:[{k:"dmg",v:2}],power:1,name:"Old Fang"},wins:1});0');
+const g1=run('gold');for(let i=0;i<80;i++)step();
+ok(run('state')==='relic'&&run('relicFx.shown')===true,'card shown with a stronger piece in hand');
+run('resolveRelic(false)');
+ok(run('gear.weapon.name')==='Better Blade'&&run('gold')===g1+run('relicSell({rarity:1})'),'KEEP sells the relic for gold');
 // 5. if it wins again it ranks up
 run('meta.nemesis={type:"archer",name:"Vexra",rank:1,w:4,purse:0,relic:null,wins:1};wave=4;startWave(4);enemies.length=0;spawnEnemy("nemesis");__n=enemies[enemies.length-1];__n.x=player.x+30;__n.y=player.y;0');
 die('__n.x','__n.y');

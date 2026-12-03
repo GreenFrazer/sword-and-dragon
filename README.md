@@ -70,6 +70,7 @@ Your weapon attacks automatically. Arrows and fireballs are not turned aside on 
 **Save scrolls (backups and other devices):** the title menu's **Save & Load** keeps everything (your legend and any saga waiting at a waystone) in one small `.json` file.
 
 - **Save to Files:** on iPhone this opens the share sheet. Choose *Save to Files* and pick iCloud Drive to have it on all your devices, or AirDrop it. On a computer it downloads.
+- **One save file, sealed after every wave:** every save is called `sword-and-dragon-save.json`. In Chrome or Edge on a computer, the first save asks where to keep it, once; after that **Save Now** overwrites that file without asking, and the game seals it by itself after every cleared wave (a wax seal stamps the corner). **Change Location** picks a new place, **Unbind** forgets it, and autosave can be switched off. After a restart the browser may ask once to let the game write the file again; that is asked when you tap Begin or Continue, never mid-fight. Safari, iPhone and Firefox can't remember a folder: the scroll keeps the same name (on iPhone pick the same folder in Save to Files and tap *Replace*), and the waystone's Save to Files button glows once a few waves have gone unsaved. Saving never touches the network.
 - **Load Save File:** pick the scroll (on a computer you can also drop it onto the title screen). Your current progress is only replaced after you confirm.
 - This is the way to move between Safari and the Home Screen app (iOS keeps their storage apart), and to keep progress in viewers that block saving.
 - **Other ways** has a copyable save code and a link. Old save codes, save files, `#save=` and `#run=` links all still load.
@@ -118,12 +119,14 @@ src/              Source parts, concatenated in order by build.sh
   p8b_menu.js     Title menu (Armoury, Forge, Chronicle)
   p8c_saga.js     The Waystone: run saves, Continue, carry-a-run links
   p8d_scroll.js   Save scrolls: Save & Load panel, save files, codes and links
+  p8g_seal.js     The Bound Scroll: one save file, remembered location, autosave each wave
   p7_start.js     Game start-up
 build.sh          Assembles src/ into index.html
 tests/sim7.js     Headless simulation test (Node.js)
 tests/wood7.js    Headless timber scenario test (chop, haul, repair, regrow)
 tests/saga7.js    Headless run-save test (waystone, resume, carry link, death)
 tests/scroll7.js  Headless save-scroll test (file round trip, old codes and links, junk refused)
+tests/seal7.js    Headless bound-save-file test (pick once, silent overwrite, autosave, permission, change, unbind)
 tests/towns7.js   Headless two-town test (layout, raids, wave length)
 tests/mount7.js   Headless warhorse test (summon, gallop, charge, dazed, tree dismount)
 tests/dive7.js    Headless dragon dive test (landing spot fixed at take-off, dodgeable)

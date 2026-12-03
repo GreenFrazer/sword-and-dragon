@@ -32,7 +32,7 @@ const fileText=a.run("JSON.stringify(Object.assign({note:'x'},scrollBundle()),nu
 const fileObj=JSON.parse(fileText);
 ok(fileObj.game==='sword-and-dragon'&&fileObj.code&&fileObj.saga,'scroll holds progress and saga');
 console.log('     scroll file',fileText.length,'bytes, name',a.run('scrollName()'));
-ok(/^sword-and-dragon-wave4-\d{8}\.json$/.test(a.run('scrollName()')),'file named after the saga wave');
+ok(a.run('scrollName()')==='sword-and-dragon-save.json','every save has the one name');
 
 // ---- a fresh device loads the file: no confirm needed, everything arrives
 confirms=0;const phone=new Map(),b=boot(phone);b.step(3);

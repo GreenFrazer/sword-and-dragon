@@ -434,7 +434,8 @@
   .pc.down .pc-sub span:last-child { color: #b2f2bb; }
   .pc.down .pc-bar i { background: linear-gradient(90deg, #2f9e44, #b2f2bb); }
   /* a HUD that gets out of the way (p5g_party.js): ghosts over the action, crests on phones */
-  #hud-hero, #party, #quest-hud, #buff-hud, #minimap, #village-hud, #combo { transition: opacity .25s ease; }
+  #hud-hero, #hud-foes, #party, #quest-hud, #buff-hud, #minimap, #village-hud, #combo, #controls .sk, #build .sk { transition: opacity .25s ease; }
+  #controls .sk.hghost, #build .sk.hghost { opacity: 0.4 !important; }
   .ghost { opacity: 0.22 !important; }
   #minimap.ghost { opacity: 0.18 !important; }
   .pc-tx { max-width: 160px; transition: max-width .35s cubic-bezier(.2,.9,.3,1), opacity .25s ease; }
@@ -5223,14 +5224,16 @@ var bfSeen = {};
 // change (a buff's last wave stays open). Everywhere: a side panel fades to a ghost while the hero,
 // an ally, a foe, an enemy shot, loot or the herald is underneath it, so the world is never hidden.
 function hudCompact() { return W <= 600 || (W < H && W <= 820); }
-const HUD_GHOST = ['hud-hero', 'party', 'quest-hud', 'buff-hud', 'minimap', 'village-hud', 'combo'];
+const HUD_GHOST = ['hud-hero', 'hud-foes', 'party', 'quest-hud', 'buff-hud', 'minimap', 'village-hud', 'combo'];
+// The command wheel's anchors are 0x0, so each medallion is tested on its own (and fades less).
+const HUD_GHOST_BTN = ['btn-parry', 'btn-dash', 'btn-spin', 'btn-cast', 'btn-ult', 'btn-tower', 'btn-wall', 'btn-fire'];
 let hgT = 0, hgRects = [];
 function hudGhostStep(dt) {
   const cmp = hudCompact();
   setClass('buff-hud', 'compact', cmp);
   for (const k in bfSeen) { const el = $('bf-' + k); if (el && el.classList) setClass('bf-' + k, 'open', time < bfSeen[k] || (el.className || '').indexOf('last') >= 0); }
   hgT -= dt; if (hgT > 0) return; hgT = 0.1;
-  if (state !== 'play' || !player) { for (const id of HUD_GHOST) setClass(id, 'ghost', false); return; }
+  if (state !== 'play' || !player) { for (const id of HUD_GHOST) setClass(id, 'ghost', false); for (const id of HUD_GHOST_BTN) if ($(id)) setClass(id, 'hghost', false); return; }
   const z = baseScale() * (1 + zoomKick), ox = W / 2 - camCX() * z, oy = H / 2 - camCY() * z;
   const pts = [];
   const add = (x, y, r) => pts.push(ox + x * z, oy + (y - r * 0.6) * z, r * z);
@@ -5250,6 +5253,17 @@ function hudGhostStep(dt) {
       }
     }
     setClass(id, 'ghost', hit);
+  }
+  for (const id of HUD_GHOST_BTN) {
+    const el = $(id); if (!el) continue; let hit = false;
+    if (el.getBoundingClientRect) {
+      const r = el.getBoundingClientRect();
+      if (r && r.width > 0) for (let i = 0; i < pts.length && !hit; i += 3) {
+        const x = pts[i], y = pts[i + 1], rr = pts[i + 2];
+        hit = x + rr > r.left && x - rr < r.right && y + rr > r.top && y - rr < r.bottom;
+      }
+    }
+    setClass(id, 'hghost', hit);
   }
 }
 

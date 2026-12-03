@@ -434,7 +434,8 @@
   .pc.down .pc-sub span:last-child { color: #b2f2bb; }
   .pc.down .pc-bar i { background: linear-gradient(90deg, #2f9e44, #b2f2bb); }
   /* a HUD that gets out of the way (p5g_party.js): ghosts over the action, crests on phones */
-  #hud-hero, #party, #quest-hud, #buff-hud, #minimap, #village-hud, #combo { transition: opacity .25s ease; }
+  #hud-hero, #hud-foes, #party, #quest-hud, #buff-hud, #minimap, #village-hud, #combo, #controls .sk, #build .sk { transition: opacity .25s ease; }
+  #controls .sk.hghost, #build .sk.hghost { opacity: 0.4 !important; }
   .ghost { opacity: 0.22 !important; }
   #minimap.ghost { opacity: 0.18 !important; }
   .pc-tx { max-width: 160px; transition: max-width .35s cubic-bezier(.2,.9,.3,1), opacity .25s ease; }

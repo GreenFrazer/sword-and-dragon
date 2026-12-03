@@ -46,7 +46,7 @@ ok(run('meta.embers')>e0,'bounty embers paid');
 ok(run('pickups.filter(p=>p.type==="gold").reduce((a,p)=>a+p.val,0)')>=200&&run('pickups.filter(p=>p.type==="gold").length')>=4&&run('gold')===g0,'the 200 gold purse spills out as coins');
 ok(run('pickups.some(p=>p.type==="relic"&&p.item.name==="Test Fang")'),'Test Fang planted as a relic shrine');
 // 4b. the Reclaiming: the relic is never magnetised, the wave waits for it, and the hero chooses
-run('gear.weapon=null;recalcGear();enemies.length=0;waveQueue.length=0;state="play";__r=pickups.find(p=>p.type==="relic");__r.x=player.x+500;__r.y=player.y;0');
+run('gear.weapon=gear.armor=gear.trinket=null;recalcGear();enemies.length=0;waveQueue.length=0;state="play";__r=pickups.find(p=>p.type==="relic");__r.x=player.x+500;__r.y=player.y;0');
 for(let i=0;i<300;i++)step();
 ok(run('state')==='play'&&run('pickups.includes(__r)')&&run('Math.round(__r.x-player.x)')===500,'5s after the clear the relic still waits where it lies (no magnet, no upgrade screen)');
 ok(run('clearTimer')!==null,'the wave is held open');
@@ -54,8 +54,8 @@ run('__r.x=player.x+10;__r.y=player.y;0');step();
 ok(run('state')==='relic'&&!run('pickups.includes(__r)'),'walking onto it starts the reclaiming');
 for(let i=0;i<60;i++)step();
 ok(run('relicFx&&relicFx.shown')===true&&run('$("relic-modal").style.display')==='flex','the Reclaiming card opens');
-run('resolveRelic(true)');
-ok(run('gear.weapon&&gear.weapon.name')==='Test Fang'&&run('state')==='play','WIELD IT AGAIN equips the relic');
+const __sl=run('relicFx.item.slot');run('resolveRelic(true)');
+ok(run(`gear.${__sl}&&gear.${__sl}.name`)==='Test Fang'&&run('state')==='play','WIELD IT AGAIN equips the relic');
 for(let i=0;i<200&&run('state')==='play';i++)step();
 ok(run('state')==='upgrade','then the wave ends');
 // 4c. keeping a stronger piece sells the relic instead of losing it
@@ -73,5 +73,9 @@ ok(run('fall.last.n')==='Vexra Deadeye','Killing Blow names it: '+run('fall.last
 const sc=run('metaCode()');run('meta.nemesis=null');run(`loadCode(${JSON.stringify(sc)})`);
 ok(run('meta.nemesis&&meta.nemesis.name')==='Vexra','nemesis survives a save code');
 ok(run('cleanNemesis({type:"dragon"})')===null&&run('cleanNemesis({type:"brute",name:"x",rank:99}).rank')===6,'bad nemeses cleaned');
+// 7. any wave: the clear waits for far-off loot to fly in before the next screen
+run('state="play";wave=4;startWave(4);enemies.length=0;waveQueue.length=0;pickups.length=0;player.x=120;player.y=120;pickups.push({x:1750,y:1350,type:"gold",val:5,bob:0},{x:1700,y:200,type:"loot",item:makeItem(1),bob:0});0');
+{let f=0,inAt=-1;while(run('state')==='play'&&f<1000){step();f++;if(inAt<0&&run('homingPickups()')===0)inAt=f;}
+ok(inAt>0&&run('pickups.length')===0&&f>inAt+30,'far loot reaches the hero and is seen landing before the blessing screen');}
 for(let i=0;i<60;i++)step();
 console.log('nemesis: all checks passed');

@@ -35,6 +35,17 @@ function updateAmbient(dt) {
 }
 
 // ======================= SIMULATION =======================
+// wave clear waits until the loot the magnet is pulling has reached the hero (plus a beat to see it land)
+var clearAge = 0; const CLEAR_BEAT = 0.9, CLEAR_WAIT_MAX = 7;
+function homingPickups() {
+  let n = 0;
+  for (const pk of pickups) {
+    if (pk.type === 'relic' || (pk.type === 'potion' && player.hp >= player.maxHp)) continue;
+    if (pk.type === 'wood' && (wood >= WOOD_MAX || pk.claim)) continue;
+    n++;
+  }
+  return n;
+}
 function stepSimulation(dt) {
   shake = Math.max(0, shake - dt * 28);
   zoomKick = Math.max(0, zoomKick - dt * 0.18);
@@ -77,8 +88,10 @@ function stepSimulation(dt) {
     spawnTimer -= dt;
     if (spawnTimer <= 0 && enemies.length < maxAlive()) { spawnEnemy(waveQueue.shift()); spawnTimer = 1.3; }
   } else if (enemies.length === 0) {
-    if (clearTimer === null) { clearTimer = slainT > 0 ? 3.7 : 1.7; settleVillage(); questWaveEnd(); if (!villageResult) { addFloatText(player.x, player.y - 80, 'WAVE CLEARED!', '#ffd43b', 26); flash('#ffe066', 0.18); } }
-    else { if (relicHold()) clearTimer = Math.max(clearTimer, 0.4); /* a reclaimed relic waits on the ground */ clearTimer -= dt; if (clearTimer <= 0) { clearTimer = null; openUpgradeModal(); return; } }
+    if (clearTimer === null) { clearTimer = slainT > 0 ? 3.7 : 1.7; clearAge = 0; settleVillage(); questWaveEnd(); if (!villageResult) { addFloatText(player.x, player.y - 80, 'WAVE CLEARED!', '#ffd43b', 26); flash('#ffe066', 0.18); } }
+    else { clearAge += dt; if (relicHold()) clearTimer = Math.max(clearTimer, 0.4); /* a reclaimed relic waits on the ground */
+      else if (clearAge < CLEAR_WAIT_MAX && homingPickups() > 0) clearTimer = Math.max(clearTimer, CLEAR_BEAT); /* let every coin and piece of loot fly in and be seen */
+      clearTimer -= dt; if (clearTimer <= 0) { clearTimer = null; openUpgradeModal(); return; } }
   }
 
   for (let i = props.length - 1; i >= 0; i--) {
@@ -172,7 +185,7 @@ function stepSimulation(dt) {
     const dist = Math.hypot(pk.x - player.x, pk.y - player.y);
     if (pk.type === 'potion' && player.hp >= player.maxHp) continue; // potions wait on the ground until you need them
     if (pk.type === 'wood' && (wood >= WOOD_MAX || pk.claim || pk.age < 0.9)) continue; // brief delay so the pile is seen landing
-    const mag = clearTimer !== null ? 560 : (dist < 95 ? 320 : 0);
+    const mag = clearTimer !== null ? Math.min(1400, 560 + 420 * clearAge) : (dist < 95 ? 320 : 0); // speeds up so far loot is never a long wait
     if (mag > 0 && dist > 1) { pk.x += (player.x - pk.x) / dist * mag * dt; pk.y += (player.y - pk.y) / dist * mag * dt; }
     if (dist < 42) {
       if (pk.type === 'wood') { const n = Math.min(pk.n, WOOD_MAX - wood); wood += n; pk.n -= n; addFloatText(player.x, player.y - 40, `+${n} 🪵`, '#d9b27c'); sfx('coin'); if (pk.n > 0) continue; }

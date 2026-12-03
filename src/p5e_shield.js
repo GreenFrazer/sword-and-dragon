@@ -108,7 +108,7 @@ function comboMove(name, col) {
   flash(col || '#ffd43b', 0.18); sfx('ready'); zoomKick = Math.max(zoomKick, 0.03);
 }
 function movesHtml() {
-  return '<div class="moves">' + COMBOS.map(c => `<div class="mv"><b>${c.name}</b><span class="mk">${c.keys}</span><em>${c.desc}</em></div>`).join('') + '</div>';
+  return '<div class="moves">' + COMBOS.map(c => `<div class="mv"><b>${c.name}</b><span class="mk">${c.id === 'parry' ? 'PARRY [' + keyName('parry', '/') + '] as a shot or blow lands' : c.keys}</span><em>${c.desc}</em></div>`).join('') + '</div>';
 }
 
 // shield shown in the hero's off hand (twin daggers wear vambraces instead: see drawBracer)

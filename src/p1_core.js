@@ -418,26 +418,42 @@ function drawGlow(x, y, r, color, alpha) { // called hundreds of times a frame: 
 // ======================= INPUT =======================
 const keys = {};
 const GAME_KEYS = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+// Key bindings: each action has up to two keys (the Keys panel in p8i_keys.js rebinds them; stored in meta.keys).
+// Escape always pauses and Enter always confirms, whatever is bound.
+const KEY_DEFAULT = {
+  up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
+  dash: ['Space', ''], spin: ['KeyE', ''], parry: ['KeyR', 'ShiftLeft'], cast: ['KeyF', ''], ult: ['KeyQ', ''],
+  wall: ['KeyB', ''], fire: ['KeyC', ''], tower: ['KeyT', ''], pause: ['KeyP', ''], mute: ['KeyM', ''], music: ['KeyN', '']
+};
+// the right-hand twin of a modifier counts as the same key
+function keyNorm(c) { return c === 'ShiftRight' ? 'ShiftLeft' : c === 'ControlRight' ? 'ControlLeft' : c === 'AltRight' ? 'AltLeft' : c === 'MetaRight' ? 'MetaLeft' : c; }
+function keyCodes(act) {
+  const m = typeof meta !== 'undefined' && meta && meta.keys && meta.keys[act];
+  return Array.isArray(m) ? m : (KEY_DEFAULT[act] || []);
+}
+function keyIs(act, code) { return !!code && keyCodes(act).includes(keyNorm(code)); }
+function keyHeld(act) { return keyCodes(act).some(k => k && keys[k]); }
 window.addEventListener('keydown', e => {
-  if (GAME_KEYS.includes(e.code)) e.preventDefault();
+  const c = keyNorm(e.code);
+  if (GAME_KEYS.includes(c) || (state === 'play' && Object.keys(KEY_DEFAULT).some(a => keyIs(a, c)))) e.preventDefault();
   if (e.repeat) return;
-  keys[e.code] = true;
+  keys[c] = true;
   if (state === 'title') { menuKey(e); return; }
-  if (e.code === 'Enter' && state === 'gameover') { if (fallOn()) fallTap = true; else riseAgain(); return; }
-  if (state === 'upgrade' && /^(Digit|Numpad)[1-3]$/.test(e.code)) { const c = $('card-container').children[+e.code.slice(-1) - 1]; if (c && c.onclick) c.onclick(); return; }
-  if (e.code === 'Space') triggerDash();
-  if (e.code === 'KeyE') triggerSpin();
-  if (e.code === 'KeyR' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerParry();
-  if (e.code === 'KeyQ') triggerUlt();
-  if (e.code === 'KeyF') triggerCast();
-  if (e.code === 'KeyB') buildWall();
-  if (e.code === 'KeyC') buildFire();
-  if (e.code === 'KeyT') buildTower();
-  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
-  if (e.code === 'KeyM') toggleMute();
-  if (e.code === 'KeyN') toggleMusic();
+  if (c === 'Enter' && state === 'gameover') { if (fallOn()) fallTap = true; else riseAgain(); return; }
+  if (state === 'upgrade' && /^(Digit|Numpad)[1-3]$/.test(c)) { const el = $('card-container').children[+c.slice(-1) - 1]; if (el && el.onclick) el.onclick(); return; }
+  if (keyIs('dash', c)) triggerDash();
+  if (keyIs('spin', c)) triggerSpin();
+  if (keyIs('parry', c)) triggerParry();
+  if (keyIs('ult', c)) triggerUlt();
+  if (keyIs('cast', c)) triggerCast();
+  if (keyIs('wall', c)) buildWall();
+  if (keyIs('fire', c)) buildFire();
+  if (keyIs('tower', c)) buildTower();
+  if (c === 'Escape' || keyIs('pause', c)) togglePause();
+  if (keyIs('mute', c)) toggleMute();
+  if (keyIs('music', c)) toggleMusic();
 });
-window.addEventListener('keyup', e => { keys[e.code] = false; });
+window.addEventListener('keyup', e => { keys[keyNorm(e.code)] = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'play') togglePause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
 
@@ -485,10 +501,10 @@ $('tm-go').addEventListener('click', () => { initAudio(); if (readSaga()) contin
 
 function getInput() {
   let ix = joy.dx, iy = joy.dy;
-  if (keys['KeyW'] || keys['ArrowUp']) iy -= 1;
-  if (keys['KeyS'] || keys['ArrowDown']) iy += 1;
-  if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
-  if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+  if (keyHeld('up')) iy -= 1;
+  if (keyHeld('down')) iy += 1;
+  if (keyHeld('left')) ix -= 1;
+  if (keyHeld('right')) ix += 1;
   const mag = Math.hypot(ix, iy);
   if (mag > 1) { ix /= mag; iy /= mag; }
   return { ix, iy, mag: Math.min(1, mag) };

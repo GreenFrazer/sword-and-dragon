@@ -99,6 +99,23 @@ function wtApply() {
   wtClearInline();
   if (hud.g === 'free') for (const id of WT_IDS) wtPlace(id);
   if (wtOn) wtPanel();
+  wtHintFit();
+}
+// the keyboard hint bar (desktop) sits on whichever bottom side the medallions leave free; hidden if neither
+function wtHintFit() {
+  const h = $('hint'), cl = h && h.classList; if (!cl || !h.getBoundingClientRect) return;
+  const hit = () => {
+    const r = h.getBoundingClientRect(); if (!r.width) return false;
+    return WT_IDS.some(id => {
+      const b = $('btn-' + id); if (!b || !b.getBoundingClientRect) return false;
+      const q = b.getBoundingClientRect(); if (!q.width) return false;
+      return q.left < r.right + 6 && q.right > r.left - 6 && q.top < r.bottom + 6 && q.bottom > r.top - 6;
+    });
+  };
+  cl.remove('hint-r'); cl.remove('hint-off');
+  if (!hit()) return;
+  cl.add('hint-r'); if (!hit()) return;
+  cl.remove('hint-r'); cl.add('hint-off');
 }
 
 // ---------- the editor ----------
@@ -131,6 +148,7 @@ function closeWarTable() {
   for (const id of WT_IDS) setClass('btn-' + id, 'wt-pick', false);
   saveMeta();
   if (state === 'paused') $('pause-modal').style.display = 'flex';
+  wtHintFit();
 }
 function wtGrip(g) {
   if (!WT_GRIPS.includes(g)) return;
@@ -184,7 +202,7 @@ function wtUp(e) {
     window.addEventListener('pointermove', wtMove);
     window.addEventListener('pointerup', wtUp);
     window.addEventListener('pointercancel', wtUp);
-    window.addEventListener('resize', () => { if (wtHud().g === 'free') wtApply(); });
+    window.addEventListener('resize', () => { if (wtHud().g === 'free') wtApply(); else wtHintFit(); });
     window.addEventListener('orientationchange', () => setTimeout(() => { if (wtHud().g === 'free') wtApply(); }, 250));
     window.addEventListener('keydown', e => {
       if (!wtOn) return;

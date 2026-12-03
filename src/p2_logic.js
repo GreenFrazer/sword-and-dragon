@@ -315,7 +315,7 @@ function gainUlt(n) {
   if (suppressUlt) return;
   player.ult = Math.min(100, player.ult + n * player.ultGain * (1 + gM().ult) * (player.evo && player.evo.comet ? 1.75 : 1) * (enemies.some(e => e.type === 'dragon') ? 0.5 : 1));
   if (player.ult >= 100 && !ultReadyShown) {
-    ultReadyShown = true; sfx('ready'); addFloatText(player.x, player.y - 70, 'METEOR READY! [Q]', '#ffd43b', 18);
+    ultReadyShown = true; sfx('ready'); addFloatText(player.x, player.y - 70, 'METEOR READY! [' + keyName('ult', '/') + ']', '#ffd43b', 18);
   }
 }
 function healPlayer(n) { n *= pactHealMul(); if (n > 0) { const room = player.maxHp - player.hp; player.hp = Math.min(player.maxHp, player.hp + n); if (n > room) wardOverflow(n - Math.max(0, room)); } }

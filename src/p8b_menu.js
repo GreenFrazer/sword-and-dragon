@@ -66,7 +66,7 @@ function renderMenu() {
       return `<div class="tm-f tm-pv${panelFocus && subIdx === i ? ' hi' : ''}" data-f="${i}"><span class="pv-ico">${v.icon}</span><div><div class="fn">${v.name.toUpperCase()}</div><div class="fd">${v.desc}</div></div><button class="tm-buy" ${packed || meta.embers < v.cost ? 'disabled' : ''}>${packed ? 'PACKED ✔' : 'PACK · ' + v.cost}</button></div>`;
     }).join('') + `</div><div class="tm-pd" style="margin:16px 0 6px">${storageOK ? '✔ Progress saves automatically in this browser.' : '⚠ This viewer blocks saving.'} Back it up or move it to another device:</div><div class="tm-xfer"><button class="tm-buy" id="tm-saves">💾 SAVE &amp; LOAD</button></div>`;
   } else {
-    const K = [['W A S D', 'Move'], ['SPACE', 'Dash'], ['E', 'Spin'], ['Q', 'Meteor Storm'], ['F', 'Cast (3 charges)'], ['P', 'Pause'], ['M', 'Mute'], ['G', 'Hero (title screen)']];
+    const K = [[keyMoveName(), 'Move'], [keyName('dash'), 'Dash'], [keyName('parry'), 'Parry'], [keyName('spin'), 'Spin'], [keyName('ult'), 'Meteor Storm'], [keyName('cast'), 'Cast (3 charges)'], [keyName('pause'), 'Pause'], [keyName('mute'), 'Mute'], ['G', 'Hero (title screen)']];
     h = `<div class="tm-ph">CHRONICLE</div><div class="tm-pd">Your sword strikes on its own &mdash; you decide where to stand.</div><div class="tm-keys-grid">` + K.map(k => `<div class="tm-k"><span class="tm-cap">${k[0]}</span>${k[1]}</div>`).join('') + `<div class="tm-k"><span class="tm-cap">DRAG</span>Touch move</div></div><ul class="tm-tips">` + TIPS.slice(0, 5).map(t => `<li>${t}</li>`).join('') + '</ul><div class="tm-pd" style="margin:12px 0 4px">COMBO MOVES · press the buttons in quick succession</div>' + movesHtml() + featsHtml();
   }
   if (id !== 'play' && id !== 'cont') h += '<button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>';
@@ -307,10 +307,10 @@ var coach = null, coachDone = false;
 try { coachDone = localStorage.getItem('swordDragonCoach') === '1'; } catch (e) {}
 function coachTouch() { return typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false; }
 const COACH = [
-  { t: () => coachTouch() ? 'DRAG ANYWHERE TO MOVE<em>Your finger is the hero\'s compass.</em>' : 'MOVE WITH WASD OR THE ARROWS<em>Or click and drag on the field.</em>', hand: true, done: c => Math.hypot(player.x - c.x, player.y - c.y) > 150 },
+  { t: () => coachTouch() ? 'DRAG ANYWHERE TO MOVE<em>Your finger is the hero\'s compass.</em>' : 'MOVE WITH ' + keyMoveName() + (keyCodes('up')[1] === 'ArrowUp' ? ' OR THE ARROWS' : '') + '<em>Or click and drag on the field.</em>', hand: true, done: c => Math.hypot(player.x - c.x, player.y - c.y) > 150 },
   { t: () => 'YOUR BLADE STRIKES ON ITS OWN<em>Walk into the goblins. Swings also bat arrows back.</em>', done: c => kills >= c.k + 2 },
-  { t: () => (coachTouch() ? 'TAP DASH' : 'PRESS SPACE TO DASH') + ' TO SLIP PAST DANGER<em>A burst of speed, and you can\'t be hit mid-dash.</em>', btn: 'btn-dash', done: () => player.dashCd > 0, wait: 660 },
-  { t: () => (coachTouch() ? 'TAP CAST' : 'PRESS F TO CAST') + ' FOR A PIERCING BOLT<em>Three charges that refill over time.</em>', btn: 'btn-cast', done: () => player.cast < 3, wait: 660 },
+  { t: () => (coachTouch() ? 'TAP DASH' : 'PRESS ' + keyName('dash', ' OR ') + ' TO DASH') + ' TO SLIP PAST DANGER<em>A burst of speed, and you can\'t be hit mid-dash.</em>', btn: 'btn-dash', done: () => player.dashCd > 0, wait: 660 },
+  { t: () => (coachTouch() ? 'TAP CAST' : 'PRESS ' + keyName('cast', ' OR ') + ' TO CAST') + ' FOR A PIERCING BOLT<em>Three charges that refill over time.</em>', btn: 'btn-cast', done: () => player.cast < 3, wait: 660 },
   { t: () => 'CLEAR THE WAVE<em>Every third wave, a dragon comes. Good hunting.</em>', done: c => c.f > 240 }
 ];
 function coachShow() {

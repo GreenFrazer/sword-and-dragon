@@ -26,6 +26,9 @@ Or open `index.html` locally in a browser.
 | Pause | P / Esc | ❚❚ button |
 | Mute | M | 🔊 button |
 | Arrange controls | Pause → ARRANGE CONTROLS | Pause → ARRANGE CONTROLS |
+| Rebind keys | Title → KEYS, or Pause → KEYS | — |
+
+Every key above can be changed (two keys per action) from **KEYS** on the title screen or the pause screen. Esc always pauses and Enter always confirms.
 
 **The War Table:** pause and tap **ARRANGE CONTROLS** to lay out the buttons your way. Pick a grip: **Sword Hand** (the wheel round the right thumb), **Shield Hand** (mirrored for the left hand, the map moves right), **Twin Grip** (skills on the right, Wall/Fire/Tower on the left) or **Free Hand**: drag any button anywhere and use − / + to size it. Your layout is saved and travels with your save code.
 
@@ -124,6 +127,7 @@ src/              Source parts, concatenated in order by build.sh
   p8d_scroll.js   Save scrolls: Save & Load panel, save files, codes and links
   p8g_seal.js     The Bound Scroll: one save file, remembered location, autosave each wave
   p8h_wartable.js The War Table: move, resize and regrip the command wheel
+  p8i_keys.js     Key bindings: rebind every keyboard action from the title or pause screen
   p7_start.js     Game start-up
 build.sh          Assembles src/ into index.html
 tests/sim7.js     Headless simulation test (Node.js)

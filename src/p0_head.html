@@ -775,6 +775,24 @@
   @keyframes wtBob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
   @media (prefers-reduced-motion: reduce) { body.wt #controls .sk, body.wt #build .sk { animation: none; } }
   #wt-btn { background: linear-gradient(180deg, #d9b27c, #8a5a2b); }
+  /* hint bar: moved right (Shield Hand) or hidden when medallions cover both sides */
+  #hint.hint-r { left: auto; right: 16px; text-align: right; }
+  #hint.hint-off { display: none; }
+  /* ======================= KEYS: rebinding (p8i_keys.js) ======================= */
+  .kb-grid { display: grid; grid-template-columns: 1fr; gap: 3px; margin-top: 10px; }
+  .kb-g { margin: 8px 0 2px; font: 700 10px var(--serif); letter-spacing: .28em; color: #ffd76a; opacity: .85; }
+  .kb-r { display: grid; grid-template-columns: 1fr 96px 96px; gap: 6px; align-items: center; color: #e8dcc4; font: 13px Georgia, serif; }
+  .kb-c { height: 30px; border-radius: 6px; border: 1px solid rgba(255,215,106,0.35); border-bottom-width: 3px; background: linear-gradient(180deg, #3a2c20, #1d150e); color: #fff3d6; font: 700 11px var(--serif); letter-spacing: .08em; cursor: pointer; }
+  .kb-c.none { color: rgba(232,220,196,0.35); border-style: dashed; }
+  .kb-c:hover, .kb-c.hi { border-color: #ffd76a; box-shadow: 0 0 10px rgba(255,215,106,0.35); }
+  .kb-c.cap { background: linear-gradient(180deg, #ffd76a, #c2410c); color: #2a0c04; animation: kbCap .7s ease-in-out infinite alternate; }
+  @keyframes kbCap { to { box-shadow: 0 0 14px rgba(255,170,60,0.85); } }
+  .kb-msg { min-height: 18px; margin: 10px 0 4px; font: italic 12px Georgia, serif; color: #ffd76a; }
+  .kb-foot { display: flex; justify-content: flex-end; }
+  #keys-modal { touch-action: pan-y; overflow-y: auto; justify-content: flex-start; padding-top: max(24px, env(safe-area-inset-top)); }
+  #keys-body { width: min(440px, 92vw); text-align: left; }
+  #keys-btn { background: linear-gradient(180deg, #a3b8d9, #4a5d82); }
+  @media (hover: none) and (pointer: coarse) { #keys-btn { display: none; } }
 </style>
 </head>
 <body>
@@ -912,12 +930,17 @@
 
 <div id="feat-toast" style="position:fixed;left:50%;top:-120px;transform:translateX(-50%);z-index:60;pointer-events:none;min-width:240px;max-width:88vw;padding:10px 20px 10px 16px;background:linear-gradient(180deg,#2a1a0c,#120a06);border:1px solid #ffb347;border-left:5px solid #ffb347;box-shadow:0 8px 30px rgba(0,0,0,.7),0 0 26px rgba(255,150,40,.4);color:#fff3d6;font-family:Georgia,serif;transition:top .5s cubic-bezier(.2,1.4,.4,1)"></div>
 
+<div class="modal" id="keys-modal">
+  <div id="keys-body"></div>
+  <button class="btn-restart" id="keys-done">DONE</button>
+</div>
 <div class="modal" id="pause-modal">
   <h2>PAUSED</h2>
   <p id="pause-note">Tap Resume to continue</p>
   <div id="pause-moves" style="max-width:min(460px,92vw);margin:0 0 12px"></div>
   <button class="btn-restart" id="resume-btn">RESUME</button>
   <button class="btn-restart" id="wt-btn">ARRANGE CONTROLS</button>
+  <button class="btn-restart" id="keys-btn">KEYS</button>
   <button class="btn-restart tm-menu-btn" id="quit-btn" style="background:linear-gradient(180deg,#8c93a6,#4a4f5e)">MAIN MENU</button>
 </div>
 

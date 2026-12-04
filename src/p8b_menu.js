@@ -70,12 +70,15 @@ function heroPortrait(mc, o) {
     player.atkDuration = 0.3; player.atkDir = 1; player.atkTimer = o.swing > 0 ? Math.min(0.3, o.swing) : 0;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
     ctx.setTransform(o.s, 0, 0, o.s, W * o.ox, H * o.oy);
+    if (o.rot) ctx.rotate(o.rot);
     drawHumanoid(ent, true);
     ctx.restore();
   } catch (e) { try { ctx.restore(); } catch (e2) {} } finally { Object.assign(player, keep); }
   m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W, H);
   if (o.glow) { const g = m.createRadialGradient(W * o.ox, H * (o.oy - 0.02), 4, W * o.ox, H * (o.oy - 0.02), W * 0.5); g.addColorStop(0, o.glow + (o.dark ? '22' : '66')); g.addColorStop(1, o.glow + '00'); m.fillStyle = g; m.fillRect(0, 0, W, H); }
+  if (o.under) o.under(m, W, H);
   m.drawImage(canvas, 0, 0, W, H, 0, 0, W, H);
+  if (o.dim) { m.globalCompositeOperation = 'source-atop'; m.fillStyle = 'rgba(30,22,34,' + o.dim + ')'; m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'source-over'; }
   if (o.dark) { m.globalCompositeOperation = 'source-atop'; m.fillStyle = 'rgba(8,5,12,0.78)'; m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'source-over'; }
   if (o.burst > 0) { m.globalCompositeOperation = 'lighter'; const b = m.createRadialGradient(W * 0.5, H * 0.55, 2, W * 0.5, H * 0.55, W * (0.2 + (1 - o.burst) * 0.6)); b.addColorStop(0, 'rgba(255,215,106,' + o.burst + ')'); b.addColorStop(1, 'rgba(255,120,30,0)'); m.fillStyle = b; m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'source-over'; }
   return true;

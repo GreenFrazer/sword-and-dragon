@@ -148,3 +148,51 @@ pitShopHtml = (function (orig) {
     return String(orig.apply(this, arguments)).replace(/(<div class="ps-gold">[^<]*<\/div>)/, '$1' + counterHtml('ps-cv', draught));
   };
 })(pitShopHtml);
+
+// ---------- the game over screen: an epitaph, THE FALL / YOUR LEGEND tabs, one action bar ----------
+// the hero lies before their stone at the top; the fall report and the ember offer sit on the first tab,
+// the Legend card and the Ballad on the second; RISE AGAIN and NEW RUN never scroll away
+var goTab = 'fall';
+const FALLEN_ENT = { x: 0, y: 0, facing: 0.2, walkPhase: 0, vx: 0, vy: 0, hitFlash: 0, invuln: 0 };
+function goSetTab(t) {
+  goTab = t === 'legend' ? 'legend' : 'fall';
+  const m = $('gameover-modal'); setClassOn(m, 't-legend', goTab === 'legend');
+  const tb = $('go-tabs');
+  if (tb && tb.querySelectorAll) tb.querySelectorAll('button').forEach(b => { setClassOn(b, 'on', b.dataset.t === goTab); if (goTab === 'legend' && b.dataset.t === 'legend') setClassOn(b, 'seen', true); });
+  if (m && m.scrollTop !== undefined) m.scrollTop = 0;
+}
+(function () {
+  const tb = $('go-tabs'); if (!tb || !tb.querySelectorAll) return;
+  tb.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { initAudio(); uiTone(620); goSetTab(b.dataset.t); }));
+})();
+function goEpitaph() {
+  const name = typeof balladTitle === 'function' && !pitRun ? balladTitle() : '';
+  const w = WEAPONS[player.weapon] ? WEAPONS[player.weapon].name : '';
+  return `${name ? '<b>' + name + '</b> · ' : ''}${kills} slain${w ? ' · ' + w : ''}`;
+}
+renderGameOver = (function (orig) {
+  return function () {
+    const r = orig.apply(this, arguments);
+    const ep = $('go-epi'); if (ep) ep.innerHTML = goEpitaph();
+    const tb = $('go-tabs'); if (tb && tb.querySelectorAll) tb.querySelectorAll('button').forEach(b => setClassOn(b, 'seen', false));
+    goSetTab('fall');
+    return r;
+  };
+})(renderGameOver);
+function goStone(m, W, H) { // a weathered stone behind the fallen hero
+  const x = W * 0.17, y = H * 0.9, w = W * 0.2, h = H * 0.7;
+  m.fillStyle = '#4a4352'; m.strokeStyle = '#211c27'; m.lineWidth = 2;
+  m.beginPath(); m.moveTo(x - w / 2, y); m.lineTo(x - w / 2, y - h + w / 2); m.arc(x, y - h + w / 2, w / 2, Math.PI, 0); m.lineTo(x + w / 2, y); m.closePath(); m.fill(); m.stroke();
+  m.fillStyle = 'rgba(255,255,255,0.08)'; m.fillRect(x - w / 2 + 3, y - h + w / 2, 3, h - w / 2 - 4);
+  m.strokeStyle = '#2a2430'; m.lineWidth = 2.4; m.beginPath(); m.moveTo(x, y - h * 0.78); m.lineTo(x, y - h * 0.42); m.moveTo(x - w * 0.22, y - h * 0.66); m.lineTo(x + w * 0.22, y - h * 0.66); m.stroke();
+  m.fillStyle = '#2b2a22'; m.beginPath(); m.ellipse(W * 0.5, y + 2, W * 0.44, 7, 0, 0, TAU); m.fill();
+}
+counterDraw = (function (orig) {
+  return function (dt) {
+    orig.apply(this, arguments);
+    const md = $('gameover-modal'); if (!md || md.style.display !== 'flex') return;
+    const cv = $('go-cv'); if (!cv || !cv.getContext) return;
+    FALLEN_ENT.walkPhase = 0; FALLEN_ENT.facing = 0.2;
+    heroPortrait(cv, { ent: FALLEN_ENT, k: player.weapon, tier: player.swordTier, swing: 0, s: 1.3, ox: 0.94, oy: 0.76, rot: -Math.PI / 2, dim: 0.28, glow: '#c9583a', under: goStone });
+  };
+})(counterDraw);

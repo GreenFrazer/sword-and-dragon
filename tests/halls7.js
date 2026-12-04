@@ -46,4 +46,11 @@ const c=run('counterHtml("mc-cv",37)');ok(/50 \/ 150 HP/.test(c)&&/a draught \+3
 ok(/class="counter low"/.test(c),'a wounded hero gets the warning');
 run('recruitCompanion("ranger",{hired:true,wavesLeft:2});companions[0].down=true');ok(/🪦/.test(run('counterHtml("x",0)')),'a fallen ally shows as a grave');
 run('openMerchant()');for(let i=0;i<5;i++)step();ok(true,'merchant opens and renders with the counter');
+// ---------- the game over screen ----------
+run('$("merchant-modal").style.display="none";state="play";player.invuln=0;player.shieldT=0;player.windUsed=true;player.phoenixUsed=true;meta.grave=null;kills=12;damagePlayer(99999,player.x+30,player.y)');
+step();run('endFall()');
+ok(run('state')==='gameover'&&run('$("gameover-modal").style.display')==='flex','the fall ends on the game over screen');
+ok(run('goTab')==='fall','it opens on THE FALL');ok(/12 slain/.test(run('goEpitaph()')),'the epitaph names the toll: '+run('goEpitaph()'));
+run('goSetTab("legend")');ok(run('goTab')==='legend','YOUR LEGEND tab');run('goSetTab("fall")');
+run('riseAgain()');ok(run('state')==='play','RISE AGAIN still works');
 console.log('halls: all checks passed');

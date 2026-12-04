@@ -399,6 +399,26 @@
   #mc-counter { width: min(560px, 100%); } #mc-counter .counter { width: 100%; }
   #pit-shop .counter { margin: 4px 0 8px; }
   @media (max-width: 960px), (pointer: coarse) { #merchant-modal .mc-blurb { display: none; } }
+  /* game over v3: an epitaph, two tabs, one action bar that never scrolls away */
+  .modal#gameover-modal { justify-content: flex-start; padding-bottom: 0; } #gameover-modal > * { flex-shrink: 0; }
+  .go-head { display: flex; align-items: center; gap: 12px; width: min(440px, 100%); margin: 0 0 8px; text-align: left; }
+  #go-cv { width: 112px; height: 80px; flex: none; }
+  .go-hd { flex: 1; min-width: 0; } .go-hd .go-kick { margin-bottom: 2px; } #gameover-modal .go-hd #go-title { margin: 0; font-size: clamp(19px, 5.6vw, 30px); line-height: 1.1; text-align: left; white-space: normal; }
+  #go-epi { font-family: Georgia, serif; font-style: italic; font-size: 13px; color: #c9bda8; margin-top: 3px; } #go-epi b { font-style: normal; color: var(--gold); }
+  @media (min-width: 700px) { #gameover-modal .go-hd #go-title { white-space: nowrap; } #go-cv { width: 140px; height: 100px; } }
+  .go-tabs { display: flex; width: min(440px, 100%); margin: 0 0 10px; border-bottom: 1px solid rgba(255,179,71,0.3); }
+  .go-tabs button { flex: 1; padding: 10px 6px 9px; font-family: var(--serif); font-weight: 800; font-size: 12px; letter-spacing: 0.2em; color: #8d8272; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; touch-action: manipulation; }
+  .go-tabs button.on { color: var(--gold); border-bottom-color: #ff6b35; text-shadow: 0 0 10px rgba(255,120,40,0.5); }
+  .go-tabs button i { font-style: normal; color: #ffb347; animation: msPulse 1.6s ease-in-out infinite; } .go-tabs button.seen i { display: none; }
+  .go-pane { display: flex; flex-direction: column; align-items: center; width: 100%; }
+  #gameover-modal.t-legend #go-pane-fall, #gameover-modal:not(.t-legend) #go-pane-legend { display: none; }
+  #go-pane-legend #go-legend { margin-top: 4px; }
+  .go-dock { position: sticky; bottom: 0; z-index: 4; width: calc(100% + 32px); margin: auto -16px 0; padding: 16px 16px max(10px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; background: linear-gradient(0deg, #0b070d 80%, rgba(11,7,13,0)); }
+  .go-main { display: flex; gap: 8px; width: min(440px, 100%); align-items: stretch; }
+  .go-main #again-btn { flex: 2.3; margin: 0; padding: 10px 10px; font-size: 15px; line-height: 1.15; } .go-main #again-btn .kb { display: none; }
+  .go-main .go-new { flex: 1; font-size: 12px; }
+  #go-rise-note { margin: 5px 0 0; font-size: 11px; line-height: 1.3; color: #cbbfae; max-width: 440px; text-align: center; }
+  .go-dock .go-row { margin: 6px 0 0; } .go-dock .go-row .go-sec { min-height: 32px; padding: 5px 4px; font-size: 10px; background: none; border-color: rgba(255,179,71,0.25); }
   @media (max-width: 520px) { .muster { grid-template-columns: 44% 1fr; gap: 4px 8px; padding-right: 8px; } .ms-nm { font-size: 16px; } .ms-ds { font-size: 11px; } .tm-st { grid-template-columns: 44px 1fr; } .ms-arr { width: 28px; } }
   .tm-stat { padding: 10px 12px; background: rgba(0,0,0,0.3); border-left: 2px solid var(--ember); } .tm-stat b { display: block; font-size: 20px; color: var(--gold); letter-spacing: 0.05em; } .tm-stat span { font-size: 10px; letter-spacing: 0.25em; color: #8d8272; }
   .tm-foot { margin-top: auto; padding-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11px; letter-spacing: 0.2em; color: #8d8272; }
@@ -1055,26 +1075,34 @@
 </div>
 
 <div class="modal" id="gameover-modal">
-  <div class="go-kick">THE WYRM CLAIMS ANOTHER HERO</div>
-  <h2 id="go-title">YOU FELL IN BATTLE</h2>
-  <div id="go-fall"></div>
-  <p id="go-hook"></p>
-  <div id="go-offer"></div>
-  <button class="btn-restart" id="again-btn">RISE AGAIN<span class="kb">ENTER</span></button>
-  <p id="go-rise-note" style="margin:6px 0 0;font-size:12px;color:#cbbfae;max-width:420px;text-align:center"></p>
-  <div class="go-row">
-    <button class="go-sec" id="go-new">NEW RUN</button>
-    <button class="go-sec" id="go-share">⚔ SHARE RUN</button>
-    <button class="go-sec" id="forge-btn">THE FORGE</button>
-    <button class="go-sec" id="go-menu-btn">MAIN MENU</button>
+  <div class="go-head"><canvas id="go-cv" width="168" height="120" aria-label="Your fallen hero"></canvas><div class="go-hd">
+    <div class="go-kick">THE WYRM CLAIMS ANOTHER HERO</div>
+    <h2 id="go-title">YOU FELL IN BATTLE</h2>
+    <div id="go-epi"></div></div></div>
+  <div class="go-tabs" id="go-tabs" role="tablist"><button class="on" data-t="fall" role="tab">THE FALL</button><button data-t="legend" role="tab">YOUR LEGEND <i>✦</i></button></div>
+  <div class="go-pane" id="go-pane-fall">
+    <div id="go-fall"></div>
+    <p id="go-hook"></p>
+    <div id="go-offer"></div>
   </div>
-  <figure id="go-legend"><canvas id="go-card" width="1080" height="1350"></canvas><figcaption>TAP YOUR LEGEND CARD TO SHARE IT</figcaption></figure>
-  <div id="go-ballad"></div>
-  <p id="gameover-stats"></p>
-  <button class="go-txt" id="go-link">💾 Save progress to Files · play on another device</button>
-  <div class="tm-pd" id="go-code-note" style="margin:6px 0 4px;max-width:420px">Your progress can't be stored in some viewers. Save to Files above, or copy this save code into Notes and load it from SAVE &amp; LOAD next time:</div>
-  <textarea id="go-code" rows="2" readonly style="width:min(420px,86vw);background:rgba(0,0,0,0.4);color:#cbbfae;border:1px solid #4a3d3a;font-family:monospace;font-size:10px;padding:6px;resize:none;user-select:text;-webkit-user-select:text;margin-bottom:6px"></textarea>
-  <button class="go-sec" id="go-copy" style="margin-bottom:14px">COPY SAVE CODE</button>
+  <div class="go-pane" id="go-pane-legend">
+    <figure id="go-legend"><canvas id="go-card" width="1080" height="1350"></canvas><figcaption>TAP YOUR LEGEND CARD TO SHARE IT</figcaption></figure>
+    <div id="go-ballad"></div>
+    <p id="gameover-stats"></p>
+    <button class="go-txt" id="go-link">💾 Save progress to Files · play on another device</button>
+    <div class="tm-pd" id="go-code-note" style="margin:6px 0 4px;max-width:420px">Your progress can't be stored in some viewers. Save to Files above, or copy this save code into Notes and load it from SAVE &amp; LOAD next time:</div>
+    <textarea id="go-code" rows="2" readonly style="width:min(420px,86vw);background:rgba(0,0,0,0.4);color:#cbbfae;border:1px solid #4a3d3a;font-family:monospace;font-size:10px;padding:6px;resize:none;user-select:text;-webkit-user-select:text;margin-bottom:6px"></textarea>
+    <button class="go-sec" id="go-copy" style="margin-bottom:14px">COPY SAVE CODE</button>
+  </div>
+  <div class="go-dock">
+    <div class="go-main"><button class="btn-restart" id="again-btn">RISE AGAIN<span class="kb">ENTER</span></button><button class="go-sec go-new" id="go-new">NEW RUN</button></div>
+    <p id="go-rise-note"></p>
+    <div class="go-row">
+      <button class="go-sec" id="go-share">⚔ SHARE RUN</button>
+      <button class="go-sec" id="forge-btn">THE FORGE</button>
+      <button class="go-sec" id="go-menu-btn">MAIN MENU</button>
+    </div>
+  </div>
 </div>
 
 <div id="feat-toast" style="position:fixed;left:50%;top:-120px;transform:translateX(-50%);z-index:60;pointer-events:none;min-width:240px;max-width:88vw;padding:10px 20px 10px 16px;background:linear-gradient(180deg,#2a1a0c,#120a06);border:1px solid #ffb347;border-left:5px solid #ffb347;box-shadow:0 8px 30px rgba(0,0,0,.7),0 0 26px rgba(255,150,40,.4);color:#fff3d6;font-family:Georgia,serif;transition:top .5s cubic-bezier(.2,1.4,.4,1)"></div>

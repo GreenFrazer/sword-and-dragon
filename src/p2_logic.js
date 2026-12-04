@@ -503,7 +503,7 @@ function damagePlayer(amount, fromX, fromY, unblockable) {
     const prevBest = bestWave;
     if (wave > bestWave) { bestWave = wave; try { localStorage.setItem('swordDragonBestWave', String(bestWave)); } catch (e) {} }
     // the share card already shows wave, kills, combo, gold and embers; this line carries only the extras
-    $('gameover-stats').textContent = [bloodMoons ? `🌑 ${bloodMoons} blood moon${bloodMoons > 1 ? 's' : ''}` : '', frenzyCount ? `🔥 ${frenzyCount} frenz${frenzyCount > 1 ? 'ies' : 'y'}` : '', runOmen ? `${runOmen.name} ×${runOmen.mul}` : '', runPact ? `🐉 Pact ${ROMAN[runPact]} ×${pactMul().toFixed(2)}` : '', logEmbers() ? `🪵 logs burnt for the Forge +${logEmbers()}` : '', re.daily ? `🌅 daily hunt +${re.daily} · ${meta.streak}-day streak` : ''].filter(Boolean).join(' • ');
+    $('gameover-stats').textContent = [bloodMoons ? `🌑 ${bloodMoons} blood moon${bloodMoons > 1 ? 's' : ''}` : '', frenzyCount ? `🔥 ${frenzyCount} frenz${frenzyCount > 1 ? 'ies' : 'y'}` : '', runOmen ? `${runOmen.name} ×${runOmen.mul}` : '', runPact ? `🐉 Pact ${ROMAN[runPact]} ×${pactMul().toFixed(2)}` : '', logEmbers() ? `🪵 logs burnt for the Forge +${logEmbers()}` : '', re.daily ? `🌅 daily hunt +${re.daily} · ${meta.streak}-day streak${dailyNote.saved ? ' · ❄ freeze mended ' + dailyNote.saved + ' missed day' + (dailyNote.saved > 1 ? 's' : '') : ''}${dailyNote.earned ? ' · ❄ new freeze' : ''}` : ''].filter(Boolean).join(' • ');
     startFall(); if (typeof drawRunCard === 'function') drawRunCard(earned);
     if (typeof renderGameOver === 'function') renderGameOver(earned, prevBest);
     renderRiseBtn();

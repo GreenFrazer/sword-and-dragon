@@ -26,11 +26,20 @@ var runOmen = null;
 function dayNum() { return Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5); }
 function todaysOmen() { return OMENS[(dayNum() * 7 + 3) % OMENS.length]; }
 function dailyReady() { return meta.lastDay !== dayNum(); }
-function streakNow() { return (meta.lastDay === dayNum() || meta.lastDay === dayNum() - 1) ? (meta.streak || 0) : 0; }
+// A missed day is mended by a Frost Freeze (earned on every 7th day of a streak, FREEZE_MAX held): the streak only breaks
+// when more days are missed than freezes are held. Freezes are spent when the next hunt is claimed.
+var FREEZE_MAX = 2, dailyNote = { saved: 0, earned: false };
+function missedDays() { return typeof meta.lastDay === 'number' ? dayNum() - meta.lastDay - 1 : 99; }
+function streakNow() { const m = missedDays(); return (m <= 0 || m <= (meta.freezes || 0)) ? (meta.streak || 0) : 0; }
 function dailyBonus() { return 30 + 10 * Math.min(7, streakNow()); }
 function claimDaily() {
+  dailyNote = { saved: 0, earned: false };
   if (!dailyReady()) return 0;
-  const b = dailyBonus(); meta.streak = streakNow() + 1; meta.lastDay = dayNum(); return b;
+  const b = dailyBonus(), cur = streakNow(), m = Math.max(0, missedDays());
+  if (cur > 0 && m > 0) { dailyNote.saved = m; meta.freezes = Math.max(0, (meta.freezes || 0) - m); }
+  meta.streak = cur + 1; meta.lastDay = dayNum();
+  if (meta.streak % 7 === 0 && (meta.freezes || 0) < FREEZE_MAX) { meta.freezes = (meta.freezes || 0) + 1; dailyNote.earned = true; }
+  return b;
 }
 // logs left at the end of a run are burnt to charcoal for the Forge: 2 embers per log carried, 1 per log at the camp
 function logEmbers() { return Math.max(0, (wood || 0) * 2 + (campStock || 0)); }

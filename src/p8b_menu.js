@@ -30,7 +30,7 @@ function wStat(k) {
 }
 function omenCard() {
   const o = todaysOmen(), on = !!meta.omenOn, st = streakNow(), rdy = dailyReady();
-  return `<div class="omen${on ? ' on' : ''}"><div class="omen-h"><span>TODAY'S OMEN</span><em>${rdy ? '🌅 DAILY HUNT +' + dailyBonus() + ' EMBERS' : '✔ DAILY HUNT DONE'}${st ? ' · 🔥 ' + st + '-DAY STREAK' : ''}</em></div><div class="omen-b"><div><b>${o.name}</b><small>${o.desc}</small></div><button id="omen-btn" class="hire-n${on ? ' on' : ''}">${on ? '☠ OMEN TAKEN' : 'TAKE THE OMEN'}<small>×${o.mul} EMBERS</small></button></div></div>`;
+  return `<div class="omen${on ? ' on' : ''}"><div class="omen-h"><span>TODAY'S OMEN</span><em>${rdy ? '🌅 DAILY HUNT +' + dailyBonus() + ' EMBERS' : '✔ DAILY HUNT DONE'}${st ? ' · 🔥 ' + st + '-DAY STREAK' : ''}${meta.freezes ? ' · ❄ ' + meta.freezes : ''}</em></div><div class="omen-b"><div><b>${o.name}</b><small>${o.desc}</small></div><button id="omen-btn" class="hire-n${on ? ' on' : ''}">${on ? '☠ OMEN TAKEN' : 'TAKE THE OMEN'}<small>×${o.mul} EMBERS</small></button></div></div>`;
 }
 function renderMenu() {
   const ml = $('menu-list'); if (!ml) return;

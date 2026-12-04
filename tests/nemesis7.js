@@ -59,7 +59,7 @@ ok(run(`gear.${__sl}&&gear.${__sl}.name`)==='Test Fang'&&run('state')==='play','
 for(let i=0;i<200&&run('state')==='play';i++)step();
 ok(run('state')==='upgrade','then the wave ends');
 // 4c. keeping a stronger piece sells the relic instead of losing it
-run('state="play";wave=4;startWave(4);enemies.length=0;waveQueue.length=0;gear.weapon=makeItem(3);gear.weapon.name="Better Blade";recalcGear();dropRelic({x:player.x+5,y:player.y},{type:"brute",name:"Vexra",rank:1,w:4,purse:0,relic:{slot:"weapon",rarity:1,aff:[{k:"dmg",v:2}],power:1,name:"Old Fang"},wins:1});0');
+run('meta.grave=null;state="play";wave=4;startWave(4);enemies.length=0;waveQueue.length=0;gear.weapon=makeItem(3);gear.weapon.name="Better Blade";recalcGear();dropRelic({x:player.x+5,y:player.y},{type:"brute",name:"Vexra",rank:1,w:4,purse:0,relic:{slot:"weapon",rarity:1,aff:[{k:"dmg",v:2}],power:1,name:"Old Fang"},wins:1});0');
 const g1=run('gold');for(let i=0;i<80;i++)step();
 ok(run('state')==='relic'&&run('relicFx.shown')===true,'card shown with a stronger piece in hand');
 run('resolveRelic(false)');

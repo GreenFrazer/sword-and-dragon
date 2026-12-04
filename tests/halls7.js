@@ -63,4 +63,13 @@ for(const id of ['dmg','cleave','armor','swift','crit']){
 ok(run('blessDelta("vamp").rows[0][2]')===run('vampAmt()+2')+' HP','vamp preview adds 2 per hit');
 run('enemies.length=0;waveQueue=[];openUpgradeModal()');ok(run('state')==='upgrade','blessing screen opens with the war sheet');
 ok(/DMG/.test(run('usSheet(null)'))&&/→ 99/.test(run('usSheet({dmg:99})')),'war sheet shows a previewed change');
+// ---------- the pause screen: the war tent and an honest way out ----------
+run('$("upgrade-modal").style.display="none";$("merchant-modal").style.display="none";pitRun=0;resetGame();state="play";wave=2;startWave(2);kills=30;meta.lastDay=dayNum()-1;meta.streak=2');
+const e0=run('meta.embers'),rp0=run('runPaid'),ld0=run('meta.lastDay');run('togglePause()');
+ok(run('state')==='paused','pause opens the war tent');
+const est=run('pzEmbers()');ok(run('meta.embers')===e0&&run('runPaid')===rp0&&run('meta.lastDay')===ld0,'working out the quit price pays nothing and keeps the daily');
+ok(/banked now/.test(run('pzQuitText()'))&&/this run ends/.test(run('pzQuitText()')),'without a waystone it says the run ends');
+ok(/FOES LEFT/.test(run('pzCampHtml()'))&&/TO DRAGON/.test(run('pzCampHtml()')),'run chips: foes left, to the dragon');
+run('cashOutRun()');ok(run('meta.embers')-e0===est,'the quoted '+est+' embers are what quitting pays ('+(run('meta.embers')-e0)+')');
+run('togglePause()');ok(run('state')==='play','RESUME returns to the fight');
 console.log('halls: all checks passed');

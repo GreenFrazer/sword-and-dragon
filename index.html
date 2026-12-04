@@ -436,6 +436,22 @@
   .bc-delta span { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #a89c88; } .bc-delta span b { color: #fff; font-weight: 800; white-space: nowrap; } .bc-delta span b em { font-style: normal; color: #8d8272; font-weight: 600; } .bc-delta span b i { font-style: normal; color: #69db7c; }
   @media (max-width: 600px) { #card-container .card .bc-delta { grid-column: 2; margin: 6px 0 0; } #card-container .card .bc-pips, #card-container .card .bc-rank { grid-column: 2; } }
   @media (max-width: 520px) { .us-sheet { gap: 3px 6px; } .us-c { font-size: 11px; } .us-c small { font-size: 8px; letter-spacing: .1em; } }
+  /* the pause screen: the war tent (hero, war sheet, how the run stands) and an honest way out */
+  .modal#pause-modal { justify-content: flex-start; padding-bottom: 0; } #pause-modal > * { flex-shrink: 0; }
+  #pause-modal h2 { margin-bottom: 0; }
+  #pz-where { font-size: 10px; letter-spacing: .3em; color: #c9a87a; margin: 4px 0 10px; }
+  #pz-camp { width: min(460px, 100%); display: flex; flex-direction: column; gap: 6px; } #pz-camp:empty { display: none; }
+  #pz-camp .counter { width: 100%; } #pz-camp .us { border-top-color: #6b5a3c; }
+  .pz-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .pz-chips span { padding: 6px 4px; background: rgba(0,0,0,0.32); border: 1px solid #3a2e2a; text-align: center; } .pz-chips b { display: block; font-size: 15px; color: var(--gold); } .pz-chips small { font-size: 8.5px; letter-spacing: .16em; color: #8d8272; }
+  .pz-chips span.hot b { color: #ff8a5c; }
+  #pause-note { margin: 10px 0 8px; font-size: 13px; max-width: 460px; }
+  .pz-dock { position: sticky; bottom: 0; z-index: 4; width: calc(100% + 40px); margin: auto -20px 0; padding: 14px 16px max(10px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; background: linear-gradient(0deg, #0b070d 80%, rgba(11,7,13,0)); }
+  .pz-dock #resume-btn { width: min(460px, 100%); margin: 0; }
+  .pz-row { display: flex; gap: 6px; width: min(460px, 100%); margin-top: 8px; }
+  .pz-row .btn-restart { flex: 1; margin: 0; min-height: 40px; padding: 8px 4px; font-size: 11px; letter-spacing: .12em; line-height: 1.15; clip-path: none; transform: none; }
+  #pause-modal .pz-row #quit-btn { background: linear-gradient(180deg, #8c93a6, #4a4f5e); }
+  #pz-quit { margin-top: 6px; font-family: Georgia, serif; font-style: italic; font-size: 11.5px; color: #b5a995; max-width: 460px; text-align: center; } #pz-quit b { font-style: normal; color: var(--gold); }
   @media (max-width: 520px) { .muster { grid-template-columns: 44% 1fr; gap: 4px 8px; padding-right: 8px; } .ms-nm { font-size: 16px; } .ms-ds { font-size: 11px; } .tm-st { grid-template-columns: 44px 1fr; } .ms-arr { width: 28px; } }
   .tm-stat { padding: 10px 12px; background: rgba(0,0,0,0.3); border-left: 2px solid var(--ember); } .tm-stat b { display: block; font-size: 20px; color: var(--gold); letter-spacing: 0.05em; } .tm-stat span { font-size: 10px; letter-spacing: 0.25em; color: #8d8272; }
   .tm-foot { margin-top: auto; padding-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11px; letter-spacing: 0.2em; color: #8d8272; }
@@ -1131,8 +1147,16 @@
 </div>
 <div class="modal" id="pause-modal">
   <h2>PAUSED</h2>
+  <div id="pz-where"></div>
+  <div id="pz-camp"></div>
   <p id="pause-note">Tap Resume to continue</p>
   <div id="pause-moves" style="max-width:min(460px,92vw);margin:0 0 12px"></div>
+  <div class="pz-dock">
+    <button class="btn-restart" id="resume-btn">RESUME</button>
+    <div class="pz-row"><button class="btn-restart" id="wt-btn">ARRANGE CONTROLS</button><button class="btn-restart" id="keys-btn">KEYS &amp; PAD</button><button class="btn-restart tm-menu-btn" id="quit-btn">MAIN MENU</button></div>
+    <div id="pz-quit"></div>
+  </div>
+</div>
   <button class="btn-restart" id="resume-btn">RESUME</button>
   <button class="btn-restart" id="wt-btn">ARRANGE CONTROLS</button>
   <button class="btn-restart" id="keys-btn">KEYS &amp; PAD</button>
@@ -13265,6 +13289,45 @@ counterDraw = (function (orig) {
     const md = $('upgrade-modal'); if (!md || md.style.display !== 'flex') return;
     const cv = $('up-cv'); if (!cv || !cv.getContext) return;
     heroPortrait(cv, { ent: COUNTER_ENT, k: player.weapon, tier: player.swordTier, lightning: player.lightning, swing: counterSwing, s: 1.55, ox: 0.46, oy: 0.95, glow: (usColour && /^#[0-9a-f]{6}$/i.test(usColour.trim()) ? usColour.trim() : '#ffb347'), dark: false });
+  };
+})(counterDraw);
+
+// ---------- the pause screen: the war tent ----------
+// what you pause to check: your hero and their numbers, the party, and how the run stands; and before
+// you leave, what leaving banks and whether the run survives it
+function pzEmbers() { // what leaving now would pay, worked out without paying it (runEmbers() books runPaid and the daily)
+  if (kills < 1) return 0;
+  const rp = runPaid, cd = claimDaily; let r = { base: 0 };
+  try { claimDaily = () => 0; r = runEmbers(); } catch (e) {} finally { runPaid = rp; claimDaily = cd; }
+  return r.base + (dailyReady() && !pitRun ? dailyBonus() : 0);
+}
+function pzQuitText() {
+  const e = pzEmbers(), s = typeof readSaga === 'function' ? readSaga() : null, mine = s && s.id === runId;
+  const pay = e > 0 ? `<b>+${e} embers</b> banked now` : 'nothing banked yet (slay a foe first)';
+  if (pitRun) return `Leaving: ${pay}. The Pit is not saved; your best today still counts.`;
+  return mine ? `Save &amp; quit: ${pay}, and the saga waits at <b>wave ${s.w}</b>.` : `Main menu: ${pay}. No waystone yet, so <b>this run ends</b>; clear the wave to save it.`;
+}
+function pzCampHtml() {
+  const foes = enemies.filter(e => !e.dead).length + waveQueue.length, nd = wave % 3 === 0 ? 0 : Math.ceil(wave / 3) * 3 - wave;
+  return counterHtml('pz-cv', 0) + `<div class="us" id="pz-sheet"><div class="us-r"><div class="us-sheet">${usSheet(null)}</div></div></div>`
+    + `<div class="pz-chips"><span class="${foes ? 'hot' : ''}"><b>${foes}</b><small>FOES LEFT</small></span><span><b>${kills}</b><small>SLAIN</small></span><span><b>${Math.floor(gold)}</b><small>GOLD</small></span><span class="${nd === 0 && !pitRun ? 'hot' : ''}"><b>${pitRun ? '—' : nd === 0 ? 'NOW' : nd}</b><small>${pitRun ? 'NO DRAGON' : nd === 0 ? 'DRAGON WAVE' : 'TO DRAGON'}</small></span></div>`;
+}
+togglePause = (function (orig) {
+  return function () {
+    const r = orig.apply(this, arguments);
+    if (state !== 'paused') return r;
+    const wh = $('pz-where'); if (wh) wh.textContent = (pitRun ? 'THE PIT · ' : '') + 'WAVE ' + wave + ' · ' + String(landName()).toUpperCase();
+    const c = $('pz-camp'); if (c) c.innerHTML = pzCampHtml();
+    const q = $('pz-quit'); if (q) q.innerHTML = pzQuitText();
+    return r;
+  };
+})(togglePause);
+counterDraw = (function (orig) {
+  return function (dt) {
+    orig.apply(this, arguments);
+    const md = $('pause-modal'); if (!md || md.style.display !== 'flex') return;
+    const cv = $('pz-cv'); if (!cv || !cv.getContext) return;
+    heroPortrait(cv, { ent: COUNTER_ENT, k: player.weapon, tier: player.swordTier, lightning: player.lightning, swing: counterSwing, s: 1.55, ox: 0.46, oy: 0.95, glow: '#9ad1ff', dark: false });
   };
 })(counterDraw);
 // ======================= START =======================

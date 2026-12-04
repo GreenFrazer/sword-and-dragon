@@ -263,3 +263,42 @@ counterDraw = (function (orig) {
     heroPortrait(cv, { ent: COUNTER_ENT, k: player.weapon, tier: player.swordTier, lightning: player.lightning, swing: counterSwing, s: 1.55, ox: 0.46, oy: 0.95, glow: (usColour && /^#[0-9a-f]{6}$/i.test(usColour.trim()) ? usColour.trim() : '#ffb347'), dark: false });
   };
 })(counterDraw);
+
+// ---------- the pause screen: the war tent ----------
+// what you pause to check: your hero and their numbers, the party, and how the run stands; and before
+// you leave, what leaving banks and whether the run survives it
+function pzEmbers() { // what leaving now would pay, worked out without paying it (runEmbers() books runPaid and the daily)
+  if (kills < 1) return 0;
+  const rp = runPaid, cd = claimDaily; let r = { base: 0 };
+  try { claimDaily = () => 0; r = runEmbers(); } catch (e) {} finally { runPaid = rp; claimDaily = cd; }
+  return r.base + (dailyReady() && !pitRun ? dailyBonus() : 0);
+}
+function pzQuitText() {
+  const e = pzEmbers(), s = typeof readSaga === 'function' ? readSaga() : null, mine = s && s.id === runId;
+  const pay = e > 0 ? `<b>+${e} embers</b> banked now` : 'nothing banked yet (slay a foe first)';
+  if (pitRun) return `Leaving: ${pay}. The Pit is not saved; your best today still counts.`;
+  return mine ? `Save &amp; quit: ${pay}, and the saga waits at <b>wave ${s.w}</b>.` : `Main menu: ${pay}. No waystone yet, so <b>this run ends</b>; clear the wave to save it.`;
+}
+function pzCampHtml() {
+  const foes = enemies.filter(e => !e.dead).length + waveQueue.length, nd = wave % 3 === 0 ? 0 : Math.ceil(wave / 3) * 3 - wave;
+  return counterHtml('pz-cv', 0) + `<div class="us" id="pz-sheet"><div class="us-r"><div class="us-sheet">${usSheet(null)}</div></div></div>`
+    + `<div class="pz-chips"><span class="${foes ? 'hot' : ''}"><b>${foes}</b><small>FOES LEFT</small></span><span><b>${kills}</b><small>SLAIN</small></span><span><b>${Math.floor(gold)}</b><small>GOLD</small></span><span class="${nd === 0 && !pitRun ? 'hot' : ''}"><b>${pitRun ? '—' : nd === 0 ? 'NOW' : nd}</b><small>${pitRun ? 'NO DRAGON' : nd === 0 ? 'DRAGON WAVE' : 'TO DRAGON'}</small></span></div>`;
+}
+togglePause = (function (orig) {
+  return function () {
+    const r = orig.apply(this, arguments);
+    if (state !== 'paused') return r;
+    const wh = $('pz-where'); if (wh) wh.textContent = (pitRun ? 'THE PIT · ' : '') + 'WAVE ' + wave + ' · ' + String(landName()).toUpperCase();
+    const c = $('pz-camp'); if (c) c.innerHTML = pzCampHtml();
+    const q = $('pz-quit'); if (q) q.innerHTML = pzQuitText();
+    return r;
+  };
+})(togglePause);
+counterDraw = (function (orig) {
+  return function (dt) {
+    orig.apply(this, arguments);
+    const md = $('pause-modal'); if (!md || md.style.display !== 'flex') return;
+    const cv = $('pz-cv'); if (!cv || !cv.getContext) return;
+    heroPortrait(cv, { ent: COUNTER_ENT, k: player.weapon, tier: player.swordTier, lightning: player.lightning, swing: counterSwing, s: 1.55, ox: 0.46, oy: 0.95, glow: '#9ad1ff', dark: false });
+  };
+})(counterDraw);

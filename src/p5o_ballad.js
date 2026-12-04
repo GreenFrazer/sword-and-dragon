@@ -96,7 +96,7 @@ startWave = (function (orig) {
     try {
       if (!ballad) ballad = newBallad();
       bw = newWaveTally();
-      if (w === 1 && !ballad.verses.length) { addVerse('arrive', pick(BV.arrive, 1)); if (!runPact) bannerSub = `${ballad.first} of ${ballad.place} takes up the sword`; }
+      if (w === 1 && !ballad.verses.length) { addVerse('arrive', pick(BV.arrive, 1)); if (!runPact && !pitRun) bannerSub = `${ballad.first} of ${ballad.place} takes up the sword`; }
       else if (biome !== prevBiome && ballad.verses.length && !ballad.verses.some(v => v.kind === 'land' && v.w === w)) addVerse('land', pick(BV.land, w));
     } catch (e) {}
   };

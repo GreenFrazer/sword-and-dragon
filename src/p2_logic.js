@@ -136,8 +136,16 @@ function populateArenaProps() {
   }
 }
 
+// What a wave is. 'boss' every third wave, 'village' on w % 3 === 2, otherwise 'plain'; the Pit and the Trials (p8l, p8n..)
+// replace waveKind() and specialQueue() with their own kinds (curKind is the kind of the wave being played).
+var pitRun = 0, pitBiome = 0, curKind = 'plain';
+function waveKind(w) { return w % 3 === 0 ? 'boss' : w % 3 === 2 ? 'village' : 'plain'; }
+function specialQueue(kind, w) { return { queue: ['grunt', 'grunt'], banner: 'WAVE ' + w }; }
+function trialHold() { return false; } // true while a Trial's objective keeps the wave from ending
+function spawnGap() { return 1.3; }
 function startWave(w) {
-  const bi = Math.floor((w - 1) / 3) % BIOMES.length;
+  const kind = waveKind(w); curKind = kind;
+  const bi = kind === 'pit' ? pitBiome : Math.floor((w - 1) / 3) % BIOMES.length;
   if (bi !== biomeIdx) {
     biomeIdx = bi; biome = BIOMES[bi]; generateEnvironment(); buildGround(); initAmbient();
   }
@@ -149,12 +157,12 @@ function startWave(w) {
   village = null; villageResult = null; pendingRecruit = false;
   onNewWaveCompanions();
   clearTimer = null; waveQueue = [];
-  if (w % 3 === 0) {
+  if (kind === 'boss') {
     waveQueue.push('dragon');
     const adds = 3 + Math.floor(w / 3);
     for (let i = 0; i < adds; i++) waveQueue.push(i % 3 === 2 ? 'shield' : (w >= 6 && i % 2 ? 'archer' : 'grunt'));
     bannerText = 'BOSS — ' + DRAGON_SKINS[bi].name;
-  } else {
+  } else if (kind === 'plain' || kind === 'village') {
     const count = 4 + w * 2;
     for (let i = 0; i < count; i++) {
       if (w >= 5 && i % 7 === 6) waveQueue.push('bomber');
@@ -164,7 +172,7 @@ function startWave(w) {
       else waveQueue.push('grunt');
     }
     bannerText = 'WAVE ' + w;
-    if (w % 3 === 2) {
+    if (kind === 'village') {
       makeVillage(); bannerText = 'DEFEND THE VILLAGE!';
       for (let i = 0; i < 2; i++) waveQueue.push(i ? 'brute' : 'grunt');
       if (village.towns.length > 1) { // two towns to defend: a much bigger force so the wave can't end after one raid is beaten
@@ -174,9 +182,10 @@ function startWave(w) {
       }
     }
   }
+  else { const sp = specialQueue(kind, w); waveQueue = sp.queue; bannerText = sp.banner; }
   queueRare(w); rarePools = [];
   bloodMoon = false;
-  if (w >= 4 && w % 3 === 1 && Math.random() < 0.8) { // BLOOD MOON: a plain wave turns into a dark, crimson-lit swarm for double gold
+  if (kind === 'plain' && w >= 4 && w % 3 === 1 && Math.random() < 0.8) { // BLOOD MOON: a plain wave turns into a dark, crimson-lit swarm for double gold
     bloodMoon = true; bloodMoons++; bmT = 0;
     const extra = Math.ceil(waveQueue.length * 0.4);
     for (let i = 0; i < extra; i++) waveQueue.push(i % 4 === 3 ? 'brute' : (i % 3 === 2 && w >= 3 ? 'archer' : 'grunt'));

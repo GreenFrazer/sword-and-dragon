@@ -86,8 +86,8 @@ function stepSimulation(dt) {
   // spawning / wave clear
   if (waveQueue.length > 0) {
     spawnTimer -= dt;
-    if (spawnTimer <= 0 && enemies.length < maxAlive()) { spawnEnemy(waveQueue.shift()); spawnTimer = 1.3; }
-  } else if (enemies.length === 0) {
+    if (spawnTimer <= 0 && enemies.length < maxAlive()) { spawnEnemy(waveQueue.shift()); spawnTimer = spawnGap(); }
+  } else if (enemies.length === 0 && !trialHold()) {
     if (clearTimer === null) { clearTimer = slainT > 0 ? 3.7 : 1.7; clearAge = 0; settleVillage(); questWaveEnd(); if (!villageResult) { addFloatText(player.x, player.y - 80, 'WAVE CLEARED!', '#ffd43b', 26); flash('#ffe066', 0.18); } }
     else { clearAge += dt; if (relicHold()) clearTimer = Math.max(clearTimer, 0.4); /* a reclaimed relic waits on the ground */
       else if (clearAge < CLEAR_WAIT_MAX && homingPickups() > 0) clearTimer = Math.max(clearTimer, CLEAR_BEAT); /* let every coin and piece of loot fly in and be seen */

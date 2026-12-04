@@ -1,0 +1,313 @@
+// ======================= THE PIT (the daily game) =======================
+// A different game from the hunt: one fixed arena, wave after wave, and how long can you last. Everything grows with
+// the wave number (more foes, more health, more bite, faster spawns) and every third wave a curse is laid on the whole
+// pit for good. There are no villages, quests, camps or blessing screens. Instead one merchant's house stands in the
+// arena, a different place each wave and unbreakable: walk to its door for draughts, extra health, a few low-level
+// blessings (rank 3 at most, six a run) and to sell logs. Trees can still be felled and walls still built.
+// The curses and the arena are drawn from today's date, so every hunter faces the same pit; where the merchant
+// stands and how a fight goes are your own. Best of the day is kept and shared. Nothing here touches the network.
+// A pit run is not saved at a waystone, gives no nemesis, grave or ballad death, and the hunt's gear stays at home.
+const PIT_GLYPH = { g: '🟩', c: '🟪', x: '💀' }, PIT_BLESS_MAX = 6, PIT_BLESS_RANK = 3, PIT_FORT_MAX = 6;
+var pitArm = false, pitTrail = [], pitCurses = [], pitHouse = null, pitFort = 0, pitBless = 0, pitOffer = [], pitCurseW = 0, pitNewCurse = null, pitW = 0, dailyPactOff = false;
+const PIT_CURSES = [
+  { id: 'swift', name: 'Swift Dark', desc: 'Foes move 10% faster', spd: 1.1 },
+  { id: 'iron', name: 'Ironhide', desc: 'Foes have 15% more health', hp: 1.15 },
+  { id: 'wrath', name: 'Bloodwrath', desc: 'Foes hit 12% harder', dmg: 1.12 },
+  { id: 'horde', name: 'The Horde', desc: 'Waves are 12% larger', count: 1.12 },
+  { id: 'champ', name: 'Champions', desc: 'More elites rise', elite: 0.07 },
+  { id: 'sap', name: 'Sappers', desc: 'More bombers', sap: 1 }
+];
+
+// ---- seeded chance (the date, wave and a tag): same curses, same queues for every hunter ----
+function pitHash(a, b, tag) { let h = (Math.imul(a | 0, 2654435761) ^ Math.imul(b | 0, 40503)) >>> 0; for (let i = 0; i < tag.length; i++) h = Math.imul(h ^ tag.charCodeAt(i), 16777619) >>> 0; return h >>> 0; }
+function pitRng(seed) { let s = seed >>> 0; return function () { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function pitSeeded(tag, w, fn, self, args) {
+  if (!pitRun) return fn.apply(self, args);
+  const real = Math.random; Math.random = pitRng(pitHash(pitRun, w, tag));
+  try { return fn.apply(self, args); } finally { Math.random = real; }
+}
+function pitIso(tag, orig) { return function () { return pitSeeded(tag, pitW, orig, this, arguments); }; }
+// generators that draw a state-dependent number of values get a stream of their own, so they never shift the queue draws
+generateEnvironment = pitIso('env', generateEnvironment); populateArenaProps = pitIso('props', populateArenaProps); regrowTrees = pitIso('regrow', regrowTrees);
+buildGround = pitIso('ground', buildGround); initAmbient = pitIso('ambient', initAmbient); onNewWaveCompanions = pitIso('folk', onNewWaveCompanions);
+
+// ---- what each wave is ----
+function isSpecialKind(k) { return k !== 'plain' && k !== 'village' && k !== 'boss'; }
+waveKind = (function (orig) { return function (w) { return pitRun ? 'pit' : orig.apply(this, arguments); }; })(waveKind);
+queueRare = (function (orig) { return function () { if (isSpecialKind(curKind)) return; return orig.apply(this, arguments); }; })(queueRare);
+makeCamp = (function (orig) { return function () { if (isSpecialKind(curKind)) { camp = null; return; } return orig.apply(this, arguments); }; })(makeCamp);
+spawnHerald = (function (orig) { return function () { if (isSpecialKind(curKind)) { herald = null; quest = null; return; } return orig.apply(this, arguments); }; })(spawnHerald);
+function pitMods() {
+  const m = { hp: 1, dmg: 1, spd: 1, count: 1, elite: 0, sap: 0 };
+  for (const id of pitCurses) { const c = PIT_CURSES.find(x => x.id === id); if (!c) continue; m.hp *= c.hp || 1; m.dmg *= c.dmg || 1; m.spd *= c.spd || 1; m.count *= c.count || 1; m.elite += c.elite || 0; m.sap += c.sap || 0; }
+  return m;
+}
+function pitAddCurse(w) { // every third wave one more curse, picked from the date's seed
+  pitNewCurse = null; if (w < 3 || w % 3 !== 0 || pitCurseW === w) return; pitCurseW = w;
+  const r = pitRng(pitHash(pitRun, w, 'curse')), free = PIT_CURSES.filter(c => !pitCurses.includes(c.id)), pool = free.length ? free : PIT_CURSES;
+  const c = pool[Math.floor(r() * pool.length)]; pitCurses.push(c.id); pitNewCurse = c;
+}
+function pitQueue(w) {
+  const m = pitMods(), count = Math.round((5 + w * 3) * m.count), q = [];
+  for (let i = 0; i < count; i++) {
+    if (w >= 4 && (i % 7 === 6 || (m.sap && i % 4 === 3))) q.push('bomber');
+    else if (w >= 2 && i % 5 === 4) q.push('archer');
+    else if (w >= 2 && i % 3 === 2) q.push('shield');
+    else if (w >= 3 && i % 4 === 3) q.push('brute');
+    else q.push('grunt');
+  }
+  if (w % 5 === 0) q.splice(Math.floor(q.length * 0.4), 0, 'rare'); // a named beast every fifth wave
+  return { queue: q, banner: 'THE PIT · WAVE ' + w };
+}
+specialQueue = (function (orig) { return function (kind, w) { return kind === 'pit' ? pitQueue(w) : orig.apply(this, arguments); }; })(specialQueue);
+maxAlive = (function (orig) { return function () { return pitRun ? Math.min(26, 8 + Math.floor(wave * 0.9)) : orig.apply(this, arguments); }; })(maxAlive);
+spawnGap = (function (orig) { return function () { return pitRun ? Math.max(0.4, 1.2 - wave * 0.03) : orig.apply(this, arguments); }; })(spawnGap);
+spawnEnemy = (function (orig) {
+  return function (type) {
+    const n = enemies.length, r = orig.apply(this, arguments);
+    if (!pitRun || type === 'dragon' || enemies.length <= n) return r;
+    const e = enemies[enemies.length - 1], m = pitMods(), k = 1 + 0.05 * (wave - 1);
+    e.hp = e.maxHp = Math.round(e.maxHp * k * m.hp); e.damage = Math.round(e.damage * (1 + 0.03 * (wave - 1)) * m.dmg); e.speed *= Math.min(1.5, 1 + 0.008 * wave) * m.spd;
+    if (type !== 'rare' && !e.elite && m.elite && Math.random() < m.elite) { try { makeElite(e); } catch (err) {} }
+    return r;
+  };
+})(spawnEnemy);
+
+// ---- starting a pit run ----
+chosenPact = (function (orig) { return function () { return dailyPactOff ? 0 : orig.apply(this, arguments); }; })(chosenPact);
+resetGame = (function (orig) {
+  return function () {
+    const armed = pitArm; pitArm = false;
+    pitRun = armed ? dayNum() : 0; pitBiome = dayNum() % 4; pitTrail = []; pitCurses = []; pitHouse = null; pitFort = 0; pitBless = 0; pitOffer = []; pitCurseW = 0; pitNewCurse = null; pitW = 0; pitOpen = false;
+    const om = meta.omenOn; if (armed) { meta.omenOn = false; dailyPactOff = true; }
+    try { return orig.apply(this, arguments); } finally { meta.omenOn = om; dailyPactOff = false; }
+  };
+})(resetGame);
+applyProvisions = (function (orig) { return function () { if (pitRun) return; return orig.apply(this, arguments); }; })(applyProvisions);
+function enterPit() { if (state !== 'title' || beginning) return; pitArm = true; beginRun(); }
+startWave = (function (orig) {
+  return function (w) {
+    if (pitRun) { pitW = w; pitAddCurse(w); }
+    const r = pitSeeded('wave', w, orig, this, arguments);
+    if (pitRun) {
+      pitTrail[w - 1] = pitNewCurse ? 'c' : 'g'; for (let i = 0; i < w - 1; i++) if (!pitTrail[i]) pitTrail[i] = 'g';
+      if (pitNewCurse) { bannerSub = 'CURSE · ' + pitNewCurse.name + ' · ' + pitNewCurse.desc; sfx('roar'); flash('#7a3cff', 0.25); }
+      pitPlaceHouse(); pitRollOffer();
+    }
+    return r;
+  };
+})(startWave);
+function pitNext() { wave++; state = 'play'; clearTimer = null; player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.12)); startWave(wave); sfx('wave'); }
+openUpgradeModal = (function (orig) { return function () { if (pitRun) { pitNext(); return; } return orig.apply(this, arguments); }; })(openUpgradeModal);
+inscribeSaga = (function (orig) { return function () { if (pitRun) return; return orig.apply(this, arguments); }; })(inscribeSaga);
+// a pit death is not the hunt's: no nemesis, no grave, no ballad death or heir
+nemesisOnDeath = (function (orig) { return function () { if (pitRun) return; return orig.apply(this, arguments); }; })(nemesisOnDeath);
+balladFall = (function (orig) { return function () { if (pitRun) return; return orig.apply(this, arguments); }; })(balladFall);
+graveRecord = (function (orig) { return function () { if (pitRun) return null; return orig.apply(this, arguments); }; })(typeof graveRecord === 'function' ? graveRecord : function () { return null; });
+runEmbers = (function (orig) { return function () { const r = orig.apply(this, arguments); if (pitRun) r.base += 4 * wave + 10 * pitCurses.length; return r; }; })(runEmbers);
+
+// ---- the merchant's house: unbreakable, a new place every wave ----
+function pitPlaceHouse() {
+  let x = WORLD_W / 2, y = WORLD_H / 2;
+  for (let i = 0; i < 60; i++) { x = rand(260, WORLD_W - 260); y = rand(280, WORLD_H - 240); if (Math.hypot(x - player.x, y - player.y) > 420 && (!pitHouse || Math.hypot(x - pitHouse.x, y - pitHouse.y) > 300)) break; }
+  trees = trees.filter(t => Math.hypot(t.x - x, t.y - y) > 130); props = props.filter(p => Math.hypot(p.x - x, p.y - y) > 150); hazards = hazards.filter(h => Math.hypot(h.x - x, h.y - y) > 150);
+  pitHouse = { x, y, v: Math.floor(Math.random() * 3), hp: 1, maxHp: 1, dead: false, hitFlash: 0, fireT: 0, town: 0, armed: false };
+}
+function pitPush(ent, radius, dt) {
+  const h = pitHouse; if (!h) return;
+  const x0 = h.x - HOUSE_HW, x1 = h.x + HOUSE_HW, y0 = h.y + HOUSE_TOP, y1 = h.y + HOUSE_BOT;
+  if (ent.x < x0 - radius || ent.x > x1 + radius || ent.y < y0 - radius || ent.y > y1 + radius) return;
+  const cx = Math.max(x0, Math.min(x1, ent.x)), cy = Math.max(y0, Math.min(y1, ent.y)), dx = ent.x - cx, dy = ent.y - cy, d = Math.hypot(dx, dy);
+  if (d >= radius) return;
+  if (d > 0.001) { ent.x = cx + dx / d * radius; ent.y = cy + dy / d * radius; if (dt) { if (!ent.pslS) ent.pslS = Math.random() < 0.5 ? -1 : 1; const st = 150 * dt * ent.pslS; ent.x += -dy / d * st; ent.y += dx / d * st; } }
+  else { ent.y = y1 + radius; }
+}
+pushOutOfHouses = (function (orig) { return function (ent, radius, dt) { orig.apply(this, arguments); if (pitRun) pitPush(ent, radius, dt); }; })(pushOutOfHouses);
+worldDraw.push(function () { return pitRun && pitHouse ? [{ y: pitHouse.y, f: drawPitHouse }] : []; });
+function drawPitHouse() {
+  const h = pitHouse; if (!h) return;
+  drawHouse(h);
+  const near = Math.hypot(player.x - h.x, player.y - (h.y + 8)) < 150, p = 0.5 + 0.5 * Math.sin(time * 4);
+  ctx.save(); ctx.translate(h.x, h.y);
+  drawGlow(0, -30, 90, '#ffd43b', 0.16 + 0.1 * p); // lantern light
+  ctx.fillStyle = '#5c3a21'; ctx.fillRect(40, -70, 3, 40); ctx.fillStyle = '#ffd76a'; ctx.beginPath(); ctx.arc(41, -30, 6 + p, 0, TAU); ctx.fill(); // lantern post
+  ctx.font = '700 13px Georgia,serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lab = 'MERCHANT', w2 = ctx.measureText(lab).width + 18;
+  ctx.fillStyle = 'rgba(30,16,6,.85)'; ctx.fillRect(-w2 / 2, -112, w2, 20); ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 1; ctx.strokeRect(-w2 / 2, -112, w2, 20); ctx.fillStyle = '#ffe9b0'; ctx.fillText(lab, 0, -102);
+  if (near) { ctx.strokeStyle = `rgba(255,215,106,${0.5 + 0.4 * p})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 22, 46 + 6 * p, 16 + 2 * p, 0, 0, TAU); ctx.stroke(); }
+  ctx.restore();
+}
+drawMinimap = (function (orig) {
+  return function () {
+    orig.apply(this, arguments);
+    if (!pitRun || !pitHouse || state === 'title') return;
+    const sx = 150 / WORLD_W, sy = 117 / WORLD_H, p = 0.5 + 0.5 * Math.sin(time * 4);
+    mctx.fillStyle = '#ffd76a'; mctx.fillRect(pitHouse.x * sx - 4, pitHouse.y * sy - 4, 8, 8); mctx.strokeStyle = `rgba(255,215,106,${0.4 + 0.5 * p})`; mctx.lineWidth = 1.5; mctx.strokeRect(pitHouse.x * sx - 6, pitHouse.y * sy - 6, 12, 12);
+  };
+})(drawMinimap);
+
+// ---- the merchant's wares ----
+function pitRollOffer() {
+  const pool = UPGRADES.filter(u => u.id !== 'squad' && ((player.upg && player.upg[u.id]) || 0) < Math.min(u.max, PIT_BLESS_RANK));
+  pool.sort(() => Math.random() - 0.5); pitOffer = pool.slice(0, 2).map(u => ({ id: u.id, bought: false }));
+}
+function pitHealPrice() { return 20 + 6 * wave; }
+function pitFortPrice() { return 55 + 8 * wave + 35 * pitFort; }
+function pitBlessPrice(id) { return 60 + 30 * ((player.upg && player.upg[id]) || 0) + 6 * wave; }
+function pitLogPrice() { return 6 + Math.floor(wave / 2); }
+function pitShopHtml() {
+  const rows = [], row = (key, name, desc, price, ok) => `<button class="ps-row${ok ? '' : ' off'}" data-k="${key}"><span><b>${name}</b><small>${desc}</small></span><em>${price}</em></button>`;
+  const hurt = player.hp < player.maxHp, hp = pitHealPrice(), fp = pitFortPrice();
+  rows.push(row('heal', '🧪 Healing Draught', 'Restore half your health', hp + ' G', hurt && gold >= hp));
+  rows.push(row('fort', '❤️ Fortify', '+25 maximum health (' + pitFort + ' / ' + PIT_FORT_MAX + ' bought)', pitFort >= PIT_FORT_MAX ? 'SOLD OUT' : fp + ' G', pitFort < PIT_FORT_MAX && gold >= fp));
+  pitOffer.forEach((o, i) => { const u = UPGRADES.find(x => x.id === o.id), pr = pitBlessPrice(o.id), rk = (player.upg && player.upg[o.id]) || 0; const ok = !o.bought && pitBless < PIT_BLESS_MAX && gold >= pr && rk < PIT_BLESS_RANK; rows.push(row('b' + i, u.icon + ' ' + u.title, u.desc + ' (rank ' + (rk + 1) + ')', o.bought ? 'BOUGHT' : pitBless >= PIT_BLESS_MAX ? 'LIMIT' : pr + ' G', ok)); });
+  rows.push(row('logs', '🪵 Sell Logs', wood > 0 ? 'Sell ' + wood + ' log' + (wood > 1 ? 's' : '') + ' at ' + pitLogPrice() + ' G each' : 'Fell trees for logs, then sell them here', wood > 0 ? '+' + wood * pitLogPrice() + ' G' : '—', wood > 0));
+  return `<div class="ps-wrap"><h2>THE PIT MERCHANT</h2><div class="ps-gold">${Math.floor(gold)} GOLD</div><p class="ps-note">Blessings here stop at rank ${PIT_BLESS_RANK}, six a hunt (${pitBless} bought). A new place every wave.</p>${rows.join('')}<button class="ps-go" id="ps-go">BACK TO THE PIT</button></div>`;
+}
+function pitBuy(k) {
+  if (k === 'heal') { const p = pitHealPrice(); if (player.hp < player.maxHp && gold >= p) { gold -= p; player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.5)); sfx('upgrade'); return true; } }
+  else if (k === 'fort') { const p = pitFortPrice(); if (pitFort < PIT_FORT_MAX && gold >= p) { gold -= p; pitFort++; player.maxHp += 25; player.hp += 25; sfx('upgrade'); return true; } }
+  else if (k === 'logs') { if (wood > 0) { gold += wood * pitLogPrice(); wood = 0; sfx('coin'); return true; } }
+  else if (k[0] === 'b') { const o = pitOffer[+k.slice(1)]; if (o && !o.bought && pitBless < PIT_BLESS_MAX && ((player.upg && player.upg[o.id]) || 0) < PIT_BLESS_RANK) { const p = pitBlessPrice(o.id); if (gold >= p) { gold -= p; o.bought = true; pitBless++; applyUpgrade(o.id); sfx('upgrade'); return true; } } }
+  return false;
+}
+function renderPitShop() {
+  const el = $('pit-shop'); if (!el) return; el.innerHTML = pitShopHtml();
+  try { el.querySelectorAll('.ps-row').forEach(b => { b.onclick = () => { if (pitBuy(b.getAttribute('data-k'))) renderPitShop(); else sfx('block'); }; }); } catch (e) {}
+  const go = $('ps-go'); if (go) go.onclick = closePitShop;
+}
+function openPitShop() { if (!pitRun || state !== 'play') return; state = 'pitshop'; renderPitShop(); $('pit-shop').style.display = 'flex'; $('pit-shop').scrollTop = 0; sfx('upgrade'); }
+function closePitShop() { const el = $('pit-shop'); if (el) el.style.display = 'none'; if (state === 'pitshop') state = 'play'; if (pitHouse) pitHouse.armed = false; }
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('keydown', e => { if (state === 'pitshop' && (e.code === 'Escape' || e.code === 'Enter')) { closePitShop(); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+stepSimulation = (function (orig) {
+  return function (dt) {
+    const r = orig.apply(this, arguments);
+    if (pitRun && pitHouse && state === 'play') {
+      const d = Math.hypot(player.x - pitHouse.x, player.y - (pitHouse.y + 8));
+      if (d > 170) pitHouse.armed = true; // walk away once, and the door opens again
+      else if (d < 74 && pitHouse.armed !== false) { openPitShop(); }
+    }
+    return r;
+  };
+})(stepSimulation);
+
+// ---- HUD chip ----
+updateHUD = (function (orig) {
+  return function () {
+    orig.apply(this, arguments);
+    const el = $('pit-chip'); if (!el) return;
+    if (pitRun && state !== 'title') { el.style.display = 'block'; el.textContent = 'THE PIT · WAVE ' + wave + (pitCurses.length ? ' · ☠ ' + pitCurses.length : ''); } else el.style.display = 'none';
+  };
+})(updateHUD);
+
+// ---- the record: best of the day, shared as a trail ----
+function pitTrailStr(died) { let t = ''; for (let i = 0; i < Math.max(0, wave - 1); i++) t += pitTrail[i] || 'g'; return t + (died ? 'x' : (pitTrail[wave - 1] || 'g')); }
+function pitBestToday() { return meta.daily && meta.daily.d === dayNum() ? meta.daily : null; }
+function pitRecord(died) {
+  if (!pitRun) return false;
+  const cur = { d: pitRun, w: wave, k: kills, c: pitCurses.length, t: pitTrailStr(died !== false) }, b = meta.daily;
+  const better = !b || b.d !== cur.d || cur.w > b.w || (cur.w === b.w && cur.k > b.k);
+  if (better) { meta.daily = cur; saveMeta(); }
+  return better;
+}
+const PIT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function pitDate(d) { const x = new Date(d * 864e5); return x.getUTCDate() + ' ' + PIT_MONTHS[x.getUTCMonth()]; }
+function pitResultText(r) {
+  r = r || pitBestToday(); if (!r) return '';
+  let rows = [], t = r.t || ''; if (t.length > 63) t = t.slice(0, 62) + 'x';
+  for (let i = 0; i < t.length; i += 9) rows.push(t.slice(i, i + 9).split('').map(c => PIT_GLYPH[c] || '🟩').join(''));
+  return '🕳️ Sword & Dragon · The Pit ' + pitDate(r.d) + '\nWave ' + r.w + ' · ' + r.k + ' slain' + (r.c ? ' · ☠ ' + r.c + ' curse' + (r.c > 1 ? 's' : '') : '') + '\n' + rows.join('\n') + '\nSame pit for everyone. How deep can you go?';
+}
+function pitShareUrl(r) { return BASE_URL + '#duel=' + r.w + '.sword.' + r.k; }
+async function sharePit() {
+  const r = pitBestToday(); if (!r) return;
+  const text = pitResultText(r), url = pitShareUrl(r);
+  try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + '\n' + url); pitMsg('✔ Result copied. Paste it anywhere.'); } catch (e) { pitMsg('Copy this: ' + text.replace(/\n/g, ' ')); }
+}
+function pitMsg(m) { const el = $('pit-msg'); if (el) el.textContent = m; }
+renderGameOver = (function (orig) {
+  return function () {
+    const r = orig.apply(this, arguments);
+    if (pitRun) {
+      const better = pitRecord(), el = $('gameover-stats');
+      runCardText = pitResultText(meta.daily && meta.daily.d === pitRun ? meta.daily : null) || runCardText;
+      if (el) el.textContent = (el.textContent ? el.textContent + ' • ' : '') + '🕳️ The Pit: ' + (better ? 'best of the day' : 'best stands at wave ' + (pitBestToday() || { w: wave }).w);
+    }
+    return r;
+  };
+})(renderGameOver);
+
+// ---- save codes: streak, freezes and today's best travel with the legend ----
+loadCode = (function (orig) {
+  return function (str) {
+    const ok = orig.apply(this, arguments); if (!ok) return ok;
+    try {
+      const o = JSON.parse(atob((str || '').trim())), m = o && o.m || {}, num = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v)) || 0));
+      if ('streak' in m) meta.streak = num(m.streak, 9999);
+      if ('lastDay' in m) meta.lastDay = Math.min(num(m.lastDay, 1e6), dayNum());
+      if ('freezes' in m) meta.freezes = num(m.freezes, FREEZE_MAX);
+      const dl = m.daily; if (dl && typeof dl === 'object' && typeof dl.t === 'string' && /^[gcrx]{0,200}$/.test(dl.t)) meta.daily = { d: num(dl.d, 1e6), w: num(dl.w, 9999), k: num(dl.k, 99999), c: num(dl.c, 999), t: dl.t };
+      saveMeta();
+    } catch (e) {}
+    return ok;
+  };
+})(loadCode);
+
+// ---- the title: THE PIT panel ----
+function pitCountdown() {
+  const next = (dayNum() + 1) * 864e5 + new Date().getTimezoneOffset() * 60000, ms = Math.max(0, next - Date.now()), h = Math.floor(ms / 36e5), m = Math.floor((ms % 36e5) / 6e4);
+  return h + 'h ' + (m < 10 ? '0' : '') + m + 'm';
+}
+function pitDayRdy() { return dailyReady() ? '🌅 FIRST HUNT +' + dailyBonus() + ' EMBERS' : '✔ DAILY BONUS CLAIMED'; }
+function pitPanelHtml() {
+  const b = pitBestToday(), st = streakNow(), fz = meta.freezes || 0, trail = b ? (b.t || '').split('').map(c => PIT_GLYPH[c] || '').join('') : '';
+  return `<div class="tm-ph">THE PIT · ${pitDate(dayNum())}</div>
+    <div class="tm-pd">One arena, wave after wave, and how long can you last. Every wave brings more foes, more health and more bite, and every third wave a curse falls on the pit for good. Same pit for every hunter today.</div>
+    <div class="omen dly"><div class="omen-h"><span>THE RULES OF THE PIT</span><em>${pitDayRdy()}</em></div>
+      <div class="omen-b"><div><small>No villages, quests or blessing screens. One unbreakable merchant's house stands in the arena, in a new place each wave: walk to its door for draughts, extra health, a few low-level blessings and to sell logs. Fell trees for gold and build walls to hold the line.</small></div></div></div>
+    <div class="tm-brief" style="margin-top:12px"><div class="tm-stat"><b>${b ? 'WAVE ' + b.w : '—'}</b><span>BEST TODAY</span></div><div class="tm-stat"><b>${b ? b.k : '—'}</b><span>SLAIN</span></div>
+      <div class="tm-stat"><b>🔥 ${st}</b><span>DAY STREAK</span></div><div class="tm-stat"><b>❄ ${fz} / ${FREEZE_MAX}</b><span>FROST FREEZES</span></div></div>
+    ${b ? `<div class="dly-trail" aria-label="Waves survived">${trail}</div>` : ''}
+    <div class="tm-pd" style="margin-top:10px">Your best descent of the day counts; fall and enter again. A Frost Freeze mends one missed day so your streak holds (one is earned every 7th day). The next pit opens in ${pitCountdown()}.</div>
+    <div class="hire-seg" style="margin-top:12px"><button class="hire-n on" id="pit-go">ENTER THE PIT</button>${b ? '<button class="hire-n" id="pit-share">SHARE RESULT</button>' : ''}</div>
+    <div class="tm-pd" id="pit-msg" style="margin-top:8px;min-height:1.2em"></div>`;
+}
+if (!MENU.some(m => m.id === 'pit')) MENU.push({ id: 'pit', label: 'THE PIT', sub: 'Today\'s descent: wave on wave, how long can you last?' }); // last in the list; the Hunt Briefing carries a card that opens it
+renderMenu = (function (orig) {
+  return function () {
+    orig.apply(this, arguments);
+    const it = MENU[menuIdx]; if (!it || state !== 'title') return;
+    const p = $('menu-panel');
+    if (it.id === 'pit') {
+      p.innerHTML = pitPanelHtml() + '<button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>';
+      const g = $('pit-go'); if (g) g.onclick = () => { initAudio(); enterPit(); };
+      const s = $('pit-share'); if (s) s.onclick = () => { uiTone(660); sharePit(); };
+      const bk = $('tm-back'); if (bk) bk.onclick = () => { panelFocus = false; menuIdx = 0; uiTone(400); renderMenu(); };
+    } else if (it.id === 'play') {
+      try {
+        const om = p.querySelector('.omen'), b = pitBestToday();
+        if (om && om.insertAdjacentHTML) {
+          om.insertAdjacentHTML('afterend', `<div class="omen dly"><div class="omen-h"><span>THE PIT</span><em>${b ? 'BEST TODAY · WAVE ' + b.w : 'NOT YET ENTERED'}${streakNow() ? ' · 🔥 ' + streakNow() : ''}</em></div><div class="omen-b"><div><small>Today's descent: one arena, wave on wave, how long can you last?</small></div><button id="pit-tease" class="hire-n">ENTER ▸</button></div></div>`);
+          const t = $('pit-tease'); if (t) t.onclick = () => { menuIdx = MENU.findIndex(m => m.id === 'pit'); panelFocus = true; uiTone(660); renderMenu(); };
+        }
+      } catch (e) {}
+    }
+  };
+})(renderMenu);
+menuKey = (function (orig) {
+  return function (e) {
+    if (state === 'title' && !beginning && panelFocus && MENU[menuIdx] && MENU[menuIdx].id === 'pit' && (e.code === 'Enter' || e.code === 'Space')) { initAudio(); enterPit(); return; }
+    return orig.apply(this, arguments);
+  };
+})(menuKey);
+
+// leaving the pit mid-wave keeps your best too; the pause screen says the pit is not saved
+cashOutRun = (function (orig) { return function () { if (pitRun && state !== 'gameover') { try { pitRecord(false); } catch (e) {} } return orig.apply(this, arguments); }; })(cashOutRun);
+togglePause = (function (orig) {
+  return function () {
+    const r = orig.apply(this, arguments);
+    if (pitRun && state === 'paused') { const n = $('pause-note'); if (n) n.textContent = 'The Pit is not saved: leaving ends your descent and pays your embers.'; }
+    return r;
+  };
+})(togglePause);

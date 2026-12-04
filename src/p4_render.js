@@ -102,6 +102,7 @@ function render() {
   for (const f of fires) dr.push({ y: f.y, f: () => drawFire(f) });
   for (const t of towers) dr.push({ y: t.y, f: () => drawTower(t) });
   for (const pk of pickups) dr.push({ y: pk.y, f: () => drawPickup(pk) });
+  for (const fn of worldDraw) { const xs = fn(); if (xs) for (const o of xs) dr.push(o); } // Pit house, Trial props
   if (village) {
     for (const h of village.houses) dr.push({ y: h.y, f: () => drawHouse(h) });
     for (const v of village.villagers) dr.push({ y: v.y, f: () => drawVillager(v) });
@@ -681,6 +682,7 @@ function drawDagger(bf, glow) {
 
 // drawDragon lives in p6e_beasts.js (articulated, lit wyrm)
 
+var worldDraw = []; // functions returning extra depth-sorted { y, f } entries for the world
 function drawHouse(h) {
   ctx.save(); ctx.translate(h.x, h.y);
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0, 10, 52, 18, 0, 0, TAU); ctx.fill();

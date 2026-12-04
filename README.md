@@ -42,7 +42,7 @@ Your weapon attacks automatically. Arrows and fireballs are not turned aside on 
 
 ## Features
 
-- **The Daily Hunt:** one hunt a day that is the same road for every hunter: the Longsword, the day's Omen, no Pact and no provisions, with the wave makeup, rare hunts, heralds, merchant stock, blessings and roads drawn from the date's seed (how a fight goes is still down to you). Ride as often as you like; your best run of the day is kept and shares as a Wordle-style trail (🟩 wave, 🟥 blood moon, 🐉 dragon, 🏘 village, 💀 the fall) with a challenge link. Your day streak now has **Frost Freezes**: one mends a missed day, you earn one on every 7th day (hold two). Nothing leaves the device.
+- **The Pit (the daily game):** a different game from the hunt: one fixed arena, wave after wave, and how long can you last. Everything grows with every wave (more foes, more health, more bite, faster spawns) and every third wave a curse falls on the pit for good. The arena and the curses come from the date, so every hunter faces the same pit. There are no villages, quests or blessing screens: one unbreakable merchant's house stands in the arena, in a new place each wave. Walk to its door for healing draughts, extra health (+25, up to six times), a few low-level blessings (rank 3 at most, six a hunt) and to sell logs; you can still fell trees for gold and build walls. Your best descent of the day is kept and shares as a Wordle-style trail (🟩 wave, 🟪 curse wave, 💀 the fall). Your day streak has **Frost Freezes**: one mends a missed day, and you earn one on every 7th day (hold two). A pit death is not the hunt's: no nemesis, grave or fallen hero. Nothing leaves the device.
 - **The Heir's Grave:** a fallen hero is buried where they died. When a later hero reaches that wave, the grave stands in the field with an ember glow, a minimap marker and an arrow. Walk onto it for a third of the gold they carried, a rank of their finest blessing for the rest of the run and a mending. The title's briefing tells you where a hero lies. One grave waits at a time (a later fall replaces it only if it went as far), your own run can't collect the grave it just made, and the Daily Hunt has none.
 - **The Ballad:** every run is a story. Your hero has a name and is one of a line (Cedric of Brackenridge, the third of the line). A bard turns the most notable thing in each wave (a dragon slain, a village saved or burnt, a named beast, a close call) into a verse, inked across the blessing screen. When you fall, the whole song is written out as an illuminated manuscript with an epithet you earned (the Wyrm-Slayer, the Tail-Cutter, the Brief), the blow that ended it, and the heir who takes up the sword next. Share the ballad as text. It survives run saves.
 - **The Reclaiming:** the foe that kills you becomes your nemesis and steals your best piece of gear. Slay it in a later run and your stolen relic plants itself in the ground as a burning shrine; the wave will not end until you walk to it (an arrow, a minimap beacon and a prompt lead the way). Reach it and the relic rises to your hand, then a card sets it beside what you carry, stat by stat: wield it again, or keep your current piece and sell the relic.
@@ -138,7 +138,7 @@ src/              Source parts, concatenated in order by build.sh
   p8h_wartable.js The War Table: move, resize and regrip the command wheel
   p8i_keys.js     Controls panel: key sets, key bindings, controller column, War Table from the title
   p8k_pad.js      Controllers: Gamepad API play, menu focus ring, remappable buttons
-  p8l_daily.js    The Daily Hunt: seeded shared run, best of the day, share trail, Frost Freeze streak
+  p8l_pit.js      The Pit: the daily arena survival game, curses, merchant house, best of the day, Frost Freeze streak
   p8m_grave.js    The Heir's Grave: the fallen wait on the wave they reached, with gold and a blessing echo
   p7_start.js     Game start-up
 build.sh          Assembles src/ into index.html
@@ -146,7 +146,7 @@ tests/sim7.js     Headless simulation test (Node.js)
 tests/wood7.js    Headless timber scenario test (chop, haul, repair, regrow)
 tests/saga7.js    Headless run-save test (waystone, resume, carry link, death)
 tests/scroll7.js  Headless save-scroll test (file round trip, old codes and links, junk refused)
-tests/daily7.js   Headless daily-hunt test (seeded road, rules, record, saga, save code, freezes)
+tests/pit7.js     Headless pit test (rules, growth, curses, merchant house and shop, record, freezes)
 tests/grave7.js   Headless heir's-grave test (record, echo, replacement, claim, dailies, save codes)
 tests/seal7.js    Headless bound-save-file test (pick once, silent overwrite, autosave, permission, change, unbind)
 tests/towns7.js   Headless two-town test (layout, raids, wave length)

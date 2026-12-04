@@ -21,7 +21,7 @@ function graveEcho() { // the fallen hero's finest blessing that still has a ran
   return best;
 }
 function graveRecord() {
-  if (dailyRun || wave < GRAVE_MIN_WAVE) return null;
+  if (pitRun || wave < GRAVE_MIN_WAVE) return null;
   let name = 'A fallen hero'; try { if (typeof balladTitle === 'function' && ballad) name = balladTitle() || name; } catch (e) {}
   const killer = fall && fall.last && fall.last.n ? fall.last.n : '';
   const g = graveClean({ w: wave, x: player.x, y: player.y, gold: Math.min(5000, Math.max(15 + 5 * wave, Math.round(gold * 0.3))), echo: graveEcho(), name, killer, run: runId });
@@ -46,7 +46,7 @@ startWave = (function (orig) {
     const r = orig.apply(this, arguments);
     grave = null;
     const g = meta.grave;
-    if (g && !dailyRun && g.run !== runId && g.w === w) { const p = graveSpot(g); grave = Object.assign({}, g, { x: p.x, y: p.y, t0: time, claimed: false }); }
+    if (g && !pitRun && g.run !== runId && g.w === w) { const p = graveSpot(g); grave = Object.assign({}, g, { x: p.x, y: p.y, t0: time, claimed: false }); }
     return r;
   };
 })(startWave);

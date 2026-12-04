@@ -49,7 +49,7 @@ run('wave=8;startWave(8)');ok(run('grave')===null,'it is gone once taken');
 run('meta.grave={w:4,x:300,y:300,gold:80,echo:"vamp",name:"Test",killer:"",run:"old"}');run('state="play";wave=4;startWave(4);player.upg.vamp=5;gold=0;player.x=grave.x;player.y=grave.y');for(let i=0;i<3;i++)step();
 ok(run('gold')>=80&&run('player.upg.vamp')===5,'a maxed blessing is not pushed past its end');
 // dailies have no graves
-run('meta.grave={w:4,x:300,y:300,gold:80,echo:"",name:"Test",killer:"",run:"old"};dailyArm=true;resetGame()');run('wave=4;startWave(4)');ok(run('grave')===null,'no grave in the daily');
+run('meta.grave={w:4,x:300,y:300,gold:80,echo:"",name:"Test",killer:"",run:"old"};pitArm=true;resetGame()');run('wave=4;startWave(4)');ok(run('grave')===null,'no grave in the daily');
 run('wave=9;player.hp=1;player.invuln=0;state="play";damagePlayer(9999,player.x+30,player.y)');ok(run('meta.grave.w')===4,'a daily fall buries no one');
 // save codes
 run('meta.grave={w:6,x:400,y:500,gold:120,echo:"cleave",name:"Cedric the Brief",killer:"a Brute",run:"x"};meta.graves=2;__c=metaCode()');

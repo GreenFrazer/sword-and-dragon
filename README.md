@@ -138,12 +138,16 @@ src/              Source parts, concatenated in order by build.sh
   p8h_wartable.js The War Table: move, resize and regrip the command wheel
   p8i_keys.js     Controls panel: key sets, key bindings, controller column, War Table from the title
   p8k_pad.js      Controllers: Gamepad API play, menu focus ring, remappable buttons
+  p8l_daily.js    The Daily Hunt: seeded shared run, best of the day, share trail, Frost Freeze streak
+  p8m_grave.js    The Heir's Grave: the fallen wait on the wave they reached, with gold and a blessing echo
   p7_start.js     Game start-up
 build.sh          Assembles src/ into index.html
 tests/sim7.js     Headless simulation test (Node.js)
 tests/wood7.js    Headless timber scenario test (chop, haul, repair, regrow)
 tests/saga7.js    Headless run-save test (waystone, resume, carry link, death)
 tests/scroll7.js  Headless save-scroll test (file round trip, old codes and links, junk refused)
+tests/daily7.js   Headless daily-hunt test (seeded road, rules, record, saga, save code, freezes)
+tests/grave7.js   Headless heir's-grave test (record, echo, replacement, claim, dailies, save codes)
 tests/seal7.js    Headless bound-save-file test (pick once, silent overwrite, autosave, permission, change, unbind)
 tests/towns7.js   Headless two-town test (layout, raids, wave length)
 tests/mount7.js   Headless warhorse test (summon, gallop, charge, dazed, tree dismount)

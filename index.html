@@ -1851,7 +1851,7 @@ function triggerUlt() {
   if (state !== 'play' || player.ult < 100) return;
   player.ult = 0; ultReadyShown = false;
   const star = comboReady('cast', 'star'); noteMove('ult'); if (star) comboMove('Starcall', '#b197fc');
-  const n = Math.round((10 + 3 * (player.upg.arcane || 0)) * (player.evo && player.evo.comet ? 2 : 1) * (star ? 1.5 : 1)), dmg = Math.round(60 + atkDmg() * 1.4);
+  const n = Math.round((10 + arcaneMeteors() * (player.upg.arcane || 0)) * (player.evo && player.evo.comet ? 2 : 1) * (star ? 1.5 : 1)), dmg = Math.round(60 + atkDmg() * 1.4);
   const targets = enemies.filter(e => !e.flying); stormId++;
   for (let i = 0; i < n; i++) {
     let x, y;
@@ -2293,6 +2293,7 @@ function closeMerchant() {
   $('merchant-modal').style.display = 'none'; wave++; state = 'play'; inscribeSaga(wave); startWave(wave); sfx('wave');
 }
 $('merchant-go').addEventListener('click', closeMerchant);
+function arcaneMeteors() { return 3; } // extra meteors per Arcane Surge rank (the Pit's merchant sells a gentler one)
 function applyUpgrade(id) {
   player.upg[id] = (player.upg[id] || 0) + 1;
   // per-rank values before the Mastery change are recorded in docs/POWER_LEDGER.md
@@ -12174,12 +12175,18 @@ const PIT_FORT_HP = 12;
 function pitHalfUpgrade(id) {
   const before = {}; for (const k in player) if (typeof player[k] === 'number') before[k] = player[k];
   applyUpgrade(id);
+  const rk = (player.upg && player.upg[id]) || 1;
   for (const k in before) {
     if (k === 'swordTier' || k === 'lightning' || typeof player[k] !== 'number' || player[k] === before[k]) continue;
     const half = before[k] + (player[k] - before[k]) / 2; player[k] = Number.isInteger(before[k]) && Number.isInteger(player[k]) ? Math.round(half) : half;
   }
+  if (id === 'arcane') player.ultGain = before.ultGain * 1.05; // 5% faster charge, and one more meteor (arcaneMeteors)
+  if (id === 'dmg' && rk % 2 === 0) player.swordTier = before.swordTier; // a sword tier on every other rank
+  if (id === 'lightning' && rk % 2 === 0) player.lightning = before.lightning; // a spark target on every other rank
   if (player.hp > player.maxHp) player.hp = player.maxHp;
 }
+arcaneMeteors = (function (orig) { return function () { return pitRun ? 1 : orig.apply(this, arguments); }; })(arcaneMeteors);
+const PIT_DESC = { arcane: 'Meteor Storm charges 5% faster and drops 1 more meteor', lightning: 'Attacks chain a spark of lightning (+1 target on every other level)', dmg: '+7.5% Sword Damage & +1 Sword Tier on every other rank' };
 function pitHalfDesc(d) { return String(d).replace(/(\d+(?:\.\d+)?)%/g, (m, n) => { const v = +n / 2; return (Number.isInteger(v) ? v : v.toFixed(1)) + '%'; }); }
 function pitHealPrice() { return 20 + 6 * wave; }
 function pitFortPrice() { return 55 + 8 * wave + 17 * pitFort; }
@@ -12190,7 +12197,7 @@ function pitShopHtml() {
   const hurt = player.hp < player.maxHp, hp = pitHealPrice(), fp = pitFortPrice();
   rows.push(row('heal', '🧪 Healing Draught', 'Restore a quarter of your health', hp + ' G', hurt && gold >= hp));
   rows.push(row('fort', '❤️ Fortify', '+' + PIT_FORT_HP + ' maximum health (' + pitFort + ' / ' + PIT_FORT_MAX + ' bought)', pitFort >= PIT_FORT_MAX ? 'SOLD OUT' : fp + ' G', pitFort < PIT_FORT_MAX && gold >= fp));
-  pitOffer.forEach((o, i) => { const u = UPGRADES.find(x => x.id === o.id), pr = pitBlessPrice(o.id), rk = (player.upg && player.upg[o.id]) || 0; const ok = !o.bought && pitBless < PIT_BLESS_MAX && gold >= pr && rk < PIT_BLESS_RANK; rows.push(row('b' + i, u.icon + ' ' + u.title, pitHalfDesc(u.desc) + ' (rank ' + (rk + 1) + ')', o.bought ? 'BOUGHT' : pitBless >= PIT_BLESS_MAX ? 'LIMIT' : pr + ' G', ok)); });
+  pitOffer.forEach((o, i) => { const u = UPGRADES.find(x => x.id === o.id), pr = pitBlessPrice(o.id), rk = (player.upg && player.upg[o.id]) || 0; const ok = !o.bought && pitBless < PIT_BLESS_MAX && gold >= pr && rk < PIT_BLESS_RANK; rows.push(row('b' + i, u.icon + ' ' + u.title, (PIT_DESC[u.id] || pitHalfDesc(u.desc)) + ' (rank ' + (rk + 1) + ')', o.bought ? 'BOUGHT' : pitBless >= PIT_BLESS_MAX ? 'LIMIT' : pr + ' G', ok)); });
   rows.push(row('logs', '🪵 Sell Logs', wood > 0 ? 'Sell ' + wood + ' log' + (wood > 1 ? 's' : '') + ' at ' + pitLogPrice() + ' G each' : 'Fell trees for logs, then sell them here', wood > 0 ? '+' + wood * pitLogPrice() + ' G' : '—', wood > 0));
   return `<div class="ps-wrap"><h2>THE PIT MERCHANT</h2><div class="ps-gold">${Math.floor(gold)} GOLD</div><p class="ps-note">Blessings here stop at rank ${PIT_BLESS_RANK}, six a hunt (${pitBless} bought). A new place every wave.</p>${rows.join('')}<button class="ps-go" id="ps-go">BACK TO THE PIT</button></div>`;
 }

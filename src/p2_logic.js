@@ -307,7 +307,7 @@ function triggerUlt() {
   if (state !== 'play' || player.ult < 100) return;
   player.ult = 0; ultReadyShown = false;
   const star = comboReady('cast', 'star'); noteMove('ult'); if (star) comboMove('Starcall', '#b197fc');
-  const n = Math.round((10 + 3 * (player.upg.arcane || 0)) * (player.evo && player.evo.comet ? 2 : 1) * (star ? 1.5 : 1)), dmg = Math.round(60 + atkDmg() * 1.4);
+  const n = Math.round((10 + arcaneMeteors() * (player.upg.arcane || 0)) * (player.evo && player.evo.comet ? 2 : 1) * (star ? 1.5 : 1)), dmg = Math.round(60 + atkDmg() * 1.4);
   const targets = enemies.filter(e => !e.flying); stormId++;
   for (let i = 0; i < n; i++) {
     let x, y;
@@ -749,6 +749,7 @@ function closeMerchant() {
   $('merchant-modal').style.display = 'none'; wave++; state = 'play'; inscribeSaga(wave); startWave(wave); sfx('wave');
 }
 $('merchant-go').addEventListener('click', closeMerchant);
+function arcaneMeteors() { return 3; } // extra meteors per Arcane Surge rank (the Pit's merchant sells a gentler one)
 function applyUpgrade(id) {
   player.upg[id] = (player.upg[id] || 0) + 1;
   // per-rank values before the Mastery change are recorded in docs/POWER_LEDGER.md

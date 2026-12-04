@@ -168,7 +168,7 @@ tests/bodies7.js  Headless solid-bodies test (shoving, wyrm footprint, dash thud
 tests/house7.js   Headless solid-house and dragon-fire test
 tests/parry7.js   Headless parry test (timing, reflection, no cooldown)
 tests/shop7.js    Headless merchant, blessings and armoury gate test
-tests/halls7.js   Headless title menu, Pit card, Codex and merchant counter test
+tests/halls7.js   Headless test of the reworked screens: menu, Pit, Codex, merchants, game over, blessings, pause, Forge, saves
 ```
 
 `theme.css` is kept as a separate reference; the build uses the copy already inlined in `p0_head.html`, so edit both if you change styles.

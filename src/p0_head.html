@@ -452,6 +452,36 @@
   .pz-row .btn-restart { flex: 1; margin: 0; min-height: 40px; padding: 8px 4px; font-size: 11px; letter-spacing: .12em; line-height: 1.15; clip-path: none; transform: none; }
   #pause-modal .pz-row #quit-btn { background: linear-gradient(180deg, #8c93a6, #4a4f5e); }
   #pz-quit { margin-top: 6px; font-family: Georgia, serif; font-style: italic; font-size: 11.5px; color: #b5a995; max-width: 460px; text-align: center; } #pz-quit b { font-style: normal; color: var(--gold); }
+  /* the Forge: the anvil (hero + the hunt you will start), now → next tempers, masterwork goals, hold to strike */
+  .fg-anvil { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; padding: 6px 12px 8px 4px; background: radial-gradient(ellipse at 18% 90%, rgba(255,122,26,0.22), rgba(0,0,0,0.35) 60%); border: 1px solid #3a2e2a; border-top: 2px solid var(--ember); }
+  #fg-cv { width: 88px; height: 94px; flex: none; }
+  .fg-k { font-size: 9px; letter-spacing: .26em; color: #c9a87a; margin-bottom: 5px; }
+  .fg-sheet { grid-template-columns: repeat(2, 1fr); } .fg-sheet .us-c:last-child { grid-column: 1 / -1; }
+  .fg-purse { margin-top: 6px; font-family: Georgia, serif; font-style: italic; font-size: 12px; color: #cbbfae; } .fg-purse b { font-style: normal; color: var(--gold); }
+  .fg-pd { margin: 0 0 10px; }
+  .tm-f.fg-r, .tm-f.fg-p { position: relative; }
+  .tm-f.rec { border-color: #c98a3a; box-shadow: 0 0 18px rgba(255,122,26,0.18) inset; }
+  .fg-rec { position: absolute; top: -8px; left: 10px; padding: 1px 8px; font-size: 9px; font-weight: 800; letter-spacing: .2em; color: #1a0e06; background: linear-gradient(90deg, #ffb347, #ff7a1a); }
+  .tm-f.mx { opacity: .78; } .tm-f.mx svg { filter: drop-shadow(0 0 8px #ffd43b); }
+  .fg-d { display: block; margin-top: 2px; font-size: 12px; color: #a89c88; } .fg-d b { color: var(--bone); } .fg-d em { font-style: normal; color: #8d8272; } .fg-d i { font-style: normal; font-weight: 800; color: #69db7c; } .fg-d.done { color: #ffd43b; font-weight: 700; letter-spacing: .08em; }
+  .fg-lad { align-items: center; } .fg-star { flex: none; margin-left: 3px; font-size: 12px; line-height: 1; color: #4a3d3a; } .fg-star.on { color: #ffd43b; text-shadow: 0 0 8px #ffd43b; }
+  .tm-f .fmw u { text-decoration: none; font-style: normal; font-weight: 800; color: #ffd76a; }
+  .fg-hold { position: relative; overflow: hidden; display: inline-flex; flex-direction: column; align-items: center; gap: 1px; min-width: 112px; padding: 6px 12px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  .fg-hold::before { content: ''; position: absolute; inset: 0; width: 0; background: linear-gradient(90deg, rgba(255,122,26,0.15), rgba(255,215,106,0.55)); pointer-events: none; }
+  .fg-hold.heat::before { width: 100%; transition: width .55s linear; }
+  .fg-hold > span { position: relative; } .fg-hl { font-size: 9px; letter-spacing: .18em; opacity: .85; } .fg-c { display: inline-flex; align-items: center; gap: 3px; font-size: 15px; } .fg-c svg { width: 14px; height: 14px; }
+  .tm-f.packed { border-color: #69db7c; }
+  @media (max-width: 480px) { .fg-anvil { gap: 6px; } #fg-cv { width: 72px; height: 78px; } .tm-f > .fg-hold { justify-self: stretch; flex-direction: row; justify-content: center; gap: 10px; } }
+  /* SAVE & LOAD verdict, the Waystone's hero, the relic card's key hint only for keys */
+  .sv-v { display: grid; grid-template-columns: 34px 1fr; gap: 4px 10px; align-items: center; margin: 4px 0 12px; padding: 10px 12px; background: rgba(0,0,0,0.35); border: 1px solid #3a2e2a; border-left: 3px solid #69db7c; }
+  .sv-v.warn { border-left-color: #ffb347; background: linear-gradient(90deg, rgba(255,179,71,0.12), rgba(0,0,0,0.35)); } .sv-v.bad { border-left-color: #ff6b6b; background: linear-gradient(90deg, rgba(255,80,80,0.14), rgba(0,0,0,0.35)); }
+  .sv-ic { font-size: 26px; text-align: center; } .sv-v b { display: block; font-size: 13px; letter-spacing: .16em; color: #69db7c; } .sv-v.warn b { color: #ffb347; } .sv-v.bad b { color: #ff8787; }
+  .sv-v small { display: block; margin-top: 2px; font-family: Georgia, serif; font-style: italic; font-size: 12px; color: #cbbfae; line-height: 1.35; }
+  .sv-v #sv-now { grid-column: 1 / -1; margin-top: 6px; width: 100%; } .sv-v:has(#sv-now) ~ .tm-xfer #scr-save { display: none; }
+  .ws-top { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; padding: 4px 12px 4px 4px; background: radial-gradient(ellipse at 18% 90%, rgba(127,224,255,0.16), rgba(0,0,0,0.3) 60%); border: 1px solid #2e3a44; border-top: 2px solid #7fe0ff; }
+  #ws-cv { width: 76px; height: 84px; flex: none; } .ws-r { flex: 1; min-width: 0; }
+  .ws-next { font-size: 12.5px; font-weight: 800; letter-spacing: .06em; color: var(--bone); margin-bottom: 6px; } .ws-hp { width: 100%; }
+  @media (pointer: coarse) { .rl-key { display: none; } } body.inp-touch .rl-key { display: none; }
   @media (max-width: 520px) { .muster { grid-template-columns: 44% 1fr; gap: 4px 8px; padding-right: 8px; } .ms-nm { font-size: 16px; } .ms-ds { font-size: 11px; } .tm-st { grid-template-columns: 44px 1fr; } .ms-arr { width: 28px; } }
   .tm-stat { padding: 10px 12px; background: rgba(0,0,0,0.3); border-left: 2px solid var(--ember); } .tm-stat b { display: block; font-size: 20px; color: var(--gold); letter-spacing: 0.05em; } .tm-stat span { font-size: 10px; letter-spacing: 0.25em; color: #8d8272; }
   .tm-foot { margin-top: auto; padding-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11px; letter-spacing: 0.2em; color: #8d8272; }

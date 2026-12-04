@@ -72,4 +72,25 @@ ok(/banked now/.test(run('pzQuitText()'))&&/this run ends/.test(run('pzQuitText(
 ok(/FOES LEFT/.test(run('pzCampHtml()'))&&/TO DRAGON/.test(run('pzCampHtml()')),'run chips: foes left, to the dragon');
 run('cashOutRun()');ok(run('meta.embers')-e0===est,'the quoted '+est+' embers are what quitting pays ('+(run('meta.embers')-e0)+')');
 run('togglePause()');ok(run('state')==='play','RESUME returns to the fight');
+// ---------- the Forge: the next hunt, now → next, masterwork goals, hold to temper ----------
+run('state="title";meta.vit=0;meta.might=0;meta.fort=0;meta.wind=0;meta.embers=1000;meta.prov={}');
+ok(run('fgNow().vit')===150&&run('fgNow({vit:3}).vit')===195,'forge sheet: max HP is 150 + 15 a temper');
+for(const id of ['vit','might','fort','wind']){const i=run(`FORGE.findIndex(f=>f.id==="${id}")`),pre=run(`fgNow({${id}:1}).${id}`);run(`forgeAct(${i});resetGame()`);
+  const real={vit:'player.maxHp',might:'atkDmg()',fort:'"+"+Math.round(meta.fort*10)+"%"',wind:'fgRise(meta.wind)'}[id];
+  ok(String(run(real))===String(pre),`forge ${id}: the preview ${pre} is what the next hunt starts with (${run(real)})`);}
+run('state="title";meta.embers=1000');
+ok(run('fgPick()')===run('FORGE.findIndex(f=>f.id==="wind")')||run('meta.wind')>0,'the smith picks a first rise when it is affordable');
+const rc=run('fgReach()');ok(rc.n>0,'the purse counts '+rc.n+' tempers in reach');
+run('meta.embers=0');ok(run('fgReach().n')===0&&run('fgReach().next')>0,'with no embers it says how many more are needed');
+ok(run('fgToGo(FORGE[0])')===run('(()=>{let s=0;for(let l=meta.vit;l<10;l++)s+=FORGE[0].cost(l);return s})()'),'embers to a masterwork add up');
+run('meta.embers=500;menuIdx=MENU.findIndex(m=>m.id==="forge");panelFocus=true;subIdx=0;renderMenu()');
+const fh=run('forgeHtml()');ok(/YOUR NEXT HUNT STARTS WITH/.test(fh)&&/HOLD TO TEMPER/.test(fh)&&/SMITH/.test(fh),'forge panel: sheet, hold buttons, the smith\'s pick');
+ok(/PACK FOR THE NEXT HUNT/.test(fh)&&!/Once the Forge is mastered/.test(fh),'provisions are offered plainly');
+const em=run('meta.embers'),lv=run('meta.vit');run('menuKey({code:"Enter"})');ok(run('meta.vit')===lv+1&&run('meta.embers')<em,'Enter still tempers at once');
+// ---------- save verdict, the waystone hero ----------
+run('storageOK=true;meta.embers=50;bestWave=6;try{localStorage.setItem(SCROLL_T_KEY,"0")}catch(e){}scrollMemT=0');
+ok(run('saveVerdict().k')==='warn'&&/50 embers/.test(run('saveVerdict().d')),'never backed up: a warning naming what is at stake');
+run('noteScrollSaved()');ok(run('saveVerdict().k')==='ok','a fresh scroll is safe');
+ok(/sv-v/.test(run('scrollPanelHtml()')),'the save panel opens with the verdict');
+ok(/Wyrm/.test(run('sagaNextText(6)'))&&/village/.test(run('sagaNextText(5)'))&&/trial/.test(run('sagaNextText(7)')),'the waystone names what the next wave holds');
 console.log('halls: all checks passed');

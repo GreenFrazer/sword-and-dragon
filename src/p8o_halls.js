@@ -302,3 +302,166 @@ counterDraw = (function (orig) {
     heroPortrait(cv, { ent: COUNTER_ENT, k: player.weapon, tier: player.swordTier, lightning: player.lightning, swing: counterSwing, s: 1.55, ox: 0.46, oy: 0.95, glow: '#9ad1ff', dark: false });
   };
 })(counterDraw);
+
+// ---------- the Forge: the anvil, the hunt you will start, and tempers you hold to strike ----------
+// the panel used to be a price list; now it shows what the NEXT hunt starts with (the real numbers for the
+// weapon you carry), each temper as now → next, how far each masterwork is in tempers and embers, the
+// smith's pick, and a temper is struck by holding the button (a stray tap while scrolling spends nothing;
+// keyboard, pad and Enter still temper at once)
+const FG_HOLD = 0.55;
+let fgPv = -1, fgBurst = 0, fgSwing = 1;
+const fgRise = l => l >= 2 ? '70% + BLAST' : l ? '40% HP' : 'NONE';
+function fgNow(over) { // the starting numbers of the next hunt; over = {id: level} to look ahead
+  const L = id => over && over[id] != null ? over[id] : (meta[id] || 0), w = WEAPONS[selectedWeapon] || WEAPONS.sword;
+  return { vit: 150 + 15 * L('vit'), might: Math.round(Math.round(28 * w.dmg) * (1 + L('might') * 0.06)), fort: '+' + L('fort') * 10 + '%', wind: fgRise(L('wind')), mw: FORGE.filter(f => L(f.id) >= f.max).length + ' / ' + FORGE.length };
+}
+const FG_CELLS = [['vit', '❤', 'MAX HP'], ['might', '⚔', 'DAMAGE'], ['fort', '🪙', 'GOLD'], ['wind', '↺', 'RISE'], ['mw', '★', 'MASTERWORKS']];
+function fgSheet(i) {
+  const f = FORGE[i], n = fgNow(), lv = f ? (meta[f.id] || 0) : 0, nx = f && lv < f.max ? fgNow({ [f.id]: lv + 1 }) : null;
+  return FG_CELLS.map(([k, ic, lab]) => { const up = nx && String(nx[k]) !== String(n[k]);
+    return `<span class="us-c${up ? ' up' : ''}"><small>${ic} ${lab}</small><b>${n[k]}</b>${up ? `<i>→ ${nx[k]}</i>` : ''}</span>`; }).join('');
+}
+function fgToGo(f) { let s = 0; for (let l = meta[f.id] || 0; l < f.max; l++) s += f.cost(l); return s; }
+function fgReach() { // how many tempers the purse covers, cheapest first
+  const lv = {}; FORGE.forEach(f => lv[f.id] = meta[f.id] || 0); let e = meta.embers, n = 0;
+  for (;;) { let b = null; FORGE.forEach(f => { if (lv[f.id] < f.max && (!b || f.cost(lv[f.id]) < b.cost(lv[b.id]))) b = f; }); if (!b || b.cost(lv[b.id]) > e) return { n, next: b ? b.cost(lv[b.id]) - e : 0 }; e -= b.cost(lv[b.id]); lv[b.id]++; n++; }
+}
+function fgPick() { // the smith's pick: a first rise, else the least-tempered thing you can afford, else what to save for
+  const open = FORGE.map((f, i) => ({ f, i, l: meta[f.id] || 0, c: f.cost(meta[f.id] || 0) })).filter(o => o.l < o.f.max);
+  if (!open.length) return -1;
+  const can = open.filter(o => o.c <= meta.embers), w = can.find(o => o.f.id === 'wind' && !o.l);
+  if (w) return w.i;
+  const pool = can.length ? can : open; pool.sort((a, b) => a.l / a.f.max - b.l / b.f.max || a.c - b.c); return pool[0].i;
+}
+function fgDelta(f, l) {
+  if (l >= f.max) return `<span class="fg-d done">★ ${f.mw.split(':')[0].toUpperCase()} IS YOURS</span>`;
+  const a = fgNow(), b = fgNow({ [f.id]: l + 1 }), lab = { vit: 'max HP', might: 'damage', fort: 'gold', wind: 'rise' }[f.id];
+  return `<span class="fg-d">${ROMAN[l] || '0'} → <b>${ROMAN[l + 1]}</b> · ${lab} <em>${a[f.id]}</em> → <i>${b[f.id]}</i></span>`;
+}
+function forgeHtml() {
+  const r = fgReach(), pick = fgPick(), sel = panelFocus && subIdx >= 0 && subIdx < FORGE.length ? subIdx : fgPv;
+  const allDone = FORGE.every(f => (meta[f.id] || 0) >= f.max);
+  const pn = pick >= 0 ? ` Smith's pick: <b>${FORGE[pick].name}</b>.` : '';
+  const purse = allDone ? 'Every masterwork is forged. Embers now pack provisions.' : (r.n ? `Enough for <b>${r.n}</b> temper${r.n > 1 ? 's' : ''} today.` : `<b>${r.next}</b> more embers to your next temper.`) + pn;
+  const rows = FORGE.map((f, i) => {
+    const l = meta[f.id] || 0, mx = l >= f.max, cost = f.cost(l), can = !mx && meta.embers >= cost, left = f.max - l;
+    const ladder = pips(l, f.max).replace(/<\/i>$/, '') + '</i>';
+    return `<div class="tm-f fg-r${panelFocus && subIdx === i ? ' hi' : ''}${mx ? ' mx' : ''}${i === pick ? ' rec' : ''}" data-f="${i}">${i === pick ? `<span class="fg-rec">⚒ ${can ? "SMITH'S PICK" : 'SAVE FOR THIS'}</span>` : ''}${SVGF[f.id]}<div><div class="fn">${f.name.toUpperCase()}</div>${fgDelta(f, l)}
+      <div class="fp fg-lad">${ladder}<b class="fg-star${mx ? ' on' : ''}">★</b></div>
+      <div class="fmw${mx ? ' on' : ''}">${mx ? '★ ' + f.mw : `<u>${f.mw.split(':')[0]}</u> in ${left} temper${left > 1 ? 's' : ''} · ${fgToGo(f)} embers:${f.mw.slice(f.mw.indexOf(':') + 1)}`}</div></div>
+      <button class="tm-buy fg-hold" ${can ? '' : 'disabled'}>${mx ? 'MASTERED' : `<span class="fg-hl">${can ? 'HOLD TO TEMPER' : 'NEED'}</span><span class="fg-c">${cost}${SVG_EMBER}</span>`}</button></div>`;
+  }).join('');
+  const provs = PROVS.map((v, j) => {
+    const i = FORGE.length + j, packed = !!(meta.prov && meta.prov[v.id]), can = !packed && meta.embers >= v.cost;
+    return `<div class="tm-f tm-pv fg-p${panelFocus && subIdx === i ? ' hi' : ''}${packed ? ' packed' : ''}" data-f="${i}"><span class="pv-ico">${v.icon}</span><div><div class="fn">${v.name.toUpperCase()}</div><div class="fd">${v.desc}</div></div><button class="tm-buy fg-hold" ${can ? '' : 'disabled'}>${packed ? 'PACKED ✔' : `<span class="fg-hl">${can ? 'HOLD TO PACK' : 'NEED'}</span><span class="fg-c">${v.cost}${SVG_EMBER}</span>`}</button></div>`;
+  }).join('');
+  const packed = PROVS.filter(v => meta.prov && meta.prov[v.id]);
+  return `<div class="tm-ph">THE FORGE <span class="tm-bal" style="margin-left:auto">${SVG_EMBER}${meta.embers}</span></div>
+    <div class="fg-anvil"><canvas id="fg-cv" width="150" height="160" aria-label="Your hero at the anvil"></canvas><div class="us-r"><div class="fg-k">YOUR NEXT HUNT STARTS WITH</div><div class="us-sheet fg-sheet" id="fg-sheet">${fgSheet(sel)}</div><div class="fg-purse">${purse}</div></div></div>
+    <div class="tm-pd fg-pd">Embers come from every hunt, won or lost. A temper is forever.</div>
+    <div class="tm-forge">${rows}</div>
+    <div class="tm-ph" style="margin-top:18px;font-size:15px">PACK FOR THE NEXT HUNT</div><div class="tm-pd">Provisions ride out with your next new hunt only, then they're spent.${packed.length ? ` <b style="color:var(--gold)">Packed: ${packed.map(v => v.icon).join(' ')}</b>` : ''}</div>
+    <div class="tm-forge">${provs}</div>
+    <div class="tm-pd" style="margin:16px 0 6px">${storageOK ? '✔ Tempers save in this browser.' : '⚠ This viewer blocks saving.'} Keep a copy safe or move it to another device:</div><div class="tm-xfer"><button class="tm-buy" id="tm-saves">💾 SAVE &amp; LOAD</button></div>
+    <button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>`;
+}
+function fgPreview(i) { fgPv = i; const sh = $('fg-sheet'); if (sh) sh.innerHTML = fgSheet(i); }
+forgeAct = (function (orig) { // every temper or pack (hold, Enter, pad) flares the hero at the anvil
+  return function (i) { const before = meta.embers; const r = orig.apply(this, arguments); if (meta.embers < before) { fgBurst = 1; fgSwing = 0.3; if (i < FORGE.length) fgPv = i; } return r; };
+})(forgeAct);
+function fgStrike(i) { forgeAct(i); }
+function fgBind(p) {
+  if (!p || !p.querySelectorAll) return;
+  p.querySelectorAll('.tm-f').forEach(el => {
+    const i = +el.dataset.f, b = el.querySelector('.fg-hold');
+    el.onclick = e => { initAudio(); panelFocus = true; subIdx = i; if (i < FORGE.length) fgPreview(i); p.querySelectorAll('.tm-f').forEach(x => setClassOn(x, 'hi', x === el)); };
+    el.onpointerenter = () => { if (i < FORGE.length) fgPreview(i); };
+    if (!b || b.disabled) return;
+    let t = null, held = false;
+    const stop = () => { if (t) clearTimeout(t); t = null; setClassOn(b, 'heat', false); };
+    b.onpointerdown = e => { initAudio(); held = false; setClassOn(b, 'heat', true); uiTone(300, 0.05, 0.05); if (i < FORGE.length) fgPreview(i); t = setTimeout(() => { t = null; held = true; setClassOn(b, 'heat', false); fgStrike(i); }, FG_HOLD * 1000); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
+    b.oncontextmenu = e => { if (e && e.preventDefault) e.preventDefault(); };
+    // a press from the keyboard or a pad arrives as a click with no pointer: temper at once
+    b.onclick = e => { if (e && e.stopPropagation) e.stopPropagation(); if (held) { held = false; return; } if (e && e.detail === 0) { subIdx = i; fgStrike(i); } else uiTone(220, 0.06, 0.05); };
+  });
+  const tsv = $('tm-saves'); if (tsv) tsv.onclick = () => { menuIdx = MENU.findIndex(m => m.id === 'saves'); panelFocus = true; uiTone(660); renderMenu(); };
+  const bk = $('tm-back'); if (bk) bk.onclick = () => { panelFocus = false; menuIdx = 0; uiTone(400); renderMenu(); const ml2 = $('menu-list'); if (ml2 && ml2.scrollIntoView) ml2.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+}
+renderMenu = (function (orig) {
+  return function () {
+    orig.apply(this, arguments);
+    if (state !== 'title') return;
+    const it = MENU[menuIdx], p = $('menu-panel'); if (!it || it.id !== 'forge' || !p) return;
+    p.innerHTML = forgeHtml(); fgBind(p);
+  };
+})(renderMenu);
+function forgeDraw(dt) {
+  const cv = $('fg-cv'); if (!cv || !cv.getContext || state !== 'title') return;
+  fgSwing -= dt; if (fgSwing < -2.8) fgSwing = 0.3; fgBurst = Math.max(0, fgBurst - dt * 1.1);
+  COUNTER_ENT.facing = 0.55 + Math.sin(time * 0.6) * 0.15;
+  const k = selectedWeapon;
+  if (heroPortrait(cv, { ent: COUNTER_ENT, k, swing: fgSwing, s: 2, ox: 0.46, oy: 0.95, glow: '#ff7a1a', dark: false, burst: fgBurst })) {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.restore();
+  }
+}
+tbDraw = (function (orig) { return function (dt) { orig.apply(this, arguments); forgeDraw(dt); }; })(tbDraw);
+
+// ---------- SAVE & LOAD: a verdict first ----------
+// the panel listed four neutral numbers; what a player needs to know is whether their progress is safe,
+// so it opens with a verdict (safe / only in this browser / at risk), what is at stake, and one button
+function saveVerdict() {
+  const last = scrollLastT(), s = readSaga(), day = 86400000, bound = typeof sealH !== 'undefined' && !!sealH && sealInfo.auto;
+  const stake = [meta.embers ? meta.embers + ' embers' : '', bestWave > 1 ? 'a wave ' + bestWave + ' record' : '', FORGE.some(f => meta[f.id]) ? 'your Forge tempers' : '', s ? 'a saga at wave ' + s.w : ''].filter(Boolean);
+  const what = stake.length ? stake.length > 1 ? stake.slice(0, -1).join(', ') + ' and ' + stake[stake.length - 1] : stake[0] : '';
+  if (!storageOK) return { k: 'bad', t: 'AT RISK', d: `This viewer can't keep saves. ${what ? 'Save a scroll before you close it or you lose ' + what + '.' : 'Save a scroll before you close it.'}`, b: true };
+  if (bound) return { k: 'ok', t: 'SAFE · BOUND TO A FILE', d: `Every cleared wave is written to ${sealInfo.name || SEAL_NAME}${sealInfo.t ? ', last ' + agoText(sealInfo.t) : ''}.`, b: false };
+  if (!what) return { k: 'ok', t: 'NOTHING TO LOSE YET', d: 'Progress saves itself in this browser. Once you have embers or a record, keep a scroll as a backup.', b: false };
+  if (!last) return { k: 'warn', t: 'ONLY IN THIS BROWSER', d: `${what.charAt(0).toUpperCase() + what.slice(1)} live only here. Clearing site data, or a phone tidying up storage, would take them.`, b: true };
+  if (Date.now() - last > 7 * day) return { k: 'warn', t: 'BACKUP IS ' + agoText(last).toUpperCase().replace(' AGO', ' OLD'), d: `Your last scroll predates whatever you have done since. A fresh one keeps ${what} safe.`, b: true };
+  return { k: 'ok', t: 'BACKED UP ' + agoText(last).toUpperCase(), d: `Your scroll holds ${what}. Save again after a big run.`, b: false };
+}
+function saveVerdictHtml() {
+  const v = saveVerdict();
+  return `<div class="sv-v ${v.k}"><span class="sv-ic">${v.k === 'ok' ? '🛡' : v.k === 'bad' ? '⚠' : '⏳'}</span><div><b>${v.t}</b><small>${v.d}</small></div>${v.b ? '<button class="tm-buy saga-go" id="sv-now">💾 BACK IT UP NOW</button>' : ''}</div>`;
+}
+scrollPanelHtml = (function (orig) {
+  return function () { return String(orig.apply(this, arguments)).replace(/<div class="tm-pd">[^]*?<\/div>/, saveVerdictHtml()); };
+})(scrollPanelHtml);
+bindScrollPanel = (function (orig) {
+  return function () { const r = orig.apply(this, arguments); const b = $('sv-now'), sv = $('scr-save'); if (b && sv) b.onclick = () => sv.click(); return r; };
+})(bindScrollPanel);
+
+// ---------- THE WAYSTONE: the hero you left, and what waits ----------
+// CONTINUE showed a stone and a stat row; now the saved hero stands by the stone with the weapon and blade
+// they carried and the HP they had, and the panel says what the next wave holds
+function sagaNextText(w) {
+  const tk = typeof trialKindFor === 'function' ? trialKindFor(w) : null;
+  if (w % 3 === 0) return '🐉 The Wyrm waits: a dragon wave';
+  if (tk) return '⚑ A trial: ' + ({ bridge: 'hold the bridge', ember: 'carry the ember', beacon: 'light the beacon' }[tk] || tk);
+  if (w % 3 === 2) return '🏘 A village to hold';
+  return '⚔ Open field: foes and a camp to guard';
+}
+sagaPanelHtml = (function (orig) {
+  return function () {
+    const h = String(orig.apply(this, arguments)), s = readSaga(); if (!h || !s) return h;
+    const p = s.p || {}, hp = Math.max(0, Math.round(p.hp || 0)), mx = Math.max(1, Math.round(p.maxHp || 150)), pct = Math.min(100, hp / mx * 100);
+    const top = `<div class="ws-top"><canvas id="ws-cv" width="120" height="132" aria-label="Your saved hero"></canvas><div class="ws-r"><div class="ws-next">${sagaNextText(s.w)}</div>
+      <div class="ct-hp ws-hp"><i class="f" style="width:${pct}%"></i><span>${hp} / ${mx} HP</span></div></div></div>`;
+    return h.replace('<div class="saga-hd">', top + '<div class="saga-hd">');
+  };
+})(sagaPanelHtml);
+const WS_ENT = { x: 0, y: 0, facing: 0.5, walkPhase: 0, vx: 0, vy: 0, hitFlash: 0, invuln: 0 };
+let wsSwing = 0.8;
+tbDraw = (function (orig) {
+  return function (dt) {
+    orig.apply(this, arguments);
+    const cv = $('ws-cv'); if (!cv || !cv.getContext || state !== 'title') return;
+    const s = readSaga(); if (!s) return;
+    wsSwing -= dt; if (wsSwing < -3.2) wsSwing = 0.3;
+    WS_ENT.facing = 0.45 + Math.sin(time * 0.5) * 0.15;
+    if (heroPortrait(cv, { ent: WS_ENT, k: WEAPONS[s.wp] ? s.wp : selectedWeapon, tier: s.p && s.p.swordTier || 1, lightning: !!(s.p && s.p.lightning), swing: wsSwing, s: 1.55, ox: 0.46, oy: 0.95, glow: '#7fe0ff', dark: false })) {
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.restore();
+    }
+  };
+})(tbDraw);

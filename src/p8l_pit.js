@@ -299,7 +299,7 @@ function pitPanelHtml() {
     <div class="hire-seg" style="margin-top:12px"><button class="hire-n on" id="pit-go">ENTER THE PIT</button>${b ? '<button class="hire-n" id="pit-share">SHARE RESULT</button>' : ''}</div>
     <div class="tm-pd" id="pit-msg" style="margin-top:8px;min-height:1.2em"></div>`;
 }
-if (!MENU.some(m => m.id === 'pit')) MENU.push({ id: 'pit', label: 'THE PIT', sub: 'Today\'s descent: wave on wave, how long can you last?' }); // last in the list; the Hunt Briefing carries a card that opens it
+if (!MENU.some(m => m.id === 'pit')) MENU.splice(MENU.findIndex(m => m.id === 'play') + 1, 0, { id: 'pit', label: 'THE PIT', sub: 'The daily descent: one arena, how long can you last?' }); // right under BEGIN THE HUNT (the old Armoury slot, now the Muster in the briefing); the Hunt Briefing also carries a card that opens it
 renderMenu = (function (orig) {
   return function () {
     orig.apply(this, arguments);

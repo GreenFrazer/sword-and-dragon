@@ -1,9 +1,8 @@
 // ======================= TITLE MENU (custom UI) =======================
 const MENU = [
   { id: 'play', label: 'BEGIN THE HUNT', sub: 'Wave after wave. A dragon every third.' },
-  { id: 'armoury', label: 'ARMOURY', sub: 'Choose the steel you carry' },
   { id: 'forge', label: 'THE FORGE', sub: 'Temper your legend with embers' },
-  { id: 'lore', label: 'CHRONICLE', sub: 'Controls & battle lore' }
+  { id: 'lore', label: 'CHRONICLE', sub: 'Combos, feats & battle lore' }
 ];
 const WCOL = { sword: '#9ad1ff', greatsword: '#ff8a5c', daggers: '#c4a3ff', spear: '#74e08a' };
 const SVGW = {
@@ -22,6 +21,71 @@ const SVG_EMBER = '<svg viewBox="0 0 24 24"><path d="M12 2 C13 7 19 9 19 15 A7 7
 const SVG_LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="#ffb347"/><path d="M8 11 V7 a4 4 0 0 1 8 0 V11" stroke="#ffb347" stroke-width="2.2" fill="none"/></svg>';
 const TIPS = ['Spend <b>logs</b>: WALL builds a <b>barricade</b> (3), FIRE a <b>campfire</b> that heals you and scares foes (2).', 'Time a <b>PARRY</b> as an arrow or fireball lands to strike it back. It has no cooldown.', 'Shielded foes fall to <b>Spin</b> or a hit from <b>behind</b>.', 'Shoot a <b>bomber</b> when it stands among its friends.', 'Every <b>third wave</b> a dragon descends — learn its tells.', 'Villagers reward you. <b>Defend</b> their homes and a hero may join you.', 'Elites drop <b>loot</b>. Legendary gear changes how you play.', 'Complete a build to unlock an <b>Evolution</b> at level-up.'];
 let menuIdx = 0, subIdx = 0, panelFocus = false, beginning = false;
+// ---------- the Muster: who rides out and with what steel, chosen right above BEGIN ----------
+// replaces the old Armoury page and the hero switch at the foot of the briefing. The figure is the real
+// in-game hero (drawHumanoid), drawn on the hidden game canvas and copied into #muster-cv each title frame.
+let musterK = null, musterSwing = 0, musterSlide = 0;
+function musterKey() { return musterK && WEAPONS[musterK] ? musterK : selectedWeapon; }
+function musterStep(d) {
+  const ks = Object.keys(WEAPONS), i = ks.indexOf(musterKey()), k = ks[(i + d + ks.length) % ks.length];
+  musterK = k; musterSlide = d; musterSwing = 0.15;
+  if (meta.unlocked[k]) { selectedWeapon = k; sfx('block'); } else uiTone(380, 0.08, 0.05);
+  renderMenu();
+}
+function musterHtml() {
+  const k = musterKey(), w = WEAPONS[k], un = !!meta.unlocked[k], ks = Object.keys(WEAPONS), rdy = wepReady(k), can = rdy && meta.embers >= w.cost;
+  const dots = ks.map(q => `<i class="${q === k ? 'on' : ''}${meta.unlocked[q] ? '' : ' lk'}" style="--wc:${WCOL[q]}"></i>`).join('');
+  const lock = un ? `<div class="ms-tag">⚔ YOU RIDE OUT WITH THIS</div>`
+    : `<button class="ms-unlock${can ? ' can' : ''}" id="ms-unlock" ${can ? '' : 'disabled'}>${SVG_LOCK}<span>${!rdy ? 'REACH WAVE ' + w.reqWave : can ? 'FORGE IT · ' + w.cost : 'NEED ' + w.cost}</span>${rdy ? `<span class="tm-bal" style="display:inline-flex">${SVG_EMBER}</span>` : ''}</button><div class="ms-hint">${!rdy ? 'then ' + w.cost + ' embers to forge it. ' : ''}You hunt with the ${WEAPONS[selectedWeapon].name} until then.</div>`;
+  return `<div class="muster${un ? '' : ' locked'}${musterSlide ? ' sl' + (musterSlide > 0 ? 'r' : 'l') : ''}" style="--wc:${WCOL[k]}">
+    <div class="ms-stage"><canvas id="muster-cv" width="300" height="290" aria-label="Your hero"></canvas>${un ? '' : '<div class="ms-chain">' + SVG_LOCK + '</div>'}
+      <button class="ms-arr l" id="ms-prev" aria-label="Previous weapon">‹</button><button class="ms-arr r" id="ms-next" aria-label="Next weapon">›</button>
+      <div class="ms-dots">${dots}</div></div>
+    <div class="ms-info"><div class="ms-k">THE MUSTER</div><div class="ms-nm">${w.name.toUpperCase()}</div><div class="ms-ds">${w.desc}</div><div class="tm-st">${wStat(k)}</div>${lock}
+      <div class="ms-hero" id="hero-seg"><button class="${meta.hero !== 'f' ? 'on' : ''}" data-h="m" aria-label="Male hero">♂</button><button class="${meta.hero === 'f' ? 'on' : ''}" data-h="f" aria-label="Female hero">♀</button><span>HERO</span></div></div></div>`;
+}
+function bindMuster(p) {
+  const pv = $('ms-prev'), nx = $('ms-next'), ul = $('ms-unlock'), cv = $('muster-cv');
+  if (pv) pv.onclick = () => { initAudio(); musterStep(-1); };
+  if (nx) nx.onclick = () => { initAudio(); musterStep(1); };
+  if (ul) ul.onclick = () => { initAudio(); const k = musterKey(); pickWeapon(k); if (meta.unlocked[k]) { musterSwing = 0.15; addMusterBurst(); } };
+  if (cv && cv.addEventListener) { // swipe the hero to change steel, tap to see a swing
+    let sx = null;
+    cv.addEventListener('pointerdown', e => { sx = e.clientX; });
+    cv.addEventListener('pointerup', e => { if (sx == null) return; const dx = e.clientX - sx; sx = null; initAudio(); if (Math.abs(dx) > 28) musterStep(dx < 0 ? 1 : -1); else musterSwing = 0.15; });
+  }
+}
+let musterBurst = 0;
+function addMusterBurst() { musterBurst = 1; }
+const MUSTER_ENT = { x: 0, y: 0, facing: 0.62, walkPhase: 0, vx: 0, vy: 0, hitFlash: 0, invuln: 0 };
+function musterDraw(dt) {
+  musterSlide = 0;
+  const mc = $('muster-cv'); if (!mc || !mc.getContext || state !== 'title') return;
+  const m = mc.getContext('2d'); if (!m || !canvas || canvas.width < 320 || canvas.height < 360) return;
+  const W = mc.width, H = mc.height, k = musterKey(), un = !!meta.unlocked[k];
+  musterSwing -= dt; if (musterSwing < -2.6) musterSwing = 0.3;
+  musterBurst = Math.max(0, musterBurst - dt * 1.2);
+  // the hero is drawn with the game's own renderer on the (hidden) game canvas, then copied across
+  const keep = { weapon: player.weapon, swordTier: player.swordTier, atkTimer: player.atkTimer, atkDuration: player.atkDuration, atkDir: player.atkDir, spinTime: player.spinTime, dashTime: player.dashTime, lightning: player.lightning, mount: player.mount };
+  try {
+    player.weapon = k; player.swordTier = 1; player.lightning = false; player.mount = null; player.spinTime = 0; player.dashTime = 0;
+    player.atkDuration = 0.3; player.atkDir = 1; player.atkTimer = musterSwing > 0 ? Math.min(0.3, musterSwing) : 0;
+    MUSTER_ENT.facing = 0.62 + Math.sin(time * 0.7) * 0.18;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(3.6, 0, 0, 3.6, W * 0.44, H * 0.94);
+    drawHumanoid(MUSTER_ENT, true);
+    ctx.restore();
+  } catch (e) {} finally { Object.assign(player, keep); }
+  m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W, H);
+  // plinth glow in the weapon's colour
+  const col = WCOL[k] || '#ffd76a', g = m.createRadialGradient(W * 0.46, H * 0.92, 4, W * 0.46, H * 0.92, W * 0.5);
+  g.addColorStop(0, col + (un ? '66' : '22')); g.addColorStop(1, col + '00'); m.fillStyle = g; m.fillRect(0, 0, W, H);
+  m.drawImage(canvas, 0, 0, W, H, 0, 0, W, H);
+  if (!un) { m.globalCompositeOperation = 'source-atop'; m.fillStyle = 'rgba(8,5,12,0.78)'; m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'source-over'; }
+  if (musterBurst > 0) { m.globalCompositeOperation = 'lighter'; const b = m.createRadialGradient(W * 0.5, H * 0.55, 2, W * 0.5, H * 0.55, W * (0.2 + (1 - musterBurst) * 0.6)); b.addColorStop(0, 'rgba(255,215,106,' + musterBurst + ')'); b.addColorStop(1, 'rgba(255,120,30,0)'); m.fillStyle = b; m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'source-over'; }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.restore();
+}
+tbDraw = (function (orig) { return function (dt) { orig.apply(this, arguments); musterDraw(dt); }; })(tbDraw);
 
 function pips(n, max) { let s = ''; for (let i = 0; i < max; i++) s += `<i class="${i < n ? 'on' : ''}"></i>`; return s; }
 function wStat(k) {
@@ -37,7 +101,7 @@ function renderMenu() {
   ml.innerHTML = MENU.map((m, i) => `<button class="tm-item${i === menuIdx ? ' sel' : ''}${i === 0 ? ' primary' : ''}" data-i="${i}"><span class="tm-cur"></span><span class="tm-lab">${m.label}</span><small>${m.sub}</small></button>`).join('');
   ml.querySelectorAll('.tm-item').forEach((b, i) => {
     b.onmouseenter = () => { if (menuIdx !== i && !beginning) { menuIdx = i; panelFocus = false; subIdx = 0; uiTone(520); renderMenu(); } };
-    b.onclick = () => { initAudio(); menuIdx = i; if (MENU[i].id === 'play') beginRun(); else if (MENU[i].id === 'cont') continueSaga(); else { panelFocus = true; subIdx = i === 1 ? Math.max(0, Object.keys(WEAPONS).indexOf(selectedWeapon)) : 0; uiTone(660); renderMenu(); const pn = $('menu-panel'); if (window.matchMedia && window.matchMedia('(max-width:960px)').matches && pn.scrollIntoView) pn.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+    b.onclick = () => { initAudio(); menuIdx = i; if (MENU[i].id === 'play') beginRun(); else if (MENU[i].id === 'cont') continueSaga(); else { panelFocus = true; subIdx = 0; uiTone(660); renderMenu(); const pn = $('menu-panel'); if (window.matchMedia && window.matchMedia('(max-width:960px)').matches && pn.scrollIntoView) pn.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   });
   const id = MENU[menuIdx].id, p = $('menu-panel'), keys = Object.keys(WEAPONS);
   p.className = panelFocus ? 'focus' : '';
@@ -45,18 +109,13 @@ function renderMenu() {
   if (id === 'play') {
     const w = WEAPONS[selectedWeapon];
     h = `<div class="tm-ph">HUNT BRIEFING</div><div class="tm-pd">The Wyrm's ash blots out the sun. Villages burn, and something vast circles above them. Hold the line as long as you can.</div>
-      <div class="tm-brief"><div class="tm-stat"><b>${w.name}</b><span>EQUIPPED</span></div><div class="tm-stat"><b>${bestWave > 1 ? 'WAVE ' + bestWave : '—'}</b><span>BEST RUN</span></div><div class="tm-stat"><b>${meta.embers}</b><span>EMBERS IN HAND</span></div><div class="tm-stat"><b>${meta.pactBest ? 'PACT ' + ROMAN[meta.pactBest] : '—'}</b><span>PACT SEALED</span></div></div>
+      ${musterHtml()}
+      <div class="tm-brief b3"><div class="tm-stat"><b>${bestWave > 1 ? 'WAVE ' + bestWave : '—'}</b><span>BEST RUN</span></div><div class="tm-stat"><b>${meta.embers}</b><span>EMBERS</span></div><div class="tm-stat"><b>${meta.pactBest ? 'PACT ' + ROMAN[meta.pactBest] : '—'}</b><span>PACT SEALED</span></div></div>
       ${omenCard()}
       ${pactCard()}
-      <div class="tm-pd" style="margin:14px 0 4px">Hero</div><div class="hire-seg" id="hero-seg"><button class="hire-n${meta.hero !== 'f' ? ' on' : ''}" data-h="m">♂ MALE</button><button class="hire-n${meta.hero === 'f' ? ' on' : ''}" data-h="f">♀ FEMALE</button></div>
       <div class="tm-pd" style="margin:16px 0 0">${TIPS[Math.floor(time * 0.1 + menuIdx) % TIPS.length].replace(/<\/?b>/g, '')}</div>`;
   } else if (id === 'cont') {
     h = sagaPanelHtml();
-  } else if (id === 'armoury') {
-    h = `<div class="tm-ph">THE ARMOURY</div><div class="tm-pd">Every blade fights differently. Mightier steel must be earned: reach the wave it names, then pay its price in embers.</div><div class="tm-weps">` + keys.map((k, i) => {
-      const w = WEAPONS[k], un = !!meta.unlocked[k], eq = selectedWeapon === k;
-      return `<div class="tm-w${eq ? ' eq' : ''}${un ? '' : ' locked'}${panelFocus && subIdx === i ? ' hi' : ''}" data-k="${k}" style="--wc:${WCOL[k]}">${SVGW[k]}<div class="nm">${w.name.toUpperCase()}</div><div class="ds">${w.desc}</div><div class="tm-st">${wStat(k)}</div>${eq ? '<div class="tm-tag">EQUIPPED</div>' : ''}${un ? '' : `<div class="tm-lock">${SVG_LOCK}<span>${w.cost}</span><span class="tm-bal" style="display:inline-flex">${SVG_EMBER}</span><em>${!wepReady(k) ? 'REACH WAVE ' + w.reqWave : meta.embers >= w.cost ? 'CLICK TO UNLOCK' : 'NEED MORE EMBERS'}</em></div>`}</div>`;
-    }).join('') + '</div>';
   } else if (id === 'forge') {
     h = `<div class="tm-ph">THE FORGE <span class="tm-bal" style="margin-left:auto">${SVG_EMBER}${meta.embers}</span></div><div class="tm-pd">Embers are earned on every run, win or lose. What you temper here stays with you forever.</div><div class="tm-forge">` + FORGE.map((f, i) => {
       const lvl = meta[f.id] || 0, mx = lvl >= f.max, cost = f.cost(lvl);
@@ -70,13 +129,12 @@ function renderMenu() {
     h = `<div class="tm-ph">CHRONICLE</div><div class="tm-pd">Your sword strikes on its own &mdash; you decide where to stand.</div><div class="tm-keys-grid">` + K.map(k => `<div class="tm-k"><span class="tm-cap">${k[0]}</span>${k[1]}</div>`).join('') + `<div class="tm-k"><span class="tm-cap">DRAG</span>Touch move</div></div><ul class="tm-tips">` + TIPS.slice(0, 5).map(t => `<li>${t}</li>`).join('') + '</ul><div class="tm-pd" style="margin:12px 0 4px">COMBO MOVES · press the buttons in quick succession</div>' + movesHtml() + featsHtml();
   }
   if (id !== 'play' && id !== 'cont') h += '<button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>';
-  p.innerHTML = h; if (id === 'cont') bindSagaPanel();
+  p.innerHTML = h; if (id === 'cont') bindSagaPanel(); if (id === 'play') bindMuster(p);
   const tsv = $('tm-saves'); if (tsv) tsv.onclick = () => { menuIdx = MENU.findIndex(m => m.id === 'saves'); panelFocus = true; uiTone(660); renderMenu(); };
   const ob = $('omen-btn'); if (ob) ob.onclick = () => { meta.omenOn = !meta.omenOn; saveMeta(); sfx(meta.omenOn ? 'legend' : 'block'); renderMenu(); };
   bindPactCard(p);
   p.querySelectorAll('#hero-seg button').forEach(b => { b.onclick = () => setHero(b.dataset.h); });
   const bk = $('tm-back'); if (bk) bk.onclick = () => { panelFocus = false; menuIdx = 0; uiTone(400); renderMenu(); const ml2 = $('menu-list'); if (ml2 && ml2.scrollIntoView) ml2.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  p.querySelectorAll('.tm-w').forEach((el, i) => { el.onclick = () => { initAudio(); subIdx = i; panelFocus = true; pickWeapon(keys[i]); }; });
   p.querySelectorAll('.tm-f').forEach((el, i) => { el.onclick = () => { initAudio(); subIdx = i; panelFocus = true; forgeAct(i); }; });
   $('embers-text').textContent = meta.embers;
   $('title-best').textContent = !storageOK ? '⚠ PROGRESS CANNOT SAVE IN THIS VIEWER — OPEN IN YOUR BROWSER' : (bestWave > 1 ? `BEST RUN · WAVE ${bestWave}${meta.pactBest ? ' · PACT ' + ROMAN[meta.pactBest] + ' SEALED' : ''}` : 'NO RUN YET — THE WYRM AWAITS');
@@ -167,15 +225,12 @@ function menuKey(e) {
   if (c === 'KeyG') { setHero(meta.hero === 'f' ? 'm' : 'f'); return; }
   if (!panelFocus) {
     if (up) moveMenu(-1); else if (dn) moveMenu(1);
-    else if (ok || rt) { if (id === 'play') beginRun(); else if (id === 'cont') continueSaga(); else if (id !== 'lore') { panelFocus = true; subIdx = id === 'armoury' ? Math.max(0, wk.indexOf(selectedWeapon)) : 0; uiTone(660); renderMenu(); } }
+    else if (id === 'play' && (lf || rt)) musterStep(rt ? 1 : -1);
+    else if (ok || rt) { if (id === 'play') beginRun(); else if (id === 'cont') continueSaga(); else if (id !== 'lore') { panelFocus = true; subIdx = 0; uiTone(660); renderMenu(); } }
     return;
   }
-  if (c === 'Escape' || (lf && (id !== 'armoury' || subIdx % 2 === 0))) { panelFocus = false; uiTone(400); renderMenu(); return; }
-  if (id === 'armoury') {
-    if (lf) subIdx = Math.max(0, subIdx - 1); else if (rt) subIdx = Math.min(wk.length - 1, subIdx + 1); else if (up) subIdx = Math.max(0, subIdx - 2); else if (dn) subIdx = Math.min(wk.length - 1, subIdx + 2);
-    else if (ok) { pickWeapon(wk[subIdx]); return; }
-    uiTone(600); renderMenu();
-  } else if (id === 'forge') {
+  if (c === 'Escape' || lf) { panelFocus = false; uiTone(400); renderMenu(); return; }
+  if (id === 'forge') {
     if (up) subIdx = Math.max(0, subIdx - 1); else if (dn) subIdx = Math.min(FORGE.length + PROVS.length - 1, subIdx + 1); else if (ok) { forgeAct(subIdx); return; }
     uiTone(600); renderMenu();
   }
@@ -189,7 +244,7 @@ function beginRun() {
 function renderTitleMenu() { renderMenu(); }
 function showTitle() {
   ['gameover-modal', 'upgrade-modal', 'merchant-modal', 'pause-modal'].forEach(id => $(id).style.display = 'none');
-  state = 'title'; panelFocus = false; menuIdx = 0; subIdx = 0; beginning = false; if (typeof coachHide === 'function') coachHide();
+  state = 'title'; panelFocus = false; menuIdx = 0; subIdx = 0; beginning = false; musterK = null; if (typeof coachHide === 'function') coachHide();
   $('title-modal').style.display = 'flex'; renderMenu();
 }
 

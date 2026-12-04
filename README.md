@@ -132,7 +132,7 @@ src/              Source parts, concatenated in order by build.sh
   p6j_trails.js   Blade ribbons: the hero's weapon paints a swept trail of light that follows the real blade
   p6k_sky.js      Skyfire: the dragon's last stand, strafing fire lanes and a crash landing
   p8a_titlebg.js  Animated title-screen backdrop
-  p8b_menu.js     Title menu (Armoury, Forge, Chronicle)
+  p8b_menu.js     Title menu (Muster, Forge, Chronicle)
   p8c_saga.js     The Waystone: run saves, Continue, carry-a-run links
   p8d_scroll.js   Save scrolls: Save & Load panel, save files, codes and links
   p8g_seal.js     The Bound Scroll: one save file, remembered location, autosave each wave

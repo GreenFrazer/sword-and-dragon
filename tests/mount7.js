@@ -12,8 +12,13 @@ sb.__SEEN=new Set();vm.createContext(sb);vm.runInContext(code,sb);
 let t=0;const step=()=>{t+=16.7;const f=raf;raf=null;f(t)};const run=s=>vm.runInContext(s,sb);
 const fail=m=>{console.log('FAIL',m);process.exit(1)};
 run(`selectedWeapon='${W}';beginRun()`);for(let i=0;i<30;i++)step();
-// clear the field, then walk: the warhorse is called and arrives
+// waves 1-3 are on foot: no whistle at all
 run('enemies.length=0;waveQueue.length=0;waveQueue.push("melee");spawnTimer=999;player.mountCd=0;joy.dx=1;joy.dy=0;player.x=600;player.y=WORLD_H/2');
+for(let i=0;i<90;i++){run('player.invuln=1');step();if(run('player.mount||player.mountCast>0'))fail('horse before the first wyrm');}
+if(run('stableRank(1)')!==0||run('stableRank(3)')!==0||run('stableRank(4)')!==1||run('stableRank(16)')!==5)fail('stable ranks by wave');
+console.log('on foot until wave 4 ok');
+// clear the field, then walk: the warhorse is called and arrives
+run('wave=4;enemies.length=0;waveQueue.length=0;waveQueue.push("melee");spawnTimer=999;player.mountCd=0;joy.dx=1;joy.dy=0;player.x=600;player.y=WORLD_H/2');
 let castSeen=false;for(let i=0;i<90;i++){run('player.invuln=1');step();if(run('player.mountCast>0'))castSeen=true;}
 if(!castSeen)fail('no summon cast');if(!run('player.mount'))fail('did not mount');
 const v0=run('Math.hypot(player.vx,player.vy)');for(let i=0;i<20;i++)step();const v1=run('Math.hypot(player.vx,player.vy)');
@@ -54,4 +59,38 @@ for(let i=0;i<40;i++)qstep();if(!run('player.mount'))fail('whistle did not finis
 console.log('tree dismount ok');run('joy.dx=1');
 // render path with horse (stub canvas)
 run('player.mountCd=0;player.invuln=0');for(let i=0;i<90;i++)step();run('player.dashTime=0.1;ghosts.push({x:player.x,y:player.y,facing:0,walkPhase:1,life:0.2});render()');
+// ---------- the Stable ----------
+const calm='state="play";enemies.length=0;projectiles.length=0;waveQueue.length=0;waveQueue.push("melee");spawnTimer=999;clearTimer=null;player.invuln=1;player.hp=player.maxHp=5000;player.atkCooldown=9;';
+const ride=(w)=>{run(calm+`wave=${w};if(player.mount)dismount("hop");player.mountCd=0;player.axeT=0;trees.length=0;player.x=500;player.y=WORLD_H/2;joy.dx=1;joy.dy=0`);for(let i=0;i<90;i++){run('player.invuln=1');step();if(run('player.mount'))break;}if(!run('player.mount'))fail('no mount at wave '+w);run('player.x=500');for(let i=0;i<25;i++){run('player.invuln=1');step();}};
+const foe=(type,dx,hp)=>run(`spawnEnemy("${type}");__f=enemies[enemies.length-1];if(__f.elite){__f.elite=false;}__f.x=player.x+${dx};__f.y=player.y;__f.hp=__f.maxHp=${hp};__f.speed=0;__f`)&&0;
+// announcement: a new rank raises its banner after the wave's own, once
+run('resetGame();state="play";wave=4;startWave(4);bannerT=0;introT=0');for(let i=0;i<5;i++)step();if(!run('/WARHORSE/.test(bannerText)'))fail('no stable banner at wave 4: '+run('bannerText'));
+if(!run('steeds.some(s=>s.arr)'))fail('no horse galloping in');run('wave=5;startWave(5);bannerT=0');for(let i=0;i<5;i++)step();if(run('stablePend'))fail('re-announced');
+run('__cc=critCh;critCh=()=>0');
+// momentum: a short gallop charges weakly, a long one hard
+ride(4);run(calm+'player.mom=0.1');foe('grunt',40,99999);step();const weak=99999-run('__f.hp');
+ride(4);run(calm+'player.mom=1');foe('grunt',40,99999);step();const hard=99999-run('__f.hp');
+if(!(weak>0&&hard>weak*1.5))fail('momentum does not scale the charge '+weak+' '+hard);console.log('momentum: weak',weak,'full',hard);
+ride(4);for(let i=0;i<100;i++){run('player.invuln=1');step();}if(!(run('player.mom')>0.9))fail('momentum did not build on a straight gallop '+run('player.mom'));
+run('joy.dx=-1');let mlo=1;for(let i=0;i<20;i++){step();mlo=Math.min(mlo,run('player.mom'));}if(!(mlo<0.3))fail('a sharp turn kept momentum '+mlo);
+// wave 4: a grunt still takes the charge (no trample yet)
+ride(4);run(calm+'player.mom=1');foe('grunt',40,99999);step();if(run('player.mount'))fail('charge kept the saddle at rank 1');
+// wave 7: Courser tramples light foes and rides on; a brute still takes the charge
+ride(7);run(calm+'player.mom=1');foe('grunt',40,99999);step();if(!run('player.mount'))fail('trample unhorsed');if(!(run('__f.hp')<99999))fail('trample missed');
+run(calm);foe('brute',40,99999);for(let i=0;i<4;i++)step();if(run('player.mount'))fail('brute did not take the charge at rank 2');
+ride(7);run(calm+'player.mom=0.2');foe('grunt',40,99999);step();if(run('player.mount'))fail('slow trot trampled');console.log('trample ok');
+// wave 10: Destrier rides through three charges
+ride(10);let rode=0;for(let k=0;k<3;k++){run(calm);for(let i=0;i<40;i++){run('player.invuln=1');step();}run(calm+'player.mom=1;player.x=600');foe('brute',40,99999);step();if(run('player.mount'))rode++;run('enemies.length=0');}
+if(rode!==2)fail('ride through count '+rode);if(run('player.mount'))fail('fourth charge kept saddle');console.log('ride through ok');
+// a halted Destrier does not instantly hop off while rearing
+// wave 13: barding soaks one blow
+ride(13);if(!(run('player.bard')>0))fail('no barding');run('player.invuln=0;player.shieldT=0;player.barrier=0;__h=player.hp;damagePlayer(40,player.x+50,player.y)');
+if(!run('player.mount'))fail('barding did not hold');run('player.invuln=0;damagePlayer(40,player.x+50,player.y)');if(run('player.mount'))fail('second blow did not unhorse');
+if(!(run('mountSafe()')<340&&run('mountCastT()')<1))fail('barded whistle not quicker');console.log('barding ok');
+// wave 16: Thunderhoof splits the ground ahead
+ride(16);run(calm+'player.mom=1;player.vx=500;player.vy=0;player.momDir=0');foe('brute',40,99999);run('__g=__f');foe('grunt',260,99999);step();
+if(!(run('__f.hp')<99999))fail('thunder did not reach the cone');run(calm+'player.mom=0.5;player.mount=1;player.vx=500;player.vy=0');foe('grunt',260,99999);run('cavalryCharge(enemies[0])');if(run('__f.hp')<99999)fail('half-momentum thunder');
+console.log('thunder ok');
+run('render()');
+if(!run('/THE STABLE/.test(movesHtml())'))fail('stable missing from the moves list');
 console.log('mount: all checks passed');

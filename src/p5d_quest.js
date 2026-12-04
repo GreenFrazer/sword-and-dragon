@@ -14,7 +14,7 @@ const QUESTS = [
   { id: 'rare', title: 'Wanted: Dead', unit: 'rare elite slain', need: () => 1, ok: () => qCount('rare') > 0, w: 4 },
   { id: 'timber', title: 'Timber for the Town', unit: 'trees felled', need: () => 3, ok: () => trees.filter(treeAlive).length >= 8 },
   { id: 'crate', title: 'Smash and Grab', unit: 'crates and barrels broken', need: () => 3, ok: () => props.length >= 4 },
-  { id: 'charge', title: 'Cavalry Drill', unit: 'Cavalry Charges landed', need: () => 2, ok: () => typeof cavalryCharge === 'function' },
+  { id: 'charge', title: 'Cavalry Drill', unit: 'Cavalry Charges landed', need: () => 2, ok: () => stableHas(1) },
   { id: 'clean', title: 'Untouchable', unit: 'slain without being hit', need: () => 8, ok: () => waveQueue.length >= 10 },
   { id: 'combo', title: 'Blood and Rhythm', unit: 'combo reached', need: w => 12 + Math.min(10, w), ok: () => waveQueue.length >= 14 }
 ];

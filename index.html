@@ -353,7 +353,7 @@
   @keyframes msPulse { 50% { box-shadow: 0 0 18px rgba(255,170,60,0.7); } }
   .ms-hint { font-family: Georgia, serif; font-style: italic; font-size: 11px; color: #8d8272; margin-top: 6px; }
   .ms-hero { display: flex; align-items: center; gap: 6px; margin-top: 11px; } .ms-hero span { font-size: 9px; letter-spacing: 0.25em; color: #6f6556; margin-left: 4px; }
-  .ms-hero button { width: 38px; height: 32px; font-size: 17px; color: #b5a995; background: rgba(0,0,0,0.35); border: 1px solid #4a3d3a; cursor: pointer; padding: 0; }
+  .ms-hero button { width: 38px; height: 32px; font-size: 17px; line-height: 1; color: #b5a995; background: rgba(0,0,0,0.35); border: 1px solid #4a3d3a; cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-family: 'Segoe UI Symbol', 'Apple Symbols', sans-serif; }
   .ms-hero button.on { color: var(--gold); border-color: var(--gold); box-shadow: 0 0 10px rgba(255,200,80,0.3); }
   /* the phone CTA on THE PIT */
   #tm-go.pit { background: linear-gradient(180deg, #c2255c, #6b0f2e); color: #ffe3ec; border-color: #ff8fab; box-shadow: 0 0 24px rgba(230,50,100,0.45); }
@@ -12493,8 +12493,9 @@ stepSimulation = (function (orig) {
 updateHUD = (function (orig) {
   return function () {
     orig.apply(this, arguments);
-    const el = $('pit-chip'); if (!el) return;
-    if (pitRun && state !== 'title') { el.style.display = 'block'; el.textContent = 'THE PIT · WAVE ' + wave + (pitCurses.length ? ' · ☠ ' + pitCurses.length : ''); } else el.style.display = 'none';
+    const el = $('pit-chip'); if (el) el.style.display = 'none'; // the chip sat over the health bar: the Pit now rides on the land line
+    const bt = $('biome-text');
+    if (bt && pitRun && state !== 'title') bt.textContent = 'THE PIT \u00b7 ' + biome.name + (pitCurses.length ? ' \u00b7 \u2620 ' + pitCurses.length : '');
   };
 })(updateHUD);
 

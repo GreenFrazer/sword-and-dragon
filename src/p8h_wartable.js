@@ -1,5 +1,5 @@
 // ---------- The War Table: arrange the command wheel ----------
-// From the pause screen (ARRANGE CONTROLS) the field becomes a war table: every medallion can be
+// From the pause screen (ARRANGE CONTROLS) or the title (CONTROLS → ARRANGE THE BUTTONS) the field becomes a war table: every medallion can be
 // dragged anywhere and resized, or the hero can pick a grip:
 //   sword  — the wheel round the bottom-right corner (the default)
 //   shield — the same wheel mirrored into the bottom-left corner, minimap moved right (left-handed)
@@ -132,11 +132,11 @@ function wtPanel() {
   if ($('wt-pct')) $('wt-pct').textContent = Math.round(sz * 100) + '%';
 }
 function openWarTable() {
-  if (state !== 'paused') return;
+  if (state !== 'paused' && state !== 'title') return;
   wtOn = true; wtHud();
   $('pause-modal').style.display = 'none';
   $('wt').style.display = 'block';
-  const cl = wtBody(); if (cl) cl.add('wt');
+  const cl = wtBody(); if (cl) { cl.add('wt'); if (state === 'title') cl.add('wt-title'); }
   if (wtHud().g === 'free') wtApply();
   wtPanel(); uiTone && uiTone(520);
 }
@@ -144,10 +144,11 @@ function closeWarTable() {
   if (!wtOn) return;
   wtOn = false; wtDrag = null;
   $('wt').style.display = 'none';
-  const cl = wtBody(); if (cl) cl.remove('wt');
+  const cl = wtBody(); if (cl) { cl.remove('wt'); cl.remove('wt-title'); }
   for (const id of WT_IDS) setClass('btn-' + id, 'wt-pick', false);
   saveMeta();
   if (state === 'paused') $('pause-modal').style.display = 'flex';
+  if (state === 'title') renderMenu();
   wtHintFit();
 }
 function wtGrip(g) {
@@ -206,7 +207,8 @@ function wtUp(e) {
     window.addEventListener('orientationchange', () => setTimeout(() => { if (wtHud().g === 'free') wtApply(); }, 250));
     window.addEventListener('keydown', e => {
       if (!wtOn) return;
-      if (e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); closeWarTable(); }
+      e.preventDefault(); e.stopImmediatePropagation(); // nothing behind the table hears the keyboard
+      if (e.code === 'Escape' || e.code === 'Enter') closeWarTable();
     }, true);
   }
   const on = (id, fn) => { const el = $(id); if (el && el.addEventListener) el.addEventListener('click', fn); };

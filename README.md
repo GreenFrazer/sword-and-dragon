@@ -26,9 +26,11 @@ Or open `index.html` locally in a browser.
 | Pause | P / Esc | ❚❚ button |
 | Mute | M | 🔊 button |
 | Arrange controls | Pause → ARRANGE CONTROLS | Pause → ARRANGE CONTROLS |
-| Rebind keys | Title → KEYS, or Pause → KEYS | — |
+| Rebind keys and controller | Title → CONTROLS, or Pause → KEYS & PAD | Title → CONTROLS |
 
-Every key above can be changed (two keys per action) from **KEYS** on the title screen or the pause screen. Esc always pauses and Enter always confirms.
+**Controls:** on the title, **CONTROLS** holds everything: arrange the touch buttons on the War Table, pick a key set (**Classic** WASD, **Arrows**, or **IJKL**), and rebind any key (two per action). Esc always pauses and Enter always confirms.
+
+**Controllers:** pair an Xbox, PlayStation, Switch Pro or MFi controller (iPad included) and press any button. The left stick or D-pad moves, A/✕ dash, B/○ parry, X/□ spin, Y/△ cast, RT/R2 meteor, LB/L1 wall, RB/R1 fire, LT/L2 tower, Start pauses. The pad runs every menu too: the D-pad moves a gold ring, A chooses, B goes back. Every button can be remapped in CONTROLS, and the button tags and hint bar switch to whatever you last played with.
 
 **The War Table:** pause and tap **ARRANGE CONTROLS** to lay out the buttons your way. Pick a grip: **Sword Hand** (the wheel round the right thumb), **Shield Hand** (mirrored for the left hand, the map moves right), **Twin Grip** (skills on the right, Wall/Fire/Tower on the left) or **Free Hand**: drag any button anywhere and use − / + to size it. Your layout is saved and travels with your save code.
 
@@ -128,7 +130,8 @@ src/              Source parts, concatenated in order by build.sh
   p8d_scroll.js   Save scrolls: Save & Load panel, save files, codes and links
   p8g_seal.js     The Bound Scroll: one save file, remembered location, autosave each wave
   p8h_wartable.js The War Table: move, resize and regrip the command wheel
-  p8i_keys.js     Key bindings: rebind every keyboard action from the title or pause screen
+  p8i_keys.js     Controls panel: key sets, key bindings, controller column, War Table from the title
+  p8k_pad.js      Controllers: Gamepad API play, menu focus ring, remappable buttons
   p7_start.js     Game start-up
 build.sh          Assembles src/ into index.html
 tests/sim7.js     Headless simulation test (Node.js)

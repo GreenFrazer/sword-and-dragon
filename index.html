@@ -792,7 +792,6 @@
   #keys-modal { touch-action: pan-y; overflow-y: auto; justify-content: flex-start; padding-top: max(24px, env(safe-area-inset-top)); }
   #keys-body { width: min(440px, 92vw); text-align: left; }
   #keys-btn { background: linear-gradient(180deg, #a3b8d9, #4a5d82); }
-  @media (hover: none) and (pointer: coarse) { #keys-btn { display: none; } }
   /* The Reclaiming (p8j_reclaim.js): a stolen relic taken back from a slain nemesis */
   #relic-modal { z-index: 34; touch-action: pan-y; justify-content: center; padding: max(18px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 35%, rgba(90,10,20,.82), rgba(6,2,6,.96) 70%); }
   #relic-modal .rl-wrap { max-width: 640px; width: 100%; animation: rlRise .55s cubic-bezier(.2,1.2,.4,1) both; }
@@ -818,6 +817,31 @@
   @keyframes rlPulse { 0%,100% { filter: drop-shadow(0 0 0 rgba(255,74,74,0)); } 50% { filter: drop-shadow(0 0 12px rgba(255,120,60,.8)); } }
   @media (max-width: 560px) { #relic-modal .rl-pair { flex-direction: column; align-items: center; } #relic-modal .rl-item { width: 100%; max-width: 340px; } #relic-modal .rl-key { display: none; } }
   @media (prefers-reduced-motion: reduce) { #relic-modal .rl-wrap, #relic-modal .rl-pulse { animation: none; } }
+  /* ======================= CONTROLS panel, controller focus ring (p8i_keys.js, p8k_pad.js) ======================= */
+  body.no-keys #keys-btn { display: none; }
+  .kb-grid .kb-r { grid-template-columns: 1fr repeat(var(--kc, 2), minmax(64px, 96px)); }
+  .kb-head i { font: 700 9px var(--serif); letter-spacing: .2em; color: rgba(255,215,106,0.7); font-style: normal; text-align: center; }
+  .kb-c.pad { border-color: rgba(165,216,255,0.45); background: linear-gradient(180deg, #23314a, #121a28); }
+  .kb-c.fixed { opacity: .55; cursor: default; }
+  .kb-card { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin: 10px 0 4px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(255,215,106,0.35); background: rgba(0,0,0,0.3); }
+  .kb-card b { display: block; font: 700 11px var(--serif); letter-spacing: .18em; color: #ffd76a; }
+  .kb-card small { display: block; margin-top: 3px; font: italic 12px Georgia, serif; color: #cbbfae; }
+  .kb-card.hi { border-color: #ffd76a; box-shadow: 0 0 12px rgba(255,215,106,0.35); }
+  .kb-card .tm-buy { flex: none; }
+  .kb-sets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .kb-set { padding: 7px 6px; border-radius: 7px; border: 1px solid rgba(255,215,106,0.3); background: rgba(0,0,0,0.35); color: #e8dcc4; cursor: pointer; text-align: left; }
+  .kb-set b { display: block; font: 700 11px var(--serif); letter-spacing: .14em; color: #fff3d6; }
+  .kb-set small { display: block; margin-top: 2px; font: 10.5px Georgia, serif; color: #b8ab96; line-height: 1.25; }
+  .kb-set.on { border-color: #ffd76a; background: linear-gradient(180deg, rgba(255,190,80,0.25), rgba(120,60,10,0.25)); }
+  .kb-pad-note { margin-top: 10px; padding: 8px 10px; border-radius: 7px; border: 1px dashed rgba(165,216,255,0.4); font: 12px Georgia, serif; color: #c9d8ee; }
+  @media (max-width: 480px) { .kb-sets { grid-template-columns: 1fr; } .kb-card { flex-direction: column; align-items: stretch; } }
+  .padfocus { outline: 3px solid #ffd76a !important; outline-offset: 3px; box-shadow: 0 0 18px rgba(255,215,106,0.6) !important; }
+  /* the War Table over the title screen */
+  body.wt-title #wt { z-index: 32; background: radial-gradient(ellipse at 50% 40%, rgba(20,14,10,0.86), rgba(6,4,3,0.96)); }
+  body.wt-title #controls, body.wt-title #build { z-index: 33; }
+  /* key tags: shown for whatever the hero last played with (keyboard or controller), even on a tablet */
+  body.inp-key #controls .sk .kb, body.inp-key #build .sk .kb, body.inp-pad #controls .sk .kb, body.inp-pad #build .sk .kb { display: block; }
+  body.inp-touch #controls .sk .kb, body.inp-touch #build .sk .kb { display: none; }
 </style>
 </head>
 <body>
@@ -975,7 +999,7 @@
   <div id="pause-moves" style="max-width:min(460px,92vw);margin:0 0 12px"></div>
   <button class="btn-restart" id="resume-btn">RESUME</button>
   <button class="btn-restart" id="wt-btn">ARRANGE CONTROLS</button>
-  <button class="btn-restart" id="keys-btn">KEYS</button>
+  <button class="btn-restart" id="keys-btn">KEYS &amp; PAD</button>
   <button class="btn-restart tm-menu-btn" id="quit-btn" style="background:linear-gradient(180deg,#8c93a6,#4a4f5e)">MAIN MENU</button>
 </div>
 
@@ -10987,7 +11011,7 @@ if (sealCan()) sealLoad().then(h => {
   sealPerm(h, false).then(ok => { sealPend = !ok; if (state === 'title' && MENU[menuIdx] && MENU[menuIdx].id === 'saves') renderMenu(); });
 });
 // ---------- The War Table: arrange the command wheel ----------
-// From the pause screen (ARRANGE CONTROLS) the field becomes a war table: every medallion can be
+// From the pause screen (ARRANGE CONTROLS) or the title (CONTROLS → ARRANGE THE BUTTONS) the field becomes a war table: every medallion can be
 // dragged anywhere and resized, or the hero can pick a grip:
 //   sword  — the wheel round the bottom-right corner (the default)
 //   shield — the same wheel mirrored into the bottom-left corner, minimap moved right (left-handed)
@@ -11120,11 +11144,11 @@ function wtPanel() {
   if ($('wt-pct')) $('wt-pct').textContent = Math.round(sz * 100) + '%';
 }
 function openWarTable() {
-  if (state !== 'paused') return;
+  if (state !== 'paused' && state !== 'title') return;
   wtOn = true; wtHud();
   $('pause-modal').style.display = 'none';
   $('wt').style.display = 'block';
-  const cl = wtBody(); if (cl) cl.add('wt');
+  const cl = wtBody(); if (cl) { cl.add('wt'); if (state === 'title') cl.add('wt-title'); }
   if (wtHud().g === 'free') wtApply();
   wtPanel(); uiTone && uiTone(520);
 }
@@ -11132,10 +11156,11 @@ function closeWarTable() {
   if (!wtOn) return;
   wtOn = false; wtDrag = null;
   $('wt').style.display = 'none';
-  const cl = wtBody(); if (cl) cl.remove('wt');
+  const cl = wtBody(); if (cl) { cl.remove('wt'); cl.remove('wt-title'); }
   for (const id of WT_IDS) setClass('btn-' + id, 'wt-pick', false);
   saveMeta();
   if (state === 'paused') $('pause-modal').style.display = 'flex';
+  if (state === 'title') renderMenu();
   wtHintFit();
 }
 function wtGrip(g) {
@@ -11194,7 +11219,8 @@ function wtUp(e) {
     window.addEventListener('orientationchange', () => setTimeout(() => { if (wtHud().g === 'free') wtApply(); }, 250));
     window.addEventListener('keydown', e => {
       if (!wtOn) return;
-      if (e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); closeWarTable(); }
+      e.preventDefault(); e.stopImmediatePropagation(); // nothing behind the table hears the keyboard
+      if (e.code === 'Escape' || e.code === 'Enter') closeWarTable();
     }, true);
   }
   const on = (id, fn) => { const el = $(id); if (el && el.addEventListener) el.addEventListener('click', fn); };
@@ -11216,9 +11242,9 @@ loadCode = function (str) {
 };
 meta.hud = cleanHud(meta.hud);
 wtApply();
-// ---------- Key bindings ----------
-// Every keyboard action can be rebound, two keys each, from the title (KEYS, before a hunt) and from
-// the pause screen (KEYS). Bindings live in meta.keys (a full map, written on the first change) and are
+// ---------- Controls: key bindings, key sets, controller column, button layout ----------
+// Every keyboard action can be rebound, two keys each, from the title (CONTROLS, before a hunt) and from
+// the pause screen (KEYS & PAD). A controller column appears once a pad is seen (p8j_pad.js). Bindings live in meta.keys (a full map, written on the first change) and are
 // read through keyCodes()/keyIs()/keyHeld() in p1_core.js. Esc (pause/back) and Enter (confirm) are
 // kept for menus and can't be bound. The hint bar, the button key tags, the Chronicle and the field
 // guide all name the keys as bound.
@@ -11268,43 +11294,106 @@ function keySet(act, slot, code) {
 }
 
 // ---------- the panel (title menu panel and pause modal share it) ----------
-function keysHtml(hiIdx) {
-  let h = `<div class="tm-ph">KEYS</div><div class="tm-pd">Click a key, then press the new one. Backspace clears it, Esc cancels. Esc always pauses and Enter always confirms.</div><div class="kb-grid">`, g = '';
-  KEY_ACTS.forEach((r, i) => {
-    if (r.g !== g) { g = r.g; h += `<div class="kb-g">${g}</div>`; }
-    const k = keyCodes(r.a);
-    h += `<div class="kb-r"><span>${r.n}</span>` + [0, 1].map(s => {
-      const cap = keysCap && keysCap.a === r.a && keysCap.s === s, hi = hiIdx === i * 2 + s;
-      return `<button class="kb-c${cap ? ' cap' : ''}${hi ? ' hi' : ''}${k[s] ? '' : ' none'}" data-a="${r.a}" data-s="${s}">${cap ? 'PRESS A KEY…' : keyLabel(k[s])}</button>`;
-    }).join('') + '</div>';
-  });
-  return h + `</div><div class="kb-msg" id="kb-msg">${keysMsg}</div><div class="kb-foot"><button class="tm-buy" id="kb-reset">RESET TO DEFAULTS</button></div>`;
+// ---------- key sets: whole layouts in one tap ----------
+const KEY_SETS = {
+  classic: { n: 'CLASSIC', d: 'WASD to move, Space dash, E spin, F cast, Q meteor', k: KEY_DEFAULT },
+  arrows: { n: 'ARROWS', d: 'Arrows move, Space dash, Z parry, X spin, C cast, V meteor', k: {
+    up: ['ArrowUp', ''], down: ['ArrowDown', ''], left: ['ArrowLeft', ''], right: ['ArrowRight', ''],
+    dash: ['Space', ''], spin: ['KeyX', ''], parry: ['KeyZ', 'ShiftLeft'], cast: ['KeyC', ''], ult: ['KeyV', ''],
+    wall: ['KeyA', ''], fire: ['KeyS', ''], tower: ['KeyD', ''], pause: ['KeyP', ''], mute: ['KeyM', ''], music: ['KeyN', ''] } },
+  ijkl: { n: 'IJKL', d: 'Right hand on IJKL, left hand on Space / A S D F for moves', k: {
+    up: ['KeyI', 'ArrowUp'], down: ['KeyK', 'ArrowDown'], left: ['KeyJ', 'ArrowLeft'], right: ['KeyL', 'ArrowRight'],
+    dash: ['Space', ''], spin: ['KeyD', ''], parry: ['KeyS', 'ShiftLeft'], cast: ['KeyF', ''], ult: ['KeyA', ''],
+    wall: ['KeyQ', ''], fire: ['KeyW', ''], tower: ['KeyE', ''], pause: ['KeyP', ''], mute: ['KeyM', ''], music: ['KeyN', ''] } }
+};
+function keySetNow() {
+  const m = keyCodes && KEY_ACTS.map(r => keyCodes(r.a).join(',')).join(';');
+  for (const id in KEY_SETS) if (KEY_ACTS.map(r => (KEY_SETS[id].k[r.a] || []).join(',')).join(';') === m) return id;
+  return '';
+}
+function useKeySet(id) {
+  const s = KEY_SETS[id]; if (!s) return;
+  meta.keys = cleanKeys(s.k); keysCap = null; keysMsg = `${s.n}: ${s.d}.`; saveMeta(); uiTone(640); keysRefresh();
+}
+
+// ---------- who has what: phones only see the layout card until a keyboard or controller turns up ----------
+var kbSeen = false;
+function phoneOnly() {
+  try {
+    if (!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches)) return false;
+    const s = window.screen || {}; return Math.min(s.width || 9999, s.height || 9999) < 600;
+  } catch (e) { return false; }
+}
+function keysShowKb() { return kbSeen || !phoneOnly(); }
+function padShown() { return typeof pad !== 'undefined' && pad.seen; }
+function keysAvail() { const cl = wtBody(); if (cl) { if (keysShowKb() || padShown()) cl.remove('no-keys'); else cl.add('no-keys'); } }
+
+// ---------- the panel (title menu panel and pause modal share it) ----------
+// focus index: -1 is ARRANGE THE BUTTONS, then the grid row by row (two key slots, then the pad slot)
+function keysCols() { return (keysShowKb() ? 2 : 0) + (padShown() ? 1 : 0); }
+function keysHtml(hiIdx, onTitle) {
+  const g = wtHud().g, kb = keysShowKb(), pd = padShown(), cols = keysCols(), now = keySetNow();
+  let h = `<div class="tm-ph">CONTROLS</div>`;
+  h += `<div class="kb-card${hiIdx === -1 ? ' hi' : ''}"><div><b>BUTTON LAYOUT · ${WT_NAME[g]}</b><small>Move, size and regrip the touch buttons on the War Table.</small></div><button class="tm-buy" id="kb-wt">ARRANGE THE BUTTONS</button></div>`;
+  if (kb) h += `<div class="kb-g">KEY SETS</div><div class="kb-sets">` + Object.keys(KEY_SETS).map(id => `<button class="kb-set${now === id ? ' on' : ''}" data-k="${id}"><b>${KEY_SETS[id].n}</b><small>${KEY_SETS[id].d}</small></button>`).join('') + `</div>`;
+  if (cols) {
+    h += `<div class="tm-pd" style="margin-top:10px">Tap a slot, then press the new ${kb && pd ? 'key or button' : pd ? 'button' : 'key'}. ${kb ? 'Backspace clears it, Esc cancels. ' : ''}Esc and ${pd ? padLabel(PAD_START) + ' always pause' : 'always pauses'}; Enter${pd ? ' and ' + padLabel(0) + ' in menus' : ''} always confirm${pd ? '' : 's'}.</div>`;
+    h += `<div class="kb-grid" style="--kc:${cols}">` + `<div class="kb-r kb-head"><span></span>${kb ? '<i>KEY</i><i>ALSO</i>' : ''}${pd ? '<i>🎮 ' + (pad.ps ? 'PLAYSTATION' : 'PAD') + '</i>' : ''}</div>`;
+    let grp = '';
+    KEY_ACTS.forEach((r, i) => {
+      if (r.g !== grp) { grp = r.g; h += `<div class="kb-g">${grp}</div>`; }
+      const k = keyCodes(r.a);
+      h += `<div class="kb-r"><span>${r.n}</span>`;
+      if (kb) h += [0, 1].map(s => {
+        const cap = keysCap && !keysCap.pad && keysCap.a === r.a && keysCap.s === s, hi = hiIdx === i * cols + s;
+        return `<button class="kb-c${cap ? ' cap' : ''}${hi ? ' hi' : ''}${k[s] ? '' : ' none'}" data-a="${r.a}" data-s="${s}">${cap ? 'PRESS A KEY…' : keyLabel(k[s])}</button>`;
+      }).join('');
+      if (pd) {
+        const fixed = r.a === 'pause', b = padCode(r.a), cap = keysCap && keysCap.pad && keysCap.a === r.a, hi = hiIdx === i * cols + cols - 1;
+        h += `<button class="kb-c pad${cap ? ' cap' : ''}${hi ? ' hi' : ''}${b < 0 ? ' none' : ''}${fixed ? ' fixed' : ''}" data-a="${r.a}" data-pad="1"${fixed ? ' disabled' : ''}>${cap ? 'PRESS A BUTTON…' : padLabel(b)}</button>`;
+      }
+      h += '</div>';
+    });
+    h += `</div>`;
+  }
+  if (!pd) h += `<div class="kb-pad-note">🎮 Pair a controller (Xbox, PlayStation, Switch Pro or MFi) and press any button: it plays straight away, and its buttons appear here to remap.</div>`;
+  return h + `<div class="kb-msg" id="kb-msg">${keysMsg}</div><div class="kb-foot">${cols ? '<button class="tm-buy" id="kb-reset">RESET TO DEFAULTS</button>' : ''}</div>`;
 }
 function keysBind(root) {
   if (!root || !root.querySelectorAll) return;
-  root.querySelectorAll('.kb-c').forEach(b => b.onclick = e => { if (e && e.stopPropagation) e.stopPropagation(); initAudio(); keysStart(b.dataset.a, +b.dataset.s); });
-  const r = $('kb-reset'); if (r) r.onclick = () => { meta.keys = cleanKeys(KEY_DEFAULT); keysCap = null; keysMsg = 'Keys reset to the defaults.'; saveMeta(); uiTone(380); keysRefresh(); };
+  root.querySelectorAll('.kb-c').forEach(b => b.onclick = e => { if (e && e.stopPropagation) e.stopPropagation(); initAudio(); if (b.disabled) return; keysStart(b.dataset.a, b.dataset.pad ? -1 : +b.dataset.s); });
+  root.querySelectorAll('.kb-set').forEach(b => b.onclick = e => { if (e && e.stopPropagation) e.stopPropagation(); useKeySet(b.dataset.k); });
+  const r = $('kb-reset'); if (r) r.onclick = () => { meta.keys = cleanKeys(KEY_DEFAULT); if (typeof meta.pad !== 'undefined') meta.pad = undefined; keysCap = null; keysMsg = 'Keys and buttons reset to the defaults.'; saveMeta(); uiTone(380); keysRefresh(); };
+  const w = $('kb-wt'); if (w) w.onclick = e => { if (e && e.stopPropagation) e.stopPropagation(); keysToTable(); };
 }
-function keysStart(a, s) { keysCap = { a, s }; keysMsg = ''; uiTone(620); keysRefresh(); }
+function keysToTable() {
+  if (keysModal) { keysModal = false; keysCap = null; $('keys-modal').style.display = 'none'; $('pause-modal').style.display = 'flex'; }
+  openWarTable();
+}
+function keysStart(a, s) { keysCap = s < 0 ? { a, s: 0, pad: true } : { a, s }; keysMsg = ''; uiTone(620); keysRefresh(); }
 function keysOnTitle() { return state === 'title' && MENU[menuIdx] && MENU[menuIdx].id === 'keys'; }
 function keysRefresh() {
-  if (keysModal) { const b = $('keys-body'); if (b) { b.innerHTML = keysHtml(-1); keysBind(b); } }
+  if (keysModal) { const b = $('keys-body'); if (b) { b.innerHTML = keysHtml(-2); keysBind(b); } }
   else if (keysOnTitle()) renderMenu();
   keysLabels();
 }
-// the key tags on the medallions and the hint bar follow the bindings
+// the key tags on the medallions and the hint bar follow the bindings, and what the hero last played with
 function keysLabels() {
-  const tag = { dash: 'dash', spin: 'spin', parry: 'parry', cast: 'cast', ult: 'ult', wall: 'wall', fire: 'fire', tower: 'tower' };
-  for (const id in tag) {
+  const padMode = typeof inputMode !== 'undefined' && inputMode === 'pad';
+  const name = (a, sep) => padMode ? padName(a) : keyName(a, sep);
+  const has = a => padMode ? padCode(a) >= 0 : keyCodes(a).some(Boolean);
+  for (const id of ['dash', 'spin', 'parry', 'cast', 'ult', 'wall', 'fire', 'tower']) {
     const b = $('btn-' + id), kb = b && b.querySelector ? b.querySelector('.kb') : null;
-    if (kb) kb.textContent = keyCodes(tag[id]).some(Boolean) ? '[' + keyName(tag[id], '/') + ']' : '';
+    if (kb) kb.textContent = has(id) ? '[' + name(id, '/') + ']' : '';
   }
   const h = $('hint');
-  if (h) h.textContent = `Drag / ${keyMoveName()} to move • Auto-attack • ${keyName('parry')} parry shots • ${keyName('wall')} barricade • ${keyName('fire')} campfire • ${keyName('tower')} watchtower (villages) • ${keyName('pause')} pause • ${keyName('mute')} mute`;
+  if (h) h.textContent = padMode
+    ? `Left stick to move • Auto-attack • ${name('dash')} dash • ${name('parry')} parry • ${name('spin')} spin • ${name('cast')} cast • ${name('ult')} meteor • ${padLabel(PAD_START)} pause`
+    : `Drag / ${keyMoveName()} to move • Auto-attack • ${keyName('parry')} parry shots • ${keyName('wall')} barricade • ${keyName('fire')} campfire • ${keyName('tower')} watchtower (villages) • ${keyName('pause')} pause • ${keyName('mute')} mute`;
   if (typeof wtHintFit === 'function') wtHintFit();
 }
 
-// ---------- pause screen: KEYS opens a modal ----------
+// ---------- pause screen: KEYS & PAD opens a modal ----------
 function openKeys() {
   if (state !== 'paused') return;
   keysModal = true; keysCap = null; keysMsg = '';
@@ -11319,11 +11408,13 @@ function closeKeys() {
 
 // keys are caught before the game or the menu sees them while choosing one or while the modal is up
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('keydown', e => {
+  if (!e.synthetic && !kbSeen) { kbSeen = true; keysAvail(); if (keysOnTitle()) renderMenu(); }
   if (keysCap) {
     e.preventDefault(); e.stopImmediatePropagation();
     if (e.repeat) return;
     const c = keyNorm(e.code);
     if (c === 'Escape') { keysCap = null; keysMsg = 'Unchanged.'; keysRefresh(); return; }
+    if (keysCap.pad) return; // waiting for a controller button
     if (c === 'Backspace' || c === 'Delete') { const m = keyMap(); m[keysCap.a][keysCap.s] = ''; keysMsg = KEY_ACTS.find(x => x.a === keysCap.a).n + ': cleared'; keysCap = null; saveMeta(); keysRefresh(); return; }
     if (KEY_RESERVED.includes(c) || !c) { keysMsg = `${keyLabel(c)} is kept for menus. Pick another key.`; keysRefresh(); return; }
     const { a, s } = keysCap; keysCap = null; keySet(a, s, c); uiTone(700); return;
@@ -11334,33 +11425,39 @@ if (typeof window !== 'undefined' && window.addEventListener) window.addEventLis
   }
 }, true);
 
-// ---------- title: a KEYS entry before the Chronicle (keyboards only) ----------
-function keysWanted() {
-  try { return !(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches); } catch (e) { return true; }
-}
-if (keysWanted() && !MENU.some(m => m.id === 'keys')) MENU.splice(MENU.findIndex(m => m.id === 'lore'), 0, { id: 'keys', label: 'KEYS', sub: 'Rebind the keyboard to your hand' });
+// ---------- title: CONTROLS before the Chronicle (every device: phones get the War Table) ----------
+if (!MENU.some(m => m.id === 'keys')) MENU.splice(MENU.findIndex(m => m.id === 'lore'), 0, { id: 'keys', label: 'CONTROLS', sub: 'Button layout, keys and controller' });
 var _renderMenuKeys = renderMenu;
 renderMenu = function () {
   _renderMenuKeys();
   if (!keysOnTitle()) return;
   const p = $('menu-panel'); if (!p) return;
-  p.innerHTML = keysHtml(panelFocus ? subIdx : -1) + '<button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>';
+  p.innerHTML = keysHtml(panelFocus ? subIdx : -2) + '<button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>';
   keysBind(p);
   const bk = $('tm-back'); if (bk) bk.onclick = () => { panelFocus = false; keysCap = null; uiTone(400); renderMenu(); };
 };
 var _menuKeyKeys = menuKey;
 menuKey = function (e) {
   if (!keysOnTitle() || !panelFocus || beginning) return _menuKeyKeys.apply(this, arguments);
-  const c = e.code, n = KEY_ACTS.length * 2, col = subIdx % 2;
+  const c = e.code, cols = keysCols(), n = KEY_ACTS.length * cols, col = subIdx < 0 ? 0 : subIdx % Math.max(1, cols);
   if (c === 'Escape' || ((c === 'ArrowLeft' || c === 'KeyA') && col === 0)) { panelFocus = false; uiTone(400); renderMenu(); return; }
+  if (subIdx < -1 || subIdx >= n) subIdx = -1;
   if (c === 'ArrowLeft' || c === 'KeyA') subIdx -= 1;
-  else if (c === 'ArrowRight' || c === 'KeyD') subIdx = Math.min(n - 1, subIdx + (col === 0 ? 1 : 0));
-  else if (c === 'ArrowUp' || c === 'KeyW') subIdx = Math.max(0, subIdx - 2);
-  else if (c === 'ArrowDown' || c === 'KeyS') subIdx = Math.min(n - 1, subIdx + 2);
-  else if (c === 'Enter' || c === 'Space') { keysStart(KEY_ACTS[subIdx >> 1].a, subIdx % 2); return; }
+  else if (c === 'ArrowRight' || c === 'KeyD') { if (subIdx >= 0 && col < cols - 1) subIdx += 1; }
+  else if (c === 'ArrowUp' || c === 'KeyW') subIdx = subIdx < cols ? -1 : subIdx - cols;
+  else if (c === 'ArrowDown' || c === 'KeyS') subIdx = subIdx < 0 ? (cols ? 0 : -1) : Math.min(n - 1, subIdx + cols);
+  else if (c === 'Enter' || c === 'Space') {
+    if (subIdx < 0) { keysToTable(); return; }
+    const r = KEY_ACTS[Math.floor(subIdx / cols)], padCol = padShown() && col === cols - 1;
+    if (padCol && r.a === 'pause') return;
+    keysStart(r.a, padCol ? -1 : col); return;
+  }
   else return;
   uiTone(600); renderMenu();
 };
+// entering the panel starts on ARRANGE THE BUTTONS
+var _renderMenuKeysFocus = renderMenu;
+renderMenu = function () { if (keysOnTitle() && panelFocus && subIdx === 0 && !keysCols()) subIdx = -1; return _renderMenuKeysFocus.apply(this, arguments); };
 
 (function keysWire() {
   const on = (id, fn) => { const el = $(id); if (el && el.addEventListener) el.addEventListener('click', fn); };
@@ -11376,7 +11473,6 @@ loadCode = function (str) {
   return ok;
 };
 meta.keys = cleanKeys(meta.keys);
-keysLabels();
 
 // ======================= THE RECLAIMING: taking back what your nemesis stole =======================
 // A slain nemesis no longer drops its relic as ordinary loot, which the wave-clear magnet hauled in during the
@@ -11563,6 +11659,177 @@ drawMinimap = (function (orig) {
     drawRelicGuide(); drawRelicCine();
   };
 })(drawMinimap);
+// ---------- Controllers (Gamepad API) ----------
+// Any standard-mapping controller (Xbox, PlayStation, Switch Pro, MFi on iPad) plays the game: the left
+// stick (and D-pad) moves, face and shoulder buttons fire the moves, and the controller runs every menu:
+// on the title it sends arrow keys / Enter / Esc to menuKey(); on any other open modal it moves a gold
+// focus ring between its buttons and cards (padfocus) and A presses the one in the ring. Start always pauses.
+// Every button is remappable in the CONTROLS / KEYS & PAD panel (p8i_keys.js), kept in meta.pad.
+// Polled from the wrapped update() (one rAF loop only). No network, nothing stored outside meta.
+var PAD_START = 9, PAD_DEAD = 0.22;
+var PAD_DEFAULT = { up: 12, down: 13, left: 14, right: 15, dash: 0, parry: 1, spin: 2, cast: 3, ult: 7, wall: 4, fire: 5, tower: 6, pause: 9, mute: -1, music: -1 };
+var PAD_XB = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'VIEW', 'MENU', 'L3', 'R3', 'D↑', 'D↓', 'D←', 'D→', 'HOME'];
+var PAD_PS = ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'SHARE', 'OPTIONS', 'L3', 'R3', 'D↑', 'D↓', 'D←', 'D→', 'PS'];
+var pad = { seen: false, ps: false, prev: [], lx: 0, ly: 0, navT: 0, navDir: '', focus: -1, modal: null };
+var inputMode = 'key';
+
+function padLabel(b) { return b < 0 || b == null ? '—' : ((pad.ps ? PAD_PS : PAD_XB)[b] || 'B' + b); }
+function padCode(act) {
+  const m = meta.pad && Number.isInteger(meta.pad[act]) ? meta.pad[act] : undefined;
+  return act === 'pause' ? PAD_START : (m !== undefined ? m : (PAD_DEFAULT[act] !== undefined ? PAD_DEFAULT[act] : -1));
+}
+function padName(act) { return padLabel(padCode(act)); }
+function cleanPad(p) {
+  if (!p || typeof p !== 'object') return undefined;
+  const o = {}, used = new Set([PAD_START]);
+  for (const a in PAD_DEFAULT) {
+    if (a === 'pause') continue;
+    const v = Number.isInteger(p[a]) && p[a] >= -1 && p[a] <= 16 ? p[a] : PAD_DEFAULT[a];
+    o[a] = v >= 0 && used.has(v) ? -1 : v; if (o[a] >= 0) used.add(o[a]);
+  }
+  return o;
+}
+function padSet(act, b) {
+  const full = {}; for (const a in PAD_DEFAULT) if (a !== 'pause') full[a] = padCode(a);
+  const was = [];
+  for (const a in full) if (a !== act && full[a] === b) { full[a] = -1; was.push(KEY_ACTS.find(x => x.a === a).n); }
+  full[act] = b; meta.pad = full;
+  keysMsg = `${KEY_ACTS.find(x => x.a === act).n}: ${padLabel(b)}` + (was.length ? ` (taken from ${was.join(', ')})` : '');
+  saveMeta(); uiTone(700); keysRefresh();
+}
+
+// what the hero is playing with: tags and the hint bar follow it
+function setInputMode(m) {
+  if (inputMode === m) return;
+  inputMode = m;
+  const cl = wtBody(); if (cl) { cl.remove('inp-key'); cl.remove('inp-pad'); cl.remove('inp-touch'); cl.add('inp-' + m); }
+  keysLabels();
+}
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('keydown', e => { if (!e.synthetic) setInputMode('key'); }, true);
+  window.addEventListener('pointerdown', e => setInputMode(e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'key'), true);
+  window.addEventListener('gamepadconnected', e => padHello(e.gamepad));
+  window.addEventListener('gamepaddisconnected', () => { pad.lx = pad.ly = 0; if (inputMode === 'pad') setInputMode('key'); });
+}
+function padHello(g) {
+  pad.ps = !!(g && /054c|playstation|dualsense|dualshock|wireless controller/i.test(g.id || ''));
+  if (pad.seen) return;
+  pad.seen = true; keysAvail();
+  if (state === 'play') addFloatText(player.x, player.y - 90, '🎮 CONTROLLER READY', '#ffd76a', 18);
+  if (keysModal || keysOnTitle()) keysRefresh(); else keysLabels();
+}
+
+function padKey(code) {
+  if (typeof KeyboardEvent === 'undefined') return;
+  for (const t of ['keydown', 'keyup']) { const ev = new KeyboardEvent(t, { code, key: code, bubbles: true, cancelable: true }); ev.synthetic = true; window.dispatchEvent(ev); }
+}
+// the open modal the focus ring walks: the last visible one in the page
+function padModal() {
+  const ms = document.querySelectorAll('.modal'); let top = null;
+  for (const m of ms) if (m.id !== 'title-modal' && getComputedStyle(m).display !== 'none') top = m;
+  return top;
+}
+function padItems(m) {
+  return Array.from(m.querySelectorAll('button, .card, [data-pad-nav]')).filter(el => !el.disabled && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden');
+}
+function padRing(m, items, i) {
+  m.querySelectorAll('.padfocus').forEach(el => el.classList.remove('padfocus'));
+  pad.focus = i;
+  const el = items[i]; if (!el) return;
+  el.classList.add('padfocus');
+  try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+}
+function padNav(dir) {
+  if (state === 'title' && !wtOn) { padKey({ u: 'ArrowUp', d: 'ArrowDown', l: 'ArrowLeft', r: 'ArrowRight' }[dir]); return; }
+  const m = padModal(); if (!m) return;
+  const items = padItems(m); if (!items.length) return;
+  if (pad.modal !== m || pad.focus < 0 || pad.focus >= items.length) { pad.modal = m; padRing(m, items, 0); uiTone(560); return; }
+  // move to the nearest item in that direction (by screen position), else step through in order
+  const cur = items[pad.focus].getBoundingClientRect(), cx = cur.left + cur.width / 2, cy = cur.top + cur.height / 2;
+  let best = -1, bd = 1e9;
+  items.forEach((el, i) => {
+    if (i === pad.focus) return;
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy;
+    const along = dir === 'u' ? -y : dir === 'd' ? y : dir === 'l' ? -x : x, across = dir === 'u' || dir === 'd' ? Math.abs(x) : Math.abs(y);
+    if (along < 4) return;
+    const s = along + across * 2.2; if (s < bd) { bd = s; best = i; }
+  });
+  if (best < 0) best = (pad.focus + (dir === 'u' || dir === 'l' ? items.length - 1 : 1)) % items.length;
+  padRing(m, items, best); uiTone(600);
+}
+function padPress() {
+  if (state === 'title' && !wtOn) { padKey('Enter'); return; }
+  const m = padModal(); if (!m) return;
+  const items = padItems(m);
+  if (pad.modal !== m || pad.focus < 0 || !items[pad.focus]) { pad.modal = m; padRing(m, items, 0); return; }
+  const el = items[pad.focus];
+  if (el.onclick) el.onclick({ stopPropagation() {}, preventDefault() {}, target: el, currentTarget: el }); else el.click();
+}
+
+function padPoll() {
+  if (typeof navigator === 'undefined' || !navigator.getGamepads) return;
+  let g = null;
+  try { const gs = navigator.getGamepads(); for (const x of gs) if (x && x.connected) { g = x; break; } } catch (e) { return; }
+  if (!g) { pad.lx = pad.ly = 0; return; }
+  if (!pad.seen) padHello(g);
+  const btn = g.buttons.map(b => !!(b && (b.pressed || b.value > 0.5)));
+  const was = pad.prev, just = i => btn[i] && !was[i];
+  pad.prev = btn;
+  const dz = v => Math.abs(v) < PAD_DEAD ? 0 : (v - Math.sign(v) * PAD_DEAD) / (1 - PAD_DEAD);
+  pad.lx = dz(g.axes[0] || 0); pad.ly = dz(g.axes[1] || 0);
+  const any = btn.some(Boolean) || pad.lx || pad.ly;
+  if (any) setInputMode('pad');
+
+  // choosing a button in the controls panel
+  if (keysCap && keysCap.pad) {
+    for (let i = 0; i < btn.length; i++) if (just(i)) {
+      if (i === PAD_START || i === 16) { keysCap = null; keysMsg = 'Unchanged.'; keysRefresh(); return; }
+      const a = keysCap.a; keysCap = null; padSet(a, i); return;
+    }
+    return;
+  }
+  // the War Table: B or Start puts the table away
+  if (wtOn) { if (just(1) || just(PAD_START)) closeWarTable(); return; }
+
+  if (state === 'play') {
+    if (just(PAD_START)) { togglePause(); return; }
+    const act = { dash: triggerDash, parry: triggerParry, spin: triggerSpin, cast: triggerCast, ult: triggerUlt, wall: buildWall, fire: buildFire, tower: buildTower, mute: toggleMute, music: toggleMusic };
+    for (const a in act) { const b = padCode(a); if (b >= 0 && just(b)) { initAudio(); act[a](); } }
+    return;
+  }
+  // menus: D-pad or stick to move (repeating while held), A to choose, B to go back, Start to resume
+  const dir = btn[12] || pad.ly < -0.6 ? 'u' : btn[13] || pad.ly > 0.6 ? 'd' : btn[14] || pad.lx < -0.6 ? 'l' : btn[15] || pad.lx > 0.6 ? 'r' : '';
+  if (dir && (dir !== pad.navDir || time > pad.navT)) { padNav(dir); pad.navT = time + (dir === pad.navDir ? 0.13 : 0.38); }
+  pad.navDir = dir;
+  if (just(0)) padPress();
+  if (just(1)) padKey('Escape');
+  if (just(PAD_START)) { if (state === 'paused' && !keysModal) togglePause(); else if (state === 'title') padKey('Enter'); }
+}
+
+// one loop: the controller is read at the top of every frame
+var _updatePad = update;
+update = function (now) { try { padPoll(); } catch (e) {} return _updatePad.apply(this, arguments); };
+// the stick and the bound D-pad directions join the keyboard and the drag joystick
+var _getInputPad = getInput;
+getInput = function () {
+  const r = _getInputPad.apply(this, arguments);
+  if (!pad.seen) return r;
+  let ix = r.ix + pad.lx, iy = r.iy + pad.ly;
+  const held = a => { const b = padCode(a); return b >= 0 && pad.prev[b]; };
+  if (held('up')) iy -= 1; if (held('down')) iy += 1; if (held('left')) ix -= 1; if (held('right')) ix += 1;
+  const mag = Math.hypot(ix, iy); if (mag > 1) { ix /= mag; iy /= mag; }
+  return { ix, iy, mag: Math.min(1, mag) };
+};
+
+var _loadCodePad = loadCode;
+loadCode = function (str) {
+  const ok = _loadCodePad.apply(this, arguments);
+  if (ok) { try { const o = JSON.parse(atob((str || '').trim())); meta.pad = cleanPad(o.m && o.m.pad); saveMeta(); } catch (e) {} }
+  return ok;
+};
+meta.pad = cleanPad(meta.pad);
+keysAvail();
+keysLabels();
 // ======================= START =======================
 resetGame();
 showTitle();

@@ -792,7 +792,6 @@
   #keys-modal { touch-action: pan-y; overflow-y: auto; justify-content: flex-start; padding-top: max(24px, env(safe-area-inset-top)); }
   #keys-body { width: min(440px, 92vw); text-align: left; }
   #keys-btn { background: linear-gradient(180deg, #a3b8d9, #4a5d82); }
-  @media (hover: none) and (pointer: coarse) { #keys-btn { display: none; } }
   /* The Reclaiming (p8j_reclaim.js): a stolen relic taken back from a slain nemesis */
   #relic-modal { z-index: 34; touch-action: pan-y; justify-content: center; padding: max(18px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 35%, rgba(90,10,20,.82), rgba(6,2,6,.96) 70%); }
   #relic-modal .rl-wrap { max-width: 640px; width: 100%; animation: rlRise .55s cubic-bezier(.2,1.2,.4,1) both; }
@@ -818,6 +817,31 @@
   @keyframes rlPulse { 0%,100% { filter: drop-shadow(0 0 0 rgba(255,74,74,0)); } 50% { filter: drop-shadow(0 0 12px rgba(255,120,60,.8)); } }
   @media (max-width: 560px) { #relic-modal .rl-pair { flex-direction: column; align-items: center; } #relic-modal .rl-item { width: 100%; max-width: 340px; } #relic-modal .rl-key { display: none; } }
   @media (prefers-reduced-motion: reduce) { #relic-modal .rl-wrap, #relic-modal .rl-pulse { animation: none; } }
+  /* ======================= CONTROLS panel, controller focus ring (p8i_keys.js, p8k_pad.js) ======================= */
+  body.no-keys #keys-btn { display: none; }
+  .kb-grid .kb-r { grid-template-columns: 1fr repeat(var(--kc, 2), minmax(64px, 96px)); }
+  .kb-head i { font: 700 9px var(--serif); letter-spacing: .2em; color: rgba(255,215,106,0.7); font-style: normal; text-align: center; }
+  .kb-c.pad { border-color: rgba(165,216,255,0.45); background: linear-gradient(180deg, #23314a, #121a28); }
+  .kb-c.fixed { opacity: .55; cursor: default; }
+  .kb-card { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin: 10px 0 4px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(255,215,106,0.35); background: rgba(0,0,0,0.3); }
+  .kb-card b { display: block; font: 700 11px var(--serif); letter-spacing: .18em; color: #ffd76a; }
+  .kb-card small { display: block; margin-top: 3px; font: italic 12px Georgia, serif; color: #cbbfae; }
+  .kb-card.hi { border-color: #ffd76a; box-shadow: 0 0 12px rgba(255,215,106,0.35); }
+  .kb-card .tm-buy { flex: none; }
+  .kb-sets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .kb-set { padding: 7px 6px; border-radius: 7px; border: 1px solid rgba(255,215,106,0.3); background: rgba(0,0,0,0.35); color: #e8dcc4; cursor: pointer; text-align: left; }
+  .kb-set b { display: block; font: 700 11px var(--serif); letter-spacing: .14em; color: #fff3d6; }
+  .kb-set small { display: block; margin-top: 2px; font: 10.5px Georgia, serif; color: #b8ab96; line-height: 1.25; }
+  .kb-set.on { border-color: #ffd76a; background: linear-gradient(180deg, rgba(255,190,80,0.25), rgba(120,60,10,0.25)); }
+  .kb-pad-note { margin-top: 10px; padding: 8px 10px; border-radius: 7px; border: 1px dashed rgba(165,216,255,0.4); font: 12px Georgia, serif; color: #c9d8ee; }
+  @media (max-width: 480px) { .kb-sets { grid-template-columns: 1fr; } .kb-card { flex-direction: column; align-items: stretch; } }
+  .padfocus { outline: 3px solid #ffd76a !important; outline-offset: 3px; box-shadow: 0 0 18px rgba(255,215,106,0.6) !important; }
+  /* the War Table over the title screen */
+  body.wt-title #wt { z-index: 32; background: radial-gradient(ellipse at 50% 40%, rgba(20,14,10,0.86), rgba(6,4,3,0.96)); }
+  body.wt-title #controls, body.wt-title #build { z-index: 33; }
+  /* key tags: shown for whatever the hero last played with (keyboard or controller), even on a tablet */
+  body.inp-key #controls .sk .kb, body.inp-key #build .sk .kb, body.inp-pad #controls .sk .kb, body.inp-pad #build .sk .kb { display: block; }
+  body.inp-touch #controls .sk .kb, body.inp-touch #build .sk .kb { display: none; }
 </style>
 </head>
 <body>
@@ -975,7 +999,7 @@
   <div id="pause-moves" style="max-width:min(460px,92vw);margin:0 0 12px"></div>
   <button class="btn-restart" id="resume-btn">RESUME</button>
   <button class="btn-restart" id="wt-btn">ARRANGE CONTROLS</button>
-  <button class="btn-restart" id="keys-btn">KEYS</button>
+  <button class="btn-restart" id="keys-btn">KEYS &amp; PAD</button>
   <button class="btn-restart tm-menu-btn" id="quit-btn" style="background:linear-gradient(180deg,#8c93a6,#4a4f5e)">MAIN MENU</button>
 </div>
 

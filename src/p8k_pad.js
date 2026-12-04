@@ -51,7 +51,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('gamepaddisconnected', () => { pad.lx = pad.ly = 0; if (inputMode === 'pad') setInputMode('key'); });
 }
 function padHello(g) {
-  pad.ps = !!(g && /054c|playstation|dualsense|dualshock|wireless controller/i.test(g.id || ''));
+  pad.ps = !!(g && /054c|playstation|dualsense|dualshock|^wireless controller/i.test(g.id || ''));
   if (pad.seen) return;
   pad.seen = true; keysAvail();
   if (state === 'play') addFloatText(player.x, player.y - 90, '🎮 CONTROLLER READY', '#ffd76a', 18);
@@ -160,12 +160,95 @@ getInput = function () {
   return { ix, iy, mag: Math.min(1, mag) };
 };
 
+// ---------- Rumble (controller vibration) ----------
+// gamepad.vibrationActuator.playEffect('dual-rumble') works in Chrome/Edge (Windows, Mac, Linux, Android)
+// and Safari on a Mac; never on iPhone/iPad (WebKit there has none) or in Firefox. Feature-detected, so
+// where it can't rumble nothing happens. Only in play (and the fall), only while the pad is the input,
+// at most one effect per RUMBLE_GAP unless a stronger one cuts in. meta.rumble (false = off), meta.rumbleLvl.
+var RUMBLE_GAP = 0.07, RUMBLE_LVLS = [0.5, 1, 1.5];
+var rumbleUntil = -1, rumbleStr = 0, rumbleLog = null;
+function padLive() {
+  if (typeof navigator === 'undefined' || !navigator.getGamepads) return null;
+  try { for (const x of navigator.getGamepads()) if (x && x.connected) return x; } catch (e) {}
+  return null;
+}
+function rumbleCan(g) { g = g || padLive(); return !!(g && g.vibrationActuator && typeof g.vibrationActuator.playEffect === 'function'); }
+function padRumble(strong, weak, ms, force) {
+  if (meta.rumble === false || inputMode !== 'pad') return;
+  if (!force && state !== 'play') return;
+  const g = padLive(); if (!rumbleCan(g)) return;
+  const k = RUMBLE_LVLS.includes(meta.rumbleLvl) ? meta.rumbleLvl : 1;
+  const st = Math.min(1, strong * k), wk = Math.min(1, weak * k), pw = Math.max(st, wk);
+  if (time < rumbleUntil && pw <= rumbleStr) return; // a weaker one never cuts a stronger one short
+  rumbleUntil = time + Math.max(RUMBLE_GAP, ms / 1000 * 0.6); rumbleStr = pw;
+  const fx = { startDelay: 0, duration: Math.round(ms), strongMagnitude: st, weakMagnitude: wk };
+  if (rumbleLog) rumbleLog.push(fx);
+  try { const r = g.vibrationActuator.playEffect('dual-rumble', fx); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+}
+function rumbleNear(e, pad) { return e && Math.hypot(e.x - player.x, e.y - player.y) < 200 + (e.r || 0) + (pad || 0); }
+// the hero's blows: anything struck close to the hero (sword, spin, dash, charge); far hits are towers and fires
+var _damageEnemyRumble = damageEnemy;
+damageEnemy = function (e, amount) {
+  const r = _damageEnemyRumble.apply(this, arguments);
+  if (r && amount > 0 && rumbleNear(e)) padRumble(e.type === 'dragon' ? 0.3 : 0.08, e.type === 'dragon' ? 0.45 : 0.28, 45);
+  return r;
+};
+var _killEnemyRumble = killEnemy;
+killEnemy = function (e) {
+  const drg = e && e.type === 'dragon', near = rumbleNear(e, drg ? 400 : 0);
+  const r = _killEnemyRumble.apply(this, arguments);
+  if (drg) padRumble(1, 0.6, 600); else if (near) padRumble(0.4, 0.3, 70);
+  return r;
+};
+var _damagePlayerRumble = damagePlayer;
+damagePlayer = function (amount) {
+  const hp0 = player.hp;
+  const r = _damagePlayerRumble.apply(this, arguments);
+  const lost = hp0 - player.hp;
+  if (lost > 0) { const f = Math.min(1, lost / Math.max(1, player.maxHp) * 4); padRumble(0.5 + 0.5 * f, 0.4 + 0.4 * f, 120 + 100 * f, true); }
+  return r;
+};
+var _parryBlockRumble = parryBlock;
+parryBlock = function () { const r = _parryBlockRumble.apply(this, arguments); if (r) padRumble(0, 0.7, 60); return r; };
+var _shieldBlockRumble = shieldBlock;
+shieldBlock = function () { const r = _shieldBlockRumble.apply(this, arguments); if (r > 0) padRumble(0.1, 0.55, 60); return r; };
+var _meteorLandedRumble = meteorLanded;
+meteorLanded = function (m) { const r = _meteorLandedRumble.apply(this, arguments); if (m && Math.hypot(m.x - player.x, m.y - player.y) < 520) padRumble(0.8, 0.5, 180); return r; };
+var _cavalryChargeRumble = cavalryCharge;
+cavalryCharge = function () { const r = _cavalryChargeRumble.apply(this, arguments); padRumble(0.8, 0.5, 200); return r; };
+var _dashThudRumble = dashThud;
+dashThud = function () { const r = _dashThudRumble.apply(this, arguments); padRumble(0.85, 0.4, 160); return r; };
+var _bodySlamRumble = bodySlam;
+bodySlam = function (e) { const r = _bodySlamRumble.apply(this, arguments); if (rumbleNear(e)) padRumble(0.6, 0.4, 150); return r; };
+var _startFallRumble = startFall;
+startFall = function () { const r = _startFallRumble.apply(this, arguments); rumbleUntil = -1; padRumble(1, 0.8, 900, true); return r; };
+
+// the RUMBLE row in the controls panel (with a pad connected)
+function rumbleHtml() {
+  if (!rumbleCan()) return `<div class="kb-pad-note">📳 This browser can't rumble controllers (iPhone, iPad and Firefox can't). Chrome, Edge, or Safari on a Mac can.</div>`;
+  const on = meta.rumble !== false, lv = RUMBLE_LVLS.includes(meta.rumbleLvl) ? meta.rumbleLvl : 1;
+  const chip = (v, n) => `<button class="kb-rm${(v === 0 ? !on : on && lv === v) ? ' on' : ''}" data-rm="${v}">${n}</button>`;
+  return `<div class="kb-g">RUMBLE</div><div class="kb-rms">${chip(0, 'OFF')}${chip(0.5, 'SOFT')}${chip(1, 'FULL')}${chip(1.5, 'STRONG')}</div>`;
+}
+function rumbleBind(root) {
+  if (!root || !root.querySelectorAll) return;
+  root.querySelectorAll('.kb-rm').forEach(b => b.onclick = e => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    const v = +b.dataset.rm;
+    if (v === 0) { meta.rumble = false; keysMsg = 'Rumble off.'; }
+    else { meta.rumble = true; meta.rumbleLvl = v; keysMsg = 'Rumble: ' + b.textContent + '.'; rumbleUntil = -1; padRumble(0.7, 0.5, 220, true); }
+    saveMeta(); uiTone(600); keysRefresh();
+  });
+}
+
 var _loadCodePad = loadCode;
 loadCode = function (str) {
   const ok = _loadCodePad.apply(this, arguments);
-  if (ok) { try { const o = JSON.parse(atob((str || '').trim())); meta.pad = cleanPad(o.m && o.m.pad); saveMeta(); } catch (e) {} }
+  if (ok) { try { const o = JSON.parse(atob((str || '').trim())); meta.pad = cleanPad(o.m && o.m.pad); meta.rumble = o.m && o.m.rumble === false ? false : undefined; meta.rumbleLvl = o.m && RUMBLE_LVLS.includes(o.m.rumbleLvl) ? o.m.rumbleLvl : undefined; saveMeta(); } catch (e) {} }
   return ok;
 };
 meta.pad = cleanPad(meta.pad);
+if (meta.rumble !== false) meta.rumble = undefined;
+if (!RUMBLE_LVLS.includes(meta.rumbleLvl)) meta.rumbleLvl = undefined;
 keysAvail();
 keysLabels();

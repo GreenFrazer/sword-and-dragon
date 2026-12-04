@@ -32,6 +32,8 @@ Or open `index.html` locally in a browser.
 
 **Controllers:** pair an Xbox, PlayStation, Switch Pro or MFi controller (iPad included) and press any button. The left stick or D-pad moves, A/✕ dash, B/○ parry, X/□ spin, Y/△ cast, RT/R2 meteor, LB/L1 wall, RB/R1 fire, LT/L2 tower, Start pauses. The pad runs every menu too: the D-pad moves a gold ring, A chooses, B goes back. Every button can be remapped in CONTROLS, and the button tags and hint bar switch to whatever you last played with.
 
+**Rumble:** with a controller, hits, kills, parries, meteors, charges and slams rumble, and so does being hurt (harder the more it hurts). Set it Off, Soft, Full or Strong in CONTROLS. Browsers decide whether controllers can vibrate: Chrome and Edge (Windows, Mac, Linux, Android) and Safari on a Mac can; iPhone, iPad and Firefox can't, and the panel says so.
+
 **The War Table:** pause and tap **ARRANGE CONTROLS** to lay out the buttons your way. Pick a grip: **Sword Hand** (the wheel round the right thumb), **Shield Hand** (mirrored for the left hand, the map moves right), **Twin Grip** (skills on the right, Wall/Fire/Tower on the left) or **Free Hand**: drag any button anywhere and use − / + to size it. Your layout is saved and travels with your save code.
 
 Your weapon attacks automatically. Arrows and fireballs are not turned aside on their own: time a **PARRY** (R or Shift, or the PARRY button) as one lands to strike it back at your foes. It also turns aside a frontal blow, and it has no cooldown: it works whenever you press it. Spin still sweeps shots away too.

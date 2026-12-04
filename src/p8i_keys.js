@@ -112,6 +112,7 @@ function keysHtml(hiIdx, onTitle) {
     });
     h += `</div>`;
   }
+  if (pd) h += rumbleHtml();
   if (!pd) h += `<div class="kb-pad-note">🎮 Pair a controller (Xbox, PlayStation, Switch Pro or MFi) and press any button: it plays straight away, and its buttons appear here to remap.</div>`;
   return h + `<div class="kb-msg" id="kb-msg">${keysMsg}</div><div class="kb-foot">${cols ? '<button class="tm-buy" id="kb-reset">RESET TO DEFAULTS</button>' : ''}</div>`;
 }
@@ -120,6 +121,7 @@ function keysBind(root) {
   root.querySelectorAll('.kb-c').forEach(b => b.onclick = e => { if (e && e.stopPropagation) e.stopPropagation(); initAudio(); if (b.disabled) return; keysStart(b.dataset.a, b.dataset.pad ? -1 : +b.dataset.s); });
   root.querySelectorAll('.kb-set').forEach(b => b.onclick = e => { if (e && e.stopPropagation) e.stopPropagation(); useKeySet(b.dataset.k); });
   const r = $('kb-reset'); if (r) r.onclick = () => { meta.keys = cleanKeys(KEY_DEFAULT); if (typeof meta.pad !== 'undefined') meta.pad = undefined; keysCap = null; keysMsg = 'Keys and buttons reset to the defaults.'; saveMeta(); uiTone(380); keysRefresh(); };
+  if (typeof rumbleBind === 'function') rumbleBind(root);
   const w = $('kb-wt'); if (w) w.onclick = e => { if (e && e.stopPropagation) e.stopPropagation(); keysToTable(); };
 }
 function keysToTable() {

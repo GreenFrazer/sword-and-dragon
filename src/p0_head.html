@@ -835,6 +835,9 @@
   .kb-set.on { border-color: #ffd76a; background: linear-gradient(180deg, rgba(255,190,80,0.25), rgba(120,60,10,0.25)); }
   .kb-pad-note { margin-top: 10px; padding: 8px 10px; border-radius: 7px; border: 1px dashed rgba(165,216,255,0.4); font: 12px Georgia, serif; color: #c9d8ee; }
   @media (max-width: 480px) { .kb-sets { grid-template-columns: 1fr; } .kb-card { flex-direction: column; align-items: stretch; } }
+  .kb-rms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .kb-rm { height: 32px; border-radius: 7px; border: 1px solid rgba(165,216,255,0.4); background: rgba(0,0,0,0.35); color: #e8dcc4; font: 700 10.5px var(--serif); letter-spacing: .14em; cursor: pointer; }
+  .kb-rm.on { border-color: #ffd76a; color: #fff; background: linear-gradient(180deg, rgba(255,190,80,0.28), rgba(120,60,10,0.3)); }
   .padfocus { outline: 3px solid #ffd76a !important; outline-offset: 3px; box-shadow: 0 0 18px rgba(255,215,106,0.6) !important; }
   /* the War Table over the title screen */
   body.wt-title #wt { z-index: 32; background: radial-gradient(ellipse at 50% 40%, rgba(20,14,10,0.86), rgba(6,4,3,0.96)); }

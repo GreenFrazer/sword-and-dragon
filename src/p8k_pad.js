@@ -186,6 +186,23 @@ function padRumble(strong, weak, ms, force) {
   try { const r = g.vibrationActuator.playEffect('dual-rumble', fx); if (r && r.catch) r.catch(() => {}); } catch (e) {}
 }
 function rumbleNear(e, pad) { return e && Math.hypot(e.x - player.x, e.y - player.y) < 200 + (e.r || 0) + (pad || 0); }
+// Phone vibration (Android: Chrome, Samsung Internet, Firefox; iPhone has none). Only while playing by
+// touch, only the big moments (hurt, parry, dragon kill, the fall) so the motor never nags. Shares the
+// RUMBLE setting. A number is one buzz, an array a pattern (buzz, gap, buzz…), lengths scaled by the level.
+var buzzUntil = -1, buzzLog = null;
+function phoneCan() {
+  try { return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; }
+}
+function phoneBuzz(pat, force) {
+  if (meta.rumble === false || inputMode !== 'touch' || !phoneCan()) return;
+  if (!force && state !== 'play') return;
+  if (time < buzzUntil && !force) return;
+  const k = RUMBLE_LVLS.includes(meta.rumbleLvl) ? meta.rumbleLvl : 1;
+  const p = (Array.isArray(pat) ? pat : [pat]).map((v, i) => Math.round(i % 2 ? v : Math.min(800, v * k)));
+  buzzUntil = time + Math.max(RUMBLE_GAP, p.reduce((a, b) => a + b, 0) / 1000);
+  if (buzzLog) buzzLog.push(p);
+  try { navigator.vibrate(p.length === 1 ? p[0] : p); } catch (e) {}
+}
 // the hero's blows: anything struck close to the hero (sword, spin, dash, charge); far hits are towers and fires
 var _damageEnemyRumble = damageEnemy;
 damageEnemy = function (e, amount) {
@@ -197,7 +214,7 @@ var _killEnemyRumble = killEnemy;
 killEnemy = function (e) {
   const drg = e && e.type === 'dragon', near = rumbleNear(e, drg ? 400 : 0);
   const r = _killEnemyRumble.apply(this, arguments);
-  if (drg) padRumble(1, 0.6, 600); else if (near) padRumble(0.4, 0.3, 70);
+  if (drg) { padRumble(1, 0.6, 600); phoneBuzz([120, 60, 220]); } else if (near) padRumble(0.4, 0.3, 70);
   return r;
 };
 var _damagePlayerRumble = damagePlayer;
@@ -205,11 +222,11 @@ damagePlayer = function (amount) {
   const hp0 = player.hp;
   const r = _damagePlayerRumble.apply(this, arguments);
   const lost = hp0 - player.hp;
-  if (lost > 0) { const f = Math.min(1, lost / Math.max(1, player.maxHp) * 4); padRumble(0.5 + 0.5 * f, 0.4 + 0.4 * f, 120 + 100 * f, true); }
+  if (lost > 0) { const f = Math.min(1, lost / Math.max(1, player.maxHp) * 4); padRumble(0.5 + 0.5 * f, 0.4 + 0.4 * f, 120 + 100 * f, true); phoneBuzz(40 + 80 * f, f > 0.5); }
   return r;
 };
 var _parryBlockRumble = parryBlock;
-parryBlock = function () { const r = _parryBlockRumble.apply(this, arguments); if (r) padRumble(0, 0.7, 60); return r; };
+parryBlock = function () { const r = _parryBlockRumble.apply(this, arguments); if (r) { padRumble(0, 0.7, 60); phoneBuzz(25); } return r; };
 var _shieldBlockRumble = shieldBlock;
 shieldBlock = function () { const r = _shieldBlockRumble.apply(this, arguments); if (r > 0) padRumble(0.1, 0.55, 60); return r; };
 var _meteorLandedRumble = meteorLanded;
@@ -221,14 +238,16 @@ dashThud = function () { const r = _dashThudRumble.apply(this, arguments); padRu
 var _bodySlamRumble = bodySlam;
 bodySlam = function (e) { const r = _bodySlamRumble.apply(this, arguments); if (rumbleNear(e)) padRumble(0.6, 0.4, 150); return r; };
 var _startFallRumble = startFall;
-startFall = function () { const r = _startFallRumble.apply(this, arguments); rumbleUntil = -1; padRumble(1, 0.8, 900, true); return r; };
+startFall = function () { const r = _startFallRumble.apply(this, arguments); rumbleUntil = -1; padRumble(1, 0.8, 900, true); buzzUntil = -1; phoneBuzz([300, 120, 500], true); return r; };
 
 // the RUMBLE row in the controls panel (with a pad connected)
 function rumbleHtml() {
-  if (!rumbleCan()) return `<div class="kb-pad-note">📳 This browser can't rumble controllers (iPhone, iPad and Firefox can't). Chrome, Edge, or Safari on a Mac can.</div>`;
+  const pd = typeof padShown === 'function' && padShown(), padOk = pd && rumbleCan(), ph = phoneCan();
+  if (!padOk && !ph) return pd ? `<div class="kb-pad-note">📳 This browser can't rumble controllers (iPhone, iPad and Firefox can't). Chrome, Edge, or Safari on a Mac can.</div>` : '';
   const on = meta.rumble !== false, lv = RUMBLE_LVLS.includes(meta.rumbleLvl) ? meta.rumbleLvl : 1;
   const chip = (v, n) => `<button class="kb-rm${(v === 0 ? !on : on && lv === v) ? ' on' : ''}" data-rm="${v}">${n}</button>`;
-  return `<div class="kb-g">RUMBLE</div><div class="kb-rms">${chip(0, 'OFF')}${chip(0.5, 'SOFT')}${chip(1, 'FULL')}${chip(1.5, 'STRONG')}</div>`;
+  const what = padOk && ph ? 'Controller rumble, and phone buzzes when you are hurt or parry.' : padOk ? 'Controller rumble on hits, kills, parries and impacts.' : 'The phone buzzes when you are hurt, parry, slay a dragon or fall.';
+  return `<div class="kb-g">${padOk ? 'RUMBLE' : 'VIBRATION'}</div><div class="kb-rms">${chip(0, 'OFF')}${chip(0.5, 'SOFT')}${chip(1, 'FULL')}${chip(1.5, 'STRONG')}</div><div class="kb-rm-d">${what}</div>`;
 }
 function rumbleBind(root) {
   if (!root || !root.querySelectorAll) return;
@@ -236,7 +255,7 @@ function rumbleBind(root) {
     if (e && e.stopPropagation) e.stopPropagation();
     const v = +b.dataset.rm;
     if (v === 0) { meta.rumble = false; keysMsg = 'Rumble off.'; }
-    else { meta.rumble = true; meta.rumbleLvl = v; keysMsg = 'Rumble: ' + b.textContent + '.'; rumbleUntil = -1; padRumble(0.7, 0.5, 220, true); }
+    else { meta.rumble = true; meta.rumbleLvl = v; keysMsg = 'Rumble: ' + b.textContent + '.'; rumbleUntil = -1; buzzUntil = -1; padRumble(0.7, 0.5, 220, true); phoneBuzz(90, true); }
     saveMeta(); uiTone(600); keysRefresh();
   });
 }

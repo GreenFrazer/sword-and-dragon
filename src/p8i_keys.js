@@ -112,7 +112,7 @@ function keysHtml(hiIdx, onTitle) {
     });
     h += `</div>`;
   }
-  if (pd) h += rumbleHtml();
+  h += rumbleHtml();
   if (!pd) h += `<div class="kb-pad-note">🎮 Pair a controller (Xbox, PlayStation, Switch Pro or MFi) and press any button: it plays straight away, and its buttons appear here to remap.</div>`;
   return h + `<div class="kb-msg" id="kb-msg">${keysMsg}</div><div class="kb-foot">${cols ? '<button class="tm-buy" id="kb-reset">RESET TO DEFAULTS</button>' : ''}</div>`;
 }

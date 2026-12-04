@@ -34,6 +34,8 @@ Or open `index.html` locally in a browser.
 
 **Rumble:** with a controller, hits, kills, parries, meteors, charges and slams rumble, and so does being hurt (harder the more it hurts). Set it Off, Soft, Full or Strong in CONTROLS. Browsers decide whether controllers can vibrate: Chrome and Edge (Windows, Mac, Linux, Android) and Safari on a Mac can; iPhone, iPad and Firefox can't, and the panel says so.
 
+**Phone vibration (Android):** playing by touch on an Android phone, the phone buzzes when you're hurt (longer for bigger hits), when you parry, when you slay a dragon and when you fall. It uses the same Off/Soft/Full/Strong setting in CONTROLS. iPhones can't vibrate from a web page.
+
 **The War Table:** pause and tap **ARRANGE CONTROLS** to lay out the buttons your way. Pick a grip: **Sword Hand** (the wheel round the right thumb), **Shield Hand** (mirrored for the left hand, the map moves right), **Twin Grip** (skills on the right, Wall/Fire/Tower on the left) or **Free Hand**: drag any button anywhere and use − / + to size it. Your layout is saved and travels with your save code.
 
 Your weapon attacks automatically. Arrows and fireballs are not turned aside on their own: time a **PARRY** (R or Shift, or the PARRY button) as one lands to strike it back at your foes. It also turns aside a frontal blow, and it has no cooldown: it works whenever you press it. Spin still sweeps shots away too.

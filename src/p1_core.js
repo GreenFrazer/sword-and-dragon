@@ -286,6 +286,11 @@ function sfx(name, wx, wy) {
       voice({ f: 100, slide: 26, dur: 0.9, type: 'sine', vol: v(0.55), rel: 0.1, rev: 0.25, ...P });
       nz({ dur: 0.8, vol: v(0.55), brown: true, fl: [2500, 80, 0.8], pan, rev: 0.45 });
       nz({ dur: 0.12, vol: v(0.3), fl: [5000, 600, 0.8], pan }); break;
+    case 'quake': // the floor of the Pit stirring: a low grinding rumble with gritty crackle on top, so phones hear it
+      duck(0.25, 0.4, 0.5);
+      voice({ f: 62, slide: 40, dur: 0.9, type: 'sawtooth', vol: v(0.22), atk: 0.08, fl: [420, 160, 2], dist: true, rev: 0.3, ...P });
+      nz({ dur: 0.9, vol: v(0.4), atk: 0.1, brown: true, fl: [700, 140, 1], pan, rev: 0.35 });
+      for (let i = 0; i < 6; i++) nz({ dur: 0.03, vol: v(0.14), delay: 0.1 + Math.random() * 0.6, fl: [2200 + Math.random() * 2200, 1800, 2, 'bandpass'], pan }); break;
     case 'coin':
       fm({ f: 1976, ratio: 2, idx: 1.2, dur: 0.12, vol: 0.09, rev: 0.2 });
       fm({ f: 2637, ratio: 2, idx: 1, dur: 0.4, vol: 0.09, delay: 0.07, rev: 0.3 });

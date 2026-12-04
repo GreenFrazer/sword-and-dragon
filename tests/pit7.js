@@ -57,7 +57,8 @@ run('enemies.length=0;spawnEnemy("grunt");__g=enemies[0];__g.x=pitHouse.x;__g.y=
 run('enemies.length=0;waveQueue.length=0;pitHouse.armed=true;player.x=pitHouse.x+70;player.y=pitHouse.y+4');for(let i=0;i<4;i++)step();ok(run('state')==='play','the side or back of the house does not open the shop');run('player.x=pitHouse.x;player.y=pitHouse.y+24');for(let i=0;i<4;i++)step();
 ok(run('state')==='pitshop'&&run('$("pit-shop").style.display')==='flex','walking to the door opens the shop and freezes the world');
 run('gold=1000;player.hp=20;wood=0');ok(run('pitBuy("heal")')&&run('player.hp')>20&&run('gold')<1000,'draught heals');
-const mh=run('player.maxHp');ok(run('pitBuy("fort")')&&run('player.maxHp')===mh+25,'fortify adds 25 max health');
+const mh=run('player.maxHp');ok(run('pitBuy("fort")')&&run('player.maxHp')===mh+12,'fortify adds 12 max health (half)');
+run('player.damage=100;player.upg.dmg=0;pitHalfUpgrade("dmg")');ok(run('player.damage')===108,'a pit blessing works at half strength (+15% becomes about +7.5%)');ok(run('pitHalfDesc("+15% Sword Damage")')==='+7.5% Sword Damage','descriptions show the halved numbers');
 for(let i=0;i<8;i++){run('gold=5000');run('pitBuy("fort")');}ok(run('pitFort')===run('PIT_FORT_MAX'),'fortify is limited to '+run('PIT_FORT_MAX'));
 run('pitOffer=[{id:"dmg",bought:false},{id:"cleave",bought:false}];gold=9000;player.upg={}');const dmg0=run('player.damage');
 ok(run('pitBuy("b0")')&&run('player.upg.dmg')===1&&run('player.damage')>dmg0,'a low-level blessing can be bought');ok(run('pitBuy("b0")')===false,'but each only once');

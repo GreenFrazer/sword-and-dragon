@@ -91,4 +91,11 @@ run('state="title";menuIdx=MENU.findIndex(m=>m.id==="pit");renderMenu()');ok(/EN
 ok(/^\d+h \d\dm$/.test(run('pitCountdown()')),'countdown '+run('pitCountdown()'));
 run('state="title";pitArm=false;menuIdx=0;enterPit()');for(let i=0;i<80;i++)step();ok(run('pitRun')===run('dayNum()')&&run('state')==='play','ENTER begins a pit run');
 for(let i=0;i<500;i++)step();
+// ---------- one life, and a way out ----------
+run('pitArm=true;resetGame();state="play";wave=3;startWave(3);player.hp=0;damagePlayer(999,player.x+20,player.y,true)');for(let i=0;i<400&&run('state')!=='gameover';i++)step();
+run('state="gameover";renderRiseBtn()');ok(/no rising again/.test(run('$("go-rise-note").textContent')),'no Rise Again in the pit');
+run('__w=wave;__g=gold;riseAgain()');ok(run('state')==='play'&&run('pitRun')>0&&run('wave')===1&&run('rises')===0,'Enter starts a fresh pit, it does not revive');
+run('state="play";pitHouse.armed=true;openPitShop()');ok(run('state')==='pitshop','pit shop open');
+run('leaveToMenu()');ok(run('state')==='title','MAIN MENU leaves the pit shop');
+run('resetGame();state="play";wave=1;startWave(1);openMerchant()');ok(run('$("mc-menu")!==null&&$("up-menu")!==null'),'merchant and blessing screens carry a MAIN MENU button');
 console.log('pit: all checks passed');

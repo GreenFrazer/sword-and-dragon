@@ -257,6 +257,7 @@ function stepFeats(dt) {
     if (!meta.feats) meta.feats = {};
     for (const f of FEATS) if (!meta.feats[f.id]) { let ok = false; try { ok = f.t(); } catch (e) {} if (ok) { meta.feats[f.id] = true; meta.embers += f.e; saveMeta(); featQ.push(f); } }
   }
+  if (state === 'gameover' && featShow > 0) { featShow = 0.001; featQ.length = 0; }
   if (featShow > 0) { featShow -= dt; if (featShow <= 0) { const t = $('feat-toast'); if (t) t.style.top = '-120px'; } }
   else if (featQ.length) {
     const f = featQ.shift(), t = $('feat-toast'); featShow = 3.2;

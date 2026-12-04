@@ -123,6 +123,15 @@ function pitPush(ent, radius, dt) {
   else { ent.y = y1 + radius; }
 }
 pushOutOfHouses = (function (orig) { return function (ent, radius, dt) { orig.apply(this, arguments); if (pitRun) pitPush(ent, radius, dt); }; })(pushOutOfHouses);
+// the merchant stands by his door, with his pack and a lantern
+var pitMerchant = { x: 0, y: 0, ph: 3.3, moving: false, scared: false, carry: 0, col: '#d4a437' };
+function drawPitMerchant() {
+  const h = pitHouse; if (!h) return; const m = pitMerchant; m.x = h.x + 62; m.y = h.y + 40;
+  const L = folkLook(m); if (!m._set) { m._set = 1; L.tool = null; L.beard = true; L.hatCol = '#d4a437'; L.tunic = '#7a4f8c'; L.scale = 0.7; }
+  ctx.fillStyle = '#7b5a34'; ctx.beginPath(); ctx.ellipse(m.x + 20, m.y + 2, 12, 9, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#a9824a'; ctx.beginPath(); ctx.ellipse(m.x + 20, m.y - 2, 10, 8, 0, 0, TAU); ctx.fill(); // his pack
+  drawVillager(m);
+}
+worldDraw.push(function () { return pitRun && pitHouse ? [{ y: pitHouse.y + 40, f: drawPitMerchant }] : []; });
 worldDraw.push(function () { return pitRun && pitHouse ? [{ y: pitHouse.y, f: drawPitHouse }] : []; });
 function drawPitHouse() {
   const h = pitHouse; if (!h) return;
@@ -311,3 +320,41 @@ togglePause = (function (orig) {
     return r;
   };
 })(togglePause);
+
+// ---- one life: no rising again in the Pit ----
+riseAgain = (function (orig) { return function () { if (pitRun && state === 'gameover') { restartGame(); return; } return orig.apply(this, arguments); }; })(riseAgain);
+restartGame = (function (orig) { return function () { if (pitRun && state === 'gameover') pitArm = true; return orig.apply(this, arguments); }; })(restartGame);
+renderRiseBtn = (function (orig) {
+  return function () {
+    const r = orig.apply(this, arguments);
+    if (pitRun) { const b = $('again-btn'), n = $('go-rise-note'); if (b) b.innerHTML = 'ENTER THE PIT AGAIN<span class="kb">ENTER</span>'; if (n) n.textContent = 'One life in the Pit: there is no rising again. Only your best wave of the day counts.'; }
+    return r;
+  };
+})(renderRiseBtn);
+renderGameOver = (function (orig) {
+  return function () {
+    const r = orig.apply(this, arguments);
+    if (pitRun) {
+      const best = pitBestToday(), t = $('go-title'), h = $('go-hook');
+      if (t) t.textContent = 'FELL IN THE PIT · WAVE ' + wave;
+      if (h) h.innerHTML = best ? (best.w <= wave ? `That is your best descent today (wave ${best.w}).` : `Your best today is <b>wave ${best.w}</b>.`) + ' Come back tomorrow for a new pit.' : 'One life, no second chance. Come back tomorrow for a new pit.';
+      const nw = $('go-new'); if (nw) nw.textContent = 'ENTER THE PIT AGAIN';
+    } else { const nw = $('go-new'); if (nw) nw.textContent = 'NEW RUN'; }
+    return r;
+  };
+})(renderGameOver);
+
+// ---- MAIN MENU wherever a menu stands (merchant, blessings, the pit's shop) ----
+function leaveToMenu() {
+  ['gameover-modal', 'upgrade-modal', 'merchant-modal', 'pause-modal', 'pit-shop', 'relic-modal', 'keys-modal'].forEach(id => { const el = $(id); if (el) el.style.display = 'none'; });
+  if (state !== 'gameover') cashOutRun();
+  showTitle();
+}
+function addMenuBtn(parentId, id, cls) {
+  const par = $(parentId); if (!par || $(id)) return;
+  const b = document.createElement('button'); b.id = id; b.className = cls; b.textContent = 'MAIN MENU'; b.addEventListener('click', leaveToMenu); par.appendChild(b);
+}
+addMenuBtn('merchant-modal', 'mc-menu', 'mm-btn'); addMenuBtn('upgrade-modal', 'up-menu', 'mm-btn');
+renderPitShop = (function (orig) {
+  return function () { const r = orig.apply(this, arguments); const el = $('pit-shop'); if (el && el.appendChild) { const b = document.createElement('button'); b.className = 'mm-btn'; b.textContent = 'MAIN MENU'; b.addEventListener('click', leaveToMenu); el.appendChild(b); } return r; };
+})(renderPitShop);

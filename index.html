@@ -4456,9 +4456,11 @@ function openUpgradeModal() {
 // Walk with no foe nearby and the hero whistles up a warhorse (a short "cast bar" over their head).
 // Mounted: much faster, no auto-attacks. Gallop into a foe for a Cavalry Charge (big AoE hit, stun,
 // knockback, shield break); being hit or stopping beside a foe throws the hero off instead.
-// Rein in (stop) beside a tree and the hero hops down with the axe; while they have been chopping
-// lately (player.axeT) the whistle stays quiet, so walking between trees in a grove keeps them on foot.
-const MOUNT_SAFE = 340, MOUNT_CAST = 1.0, MOUNT_SPD = 1.7, MOUNT_CD = 5, REIN_T = 0.35, AXE_HOLD = 2.5;
+// Rein in (a deliberate halt, facing a tree within reach) and the hero hops down with the axe. While
+// they have been chopping lately (player.axeT) AND a live tree is still close (GROVE_R), the whistle
+// stays quiet, so walking between trees keeps them on foot; stepping out of the grove calls the horse.
+// A brief lift of the thumb (under WHISTLE_GRACE) pauses the whistle rather than cancelling it.
+const MOUNT_SAFE = 340, MOUNT_CAST = 1.0, MOUNT_SPD = 1.7, MOUNT_CD = 5, REIN_T = 0.7, REIN_ARC = 1.1, AXE_HOLD = 2.5, GROVE_R = 150, WHISTLE_GRACE = 0.35;
 var steeds = []; // riderless horses cantering away after a dismount
 
 function nearestFoeDist() {
@@ -4509,13 +4511,23 @@ function cavalryCharge(tgt) {
   player.atkCooldown = 0; dismount('charge');
 }
 // Called from stepSimulation before player movement.
-function nearTreeToChop() {
-  for (const t of trees) if (treeAlive(t) && Math.hypot(t.x - player.x, t.y - player.y) - 14 <= player.range * 0.9) return true;
+// a live tree within reach, and (when `arc` is given) roughly ahead of the hero's facing
+function nearTreeToChop(arc) {
+  for (const t of trees) {
+    if (!treeAlive(t) || Math.hypot(t.x - player.x, t.y - player.y) - 14 > player.range * 0.9) continue;
+    if (arc && Math.abs(normalizeAngle(Math.atan2(t.y - player.y, t.x - player.x) - player.facing)) > arc) continue;
+    return true;
+  }
+  return false;
+}
+function inGrove() {
+  for (const t of trees) if (treeAlive(t) && Math.hypot(t.x - player.x, t.y - player.y) < GROVE_R) return true;
   return false;
 }
 function stepMount(dt, inp) {
   player.mountCd = Math.max(0, (player.mountCd || 0) - dt);
   player.axeT = Math.max(0, (player.axeT || 0) - dt);
+  if (player.axeT > 0 && !player.mount && !inGrove()) player.axeT = 0; // left the trees: the axe goes away
   for (let i = steeds.length - 1; i >= 0; i--) {
     const s = steeds[i]; s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.ph += dt * 20;
     if (s.life <= 0) steeds.splice(i, 1);
@@ -4530,7 +4542,7 @@ function stepMount(dt, inp) {
       }
     } else if (nearestFoeDist() < player.range * 0.8) { dismount('hop'); return; } // reined in beside a foe: hop off and fight
     // reined in to a halt beside a tree: hop off to chop (riding past never does this)
-    if (inp.mag < 0.15 && sp < player.speed * 0.6 && nearTreeToChop()) {
+    if (inp.mag < 0.15 && sp < player.speed * 0.6 && nearTreeToChop(REIN_ARC)) {
       player.reinT = (player.reinT || 0) + dt;
       if (player.reinT >= REIN_T) { player.reinT = 0; dismount('tree'); return; }
     } else player.reinT = 0;
@@ -4545,8 +4557,11 @@ function stepMount(dt, inp) {
   if (state === 'play' && inp.mag > 0.3 && player.mountCd <= 0 && !(player.axeT > 0) && player.dashTime <= 0 && player.spinTime <= 0 && nearestFoeDist() > MOUNT_SAFE) {
     if (!player.mountCast) sfx('whistle');
     player.mountCast = (player.mountCast || 0) + dt;
+    player.whistleGap = 0;
     if (player.mountCast >= MOUNT_CAST) mountUp();
-  } else player.mountCast = 0;
+  } else if (player.mountCast > 0 && inp.mag <= 0.3 && player.mountCd <= 0 && !(player.axeT > 0) && player.dashTime <= 0 && player.spinTime <= 0 && (player.whistleGap = (player.whistleGap || 0) + dt) < WHISTLE_GRACE && nearestFoeDist() > MOUNT_SAFE) {
+    // thumb lifted for a moment: the whistle holds where it was
+  } else { player.mountCast = 0; player.whistleGap = 0; }
 }
 
 // ---------- drawing ----------

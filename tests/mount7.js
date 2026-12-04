@@ -35,9 +35,22 @@ if(!run('player.mount'))fail('riding past a tree threw the hero off');
 run('__t.x=player.x+40;__t.y=player.y+10;joy.dx=0;joy.dy=0');let off=-1;for(let i=0;i<60;i++){qstep();if(!run('player.mount')){off=i;break;}}
 if(off<0)fail('stopping beside a tree did not dismount');console.log('reined in, off after',off,'frames');
 run('__chops=0;__ct=chopTree;chopTree=(t,d,f)=>{__chops++;__ct(t,d,f)}');for(let i=0;i<120;i++){run('if(__t.hp<50)__t.hp=9999');qstep();}if(!run('__chops>0'))fail('did not chop after dismount '+run('JSON.stringify({d:Math.hypot(__t.x-player.x,__t.y-player.y),r:player.range,hp:__t.hp,cd:player.atkCooldown,st:state,ne:enemies.map(e=>[e.type,Math.round(Math.hypot(e.x-player.x,e.y-player.y)),e.flying]),m:player.mount,inp:getInput().mag})'));
-run('joy.dx=-1;joy.dy=0');let early=false;for(let i=0;i<110;i++){qstep();if(run('player.mount||player.mountCast>0'))early=true;}
-if(early)fail('horse came back while still chopping');
-for(let i=0;i<180;i++)qstep();if(!run('player.mount'))fail('no remount after leaving the trees');
+// walking on through the grove (a tree still close) keeps the axe out and the horse away
+run('joy.dx=-1;joy.dy=0');let early=false;for(let i=0;i<40;i++){run('__t.x=player.x-60;__t.y=player.y+70');qstep();if(run('player.mount||player.mountCast>0'))early=true;}
+if(early)fail('horse came back while still in the grove');
+// stepping out of the trees calls the horse at once (about the whistle's length, not the axe hold)
+run('__t.x=player.x+400');let back=-1;for(let i=0;i<120;i++){qstep();if(run('player.mount')){back=i;break;}}
+if(back<0||back>75)fail('no prompt remount after leaving the trees '+back);console.log('left the grove, mounted after',back,'frames');
+// a short pause facing a tree (a thumb lifted) does not throw the hero off
+run('joy.dx=1;joy.dy=0');for(let i=0;i<20;i++)qstep();run('__t.x=player.x+50;__t.y=player.y;joy.dx=0');for(let i=0;i<30;i++)qstep();
+if(!run('player.mount'))fail('a half-second pause by a tree dismounted');run('__t.x=player.x+900');
+// a tree beside or behind a halted rider is not a reason to dismount
+run('joy.dx=1;joy.dy=0');for(let i=0;i<20;i++)qstep();run('joy.dx=0;__t.x=player.x-50;__t.y=player.y');for(let i=0;i<80;i++)qstep();
+if(!run('player.mount'))fail('a tree behind the rider dismounted');run('__t.x=player.x+900');
+// a brief lift of the thumb pauses the whistle rather than restarting it
+run('dismount("hop");player.mountCd=0;player.axeT=0;joy.dx=1;joy.dy=0');for(let i=0;i<40;i++)qstep();const c0=run('player.mountCast');
+run('joy.dx=0');for(let i=0;i<12;i++)qstep();run('joy.dx=1');qstep();if(!(run('player.mountCast')>=c0))fail('whistle reset by a brief stop '+c0+' '+run('player.mountCast'));
+for(let i=0;i<40;i++)qstep();if(!run('player.mount'))fail('whistle did not finish after a brief stop');
 console.log('tree dismount ok');run('joy.dx=1');
 // render path with horse (stub canvas)
 run('player.mountCd=0;player.invuln=0');for(let i=0;i<90;i++)step();run('player.dashTime=0.1;ghosts.push({x:player.x,y:player.y,facing:0,walkPhase:1,life:0.2});render()');

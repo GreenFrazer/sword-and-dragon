@@ -1,0 +1,150 @@
+// ======================= THE HALLS: the Pit's descent, the Codex, the merchant's counter =======================
+// Built after the Trials so it can wrap the title menu, the Pit panel and both merchants.
+//  - the phone's big sticky button follows the menu: on THE PIT it enters the pit (it used to begin a hunt)
+//  - THE PIT panel is a descent card: today's best, streak, the curses to come (the date's seed, so true for
+//    everyone) and four short rules instead of two paragraphs
+//  - CONTROLS and the Chronicle are one entry, THE CODEX, with two tabs: MOVES (each move with its key or
+//    button only on the input you use: no keyboard keys on a phone or tablet) and CONTROLS (the old panel)
+//  - both merchants open with the counter: your hero as they stand (the run's own blade), HP with what a
+//    draught would restore, the party, brews and logs, so you buy for what you need
+
+// ---------- the phone CTA follows the selected entry ----------
+function ctaMode() { const it = MENU[menuIdx]; return it && it.id === 'pit' ? 'pit' : 'hunt'; }
+function ctaSync() {
+  const go = $('tm-go'); if (!go || state !== 'title') return;
+  const pit = ctaMode() === 'pit', s = typeof readSaga === 'function' ? readSaga() : null;
+  go.textContent = pit ? '⚔ ENTER THE PIT' : s ? '▶ CONTINUE · WAVE ' + s.w : 'BEGIN THE HUNT';
+  setClassOn(go, 'pit', pit);
+}
+(function () { // replace the old click handler (it always began or continued a hunt)
+  const go = $('tm-go'); if (!go || !go.cloneNode || !go.parentNode || !go.parentNode.replaceChild) return;
+  const n = go.cloneNode(true); go.parentNode.replaceChild(n, go);
+  n.addEventListener('click', () => { initAudio(); if (ctaMode() === 'pit') enterPit(); else if (readSaga()) continueSaga(); else beginRun(); });
+})();
+
+// ---------- THE PIT: the descent card ----------
+function pitCurseLadder(day, n) { // the same draw pitAddCurse() makes, wave by wave, for any day
+  const got = [], out = [];
+  for (let w = 3; out.length < n; w += 3) {
+    const r = pitRng(pitHash(day, w, 'curse')), free = PIT_CURSES.filter(c => !got.includes(c.id)), pool = free.length ? free : PIT_CURSES;
+    const c = pool[Math.floor(r() * pool.length)]; got.push(c.id); out.push({ w, c });
+  }
+  return out;
+}
+function pitPanelHtml() {
+  const b = pitBestToday(), st = streakNow(), fz = meta.freezes || 0, day = dayNum();
+  const trail = b ? (b.t || '').split('').map(c => PIT_GLYPH[c] || '').join('') : '';
+  const lad = pitCurseLadder(day, 5).map(({ w, c }) => { const past = b && b.w > w; return `<li class="${past ? 'past' : ''}"><i>W${w}</i><b>${c.name}</b><span>${c.desc}</span>${past ? '<u>✔</u>' : ''}</li>`; }).join('');
+  return `<div class="tm-ph">THE PIT · ${pitDate(day)}</div>
+    <div class="pit-top"><div class="pt-best"><small>${b ? 'YOUR DEEPEST TODAY' : 'TODAY\'S DESCENT'}</small><b>${b ? 'WAVE ' + b.w : 'UNTOUCHED'}</b><em>${b ? b.k + ' slain · fall and go again, the best counts' : 'One arena. Wave on wave. How deep can you go?'}</em></div>
+      <div class="pt-side"><span><b>🔥 ${st}</b><small>STREAK</small></span><span><b>❄ ${fz}/${FREEZE_MAX}</b><small>FREEZES</small></span></div></div>
+    ${b ? `<div class="dly-trail" aria-label="Waves survived">${trail}</div>` : ''}
+    <div class="pit-lad"><div class="pl-h"><span>THE CURSES TO COME</span><em>a new curse every third wave</em></div><ol>${lad}</ol></div>
+    <div class="pit-rules"><span>🏚 No villages, quests or blessing screens</span><span>🏪 A merchant's house moves each wave: walk to its door</span><span>🪵 Fell trees for gold, build walls to hold</span><span>🌍 The same pit for every hunter today</span></div>
+    <div class="pit-bonus">${pitDayRdy()} · next pit in ${pitCountdown()}</div>
+    <div class="hire-seg pit-acts"><button class="hire-n on" id="pit-go">ENTER THE PIT</button>${b ? '<button class="hire-n" id="pit-share">SHARE RESULT</button>' : ''}</div>
+    <div class="tm-pd" id="pit-msg" style="margin-top:8px;min-height:1.2em"></div>
+    <div class="tm-pd pit-fine">A Frost Freeze mends one missed day so your streak holds; one is earned every 7th day.</div>`;
+}
+
+// ---------- THE CODEX: Controls and the Chronicle in one ----------
+var codexTab = 'moves';
+(function () {
+  const li = MENU.findIndex(m => m.id === 'lore'); if (li >= 0) MENU.splice(li, 1);
+  const k = MENU.find(m => m.id === 'keys'); if (k) { k.label = 'THE CODEX'; k.sub = 'Moves, combos, feats and controls'; }
+})();
+function keysOnTitle() { return state === 'title' && MENU[menuIdx] && MENU[menuIdx].id === 'keys' && codexTab === 'controls'; }
+const CODEX_MOVES = [
+  ['move', 'Move', 'Drag anywhere on the screen. Your blade strikes on its own: you choose where to stand.'],
+  ['dash', 'Dash', 'A burst of speed through danger; your shield bashes whatever you hit.'],
+  ['parry', 'Parry', 'Time it as an arrow, fireball or blow lands to strike it back. No cooldown.'],
+  ['spin', 'Spin', 'A whirl that hits all round you and breaks shields. The answer to being surrounded.'],
+  ['cast', 'Cast', 'Three charges of piercing bolts: each runs through three foes, then bursts.'],
+  ['ult', 'Meteor', 'Charged by fighting. Calls a storm of meteors down on the field.'],
+  ['wall', 'Wall', 'Spend 3 logs on a palisade across your facing.'],
+  ['fire', 'Fire', 'Spend 2 logs on a campfire that heals you and scares foes.']
+];
+function codexKey(a) {
+  const kb = keysShowKb(), pd = padShown(), out = [];
+  if (a === 'move') { if (kb) out.push(keyMoveName()); if (pd) out.push('L-STICK'); return out; }
+  if (kb) { try { out.push(keyName(a)); } catch (e) {} }
+  if (pd) { try { const b = padCode(a); if (b >= 0) out.push(padLabel(b)); } catch (e) {} }
+  return out.filter(x => x && x !== 'unbound');
+}
+function codexTabs() {
+  return `<div class="cx-tabs" role="tablist"><button class="${codexTab === 'moves' ? 'on' : ''}" data-t="moves" role="tab">MOVES &amp; LORE</button><button class="${codexTab === 'controls' ? 'on' : ''}" data-t="controls" role="tab">CONTROLS</button></div>`;
+}
+function codexMovesHtml() {
+  const kb = keysShowKb(), touch = !kb && !padShown();
+  let h = `<div class="tm-pd">${touch ? 'Every move is a medallion on the thumb wheel at the bottom right.' : 'Each move with the ' + (kb ? 'key' : 'button') + ' that fires it. Change them on the CONTROLS tab.'}</div><div class="cx-moves">`;
+  h += CODEX_MOVES.map(([a, n, d]) => { const ks = codexKey(a); return `<div class="cx-m"><b>${n}</b>${ks.length ? ks.map(k => `<span class="tm-cap">${k}</span>`).join('') : ''}<em>${a === 'move' && !touch && kb ? 'Or drag on a touch screen. ' : ''}${d}</em></div>`; }).join('') + '</div>';
+  let mv = movesHtml(); if (!kb) mv = mv.replace(/\s*\[[^\]]*\]/g, '');
+  h += '<div class="tm-ph cx-sub">COMBO MOVES</div><div class="tm-pd">Fire the moves in quick succession.</div>' + mv + featsHtml();
+  h += '<div class="tm-ph cx-sub">FROM THE FIELD</div><ul class="tm-tips">' + TIPS.map(t => `<li>${t}</li>`).join('') + '</ul>';
+  return h;
+}
+renderMenu = (function (orig) {
+  return function () {
+    orig.apply(this, arguments);
+    if (state !== 'title') return;
+    ctaSync();
+    const it = MENU[menuIdx], p = $('menu-panel'); if (!it || it.id !== 'keys' || !p) return;
+    const back = '<button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>';
+    if (codexTab === 'moves') p.innerHTML = codexTabs() + codexMovesHtml() + back;
+    else p.innerHTML = codexTabs() + String(p.innerHTML).replace('<div class="tm-ph">CONTROLS</div>', '');
+    if (p.querySelectorAll) {
+      p.querySelectorAll('.cx-tabs button').forEach(b => { b.onclick = e => { if (e && e.stopPropagation) e.stopPropagation(); initAudio(); codexTab = b.dataset.t; panelFocus = true; subIdx = codexTab === 'controls' ? -1 : 0; keysCap = null; uiTone(620); renderMenu(); }; });
+      if (codexTab === 'controls') keysBind(p);
+    }
+    const bk = $('tm-back'); if (bk) bk.onclick = () => { panelFocus = false; keysCap = null; uiTone(400); renderMenu(); };
+  };
+})(renderMenu);
+menuKey = (function (orig) {
+  return function (e) {
+    if (state === 'title' && !beginning && panelFocus && MENU[menuIdx] && MENU[menuIdx].id === 'keys' && codexTab === 'moves' && (e.code === 'ArrowRight' || e.code === 'KeyD')) { codexTab = 'controls'; subIdx = -1; uiTone(620); renderMenu(); return; }
+    return orig.apply(this, arguments);
+  };
+})(menuKey);
+
+// ---------- the merchant's counter: your hero, HP, party, brews and logs above the wares ----------
+const COUNTER_ENT = { x: 0, y: 0, facing: 0.5, walkPhase: 0, vx: 0, vy: 0, hitFlash: 0, invuln: 0 };
+let counterSwing = 1.2;
+function counterHtml(cvId, draught) {
+  const hp = Math.max(0, Math.round(player.hp)), mx = Math.max(1, Math.round(player.maxHp)), pct = Math.min(100, hp / mx * 100);
+  const heal = draught ? Math.min(100 - pct, draught / mx * 100) : 0;
+  const party = companions.map(c => `<span class="ct-ally${c.down ? ' down' : ''}" title="${c.name}">${c.down ? '🪦' : (CTYPES[c.type] ? CTYPES[c.type].icon : '⚔️')}<i style="width:${c.down ? 0 : Math.round(Math.max(0, c.hp) / Math.max(1, c.maxHp) * 100)}%"></i></span>`).join('');
+  const buffs = Object.keys(BUFFS).filter(hasBuff).map(id => `<span class="ct-buff" title="${BUFFS[id].name}">${BUFFS[id].icon}<sub>${activeBuffs[id]}</sub></span>`).join('');
+  const low = pct < 50;
+  return `<div class="counter${low ? ' low' : ''}"><canvas id="${cvId}" width="120" height="132" aria-label="Your hero"></canvas><div class="ct-r">
+    <div class="ct-hp"><i class="f" style="width:${pct}%"></i>${heal > 0.5 ? `<i class="g" style="left:${pct}%;width:${heal}%"></i>` : ''}<span>${hp} / ${mx} HP${heal > 0.5 ? ` <em>· a draught +${Math.round(draught)}</em>` : ''}</span></div>
+    <div class="ct-row">${party || '<span class="ct-none">No allies</span>'}<span class="ct-gap"></span>${buffs}<span class="ct-wood">🪵 ${wood}</span></div></div></div>`;
+}
+function counterDraw(dt) {
+  counterSwing -= dt; if (counterSwing < -3) counterSwing = 0.3;
+  COUNTER_ENT.facing = 0.5 + Math.sin(time * 0.8) * 0.2;
+  for (const [modal, id] of [['merchant-modal', 'mc-cv'], ['pit-shop', 'ps-cv']]) {
+    const md = $(modal); if (!md || md.style.display !== 'flex') continue;
+    const cv = $(id); if (!cv || !cv.getContext) continue;
+    heroPortrait(cv, { ent: COUNTER_ENT, k: player.weapon, tier: player.swordTier, lightning: player.lightning, swing: counterSwing, s: 1.55, ox: 0.46, oy: 0.95, glow: '#ffb347', dark: false });
+  }
+}
+// drawn first in render(), which then repaints the whole game canvas over the borrowed corner
+render = (function (orig) { return function () { if (state !== 'play' && state !== 'title') { try { counterDraw(1 / 60); } catch (e) {} } return orig.apply(this, arguments); }; })(render);
+renderShop = (function (orig) {
+  return function () {
+    const r = orig.apply(this, arguments);
+    const top = document.querySelector ? document.querySelector('#merchant-modal .mc-top') : null;
+    if (top && top.insertAdjacentHTML) {
+      const old = $('mc-counter'); if (old && old.remove) old.remove();
+      const draught = player.hp < player.maxHp && gold >= 30 + wave * 5 ? Math.min(player.maxHp - player.hp, Math.round(player.maxHp * 0.25)) : 0;
+      top.insertAdjacentHTML('beforeend', `<div id="mc-counter">${counterHtml('mc-cv', draught)}</div>`);
+    }
+    return r;
+  };
+})(renderShop);
+pitShopHtml = (function (orig) {
+  return function () {
+    const draught = player.hp < player.maxHp && gold >= pitHealPrice() ? Math.min(player.maxHp - player.hp, Math.round(player.maxHp * 0.25)) : 0;
+    return String(orig.apply(this, arguments)).replace(/(<div class="ps-gold">[^<]*<\/div>)/, '$1' + counterHtml('ps-cv', draught));
+  };
+})(pitShopHtml);

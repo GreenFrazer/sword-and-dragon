@@ -58,32 +58,38 @@ function bindMuster(p) {
 let musterBurst = 0;
 function addMusterBurst() { musterBurst = 1; }
 const MUSTER_ENT = { x: 0, y: 0, facing: 0.62, walkPhase: 0, vx: 0, vy: 0, hitFlash: 0, invuln: 0 };
+// draw the hero with the game's own renderer on the game canvas's top-left corner, then copy it into canvas mc.
+// o: { ent, k (weapon), tier, lightning, swing (seconds left in a swing), s (scale), ox/oy (feet, fraction of mc), dark, glow, burst }
+// the borrowed player fields are always restored; callers on the title clear the corner afterwards, render() repaints it in play
+function heroPortrait(mc, o) {
+  const m = mc && mc.getContext ? mc.getContext('2d') : null; if (!m || !canvas || canvas.width < mc.width || canvas.height < mc.height) return false;
+  const W = mc.width, H = mc.height, ent = o.ent || MUSTER_ENT;
+  const keep = { weapon: player.weapon, swordTier: player.swordTier, atkTimer: player.atkTimer, atkDuration: player.atkDuration, atkDir: player.atkDir, spinTime: player.spinTime, dashTime: player.dashTime, lightning: player.lightning, mount: player.mount };
+  try {
+    player.weapon = o.k || player.weapon; player.swordTier = o.tier != null ? o.tier : 1; player.lightning = o.lightning || false; player.mount = null; player.spinTime = 0; player.dashTime = 0;
+    player.atkDuration = 0.3; player.atkDir = 1; player.atkTimer = o.swing > 0 ? Math.min(0.3, o.swing) : 0;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(o.s, 0, 0, o.s, W * o.ox, H * o.oy);
+    drawHumanoid(ent, true);
+    ctx.restore();
+  } catch (e) { try { ctx.restore(); } catch (e2) {} } finally { Object.assign(player, keep); }
+  m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W, H);
+  if (o.glow) { const g = m.createRadialGradient(W * o.ox, H * (o.oy - 0.02), 4, W * o.ox, H * (o.oy - 0.02), W * 0.5); g.addColorStop(0, o.glow + (o.dark ? '22' : '66')); g.addColorStop(1, o.glow + '00'); m.fillStyle = g; m.fillRect(0, 0, W, H); }
+  m.drawImage(canvas, 0, 0, W, H, 0, 0, W, H);
+  if (o.dark) { m.globalCompositeOperation = 'source-atop'; m.fillStyle = 'rgba(8,5,12,0.78)'; m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'source-over'; }
+  if (o.burst > 0) { m.globalCompositeOperation = 'lighter'; const b = m.createRadialGradient(W * 0.5, H * 0.55, 2, W * 0.5, H * 0.55, W * (0.2 + (1 - o.burst) * 0.6)); b.addColorStop(0, 'rgba(255,215,106,' + o.burst + ')'); b.addColorStop(1, 'rgba(255,120,30,0)'); m.fillStyle = b; m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'source-over'; }
+  return true;
+}
 function musterDraw(dt) {
   musterSlide = 0;
   const mc = $('muster-cv'); if (!mc || !mc.getContext || state !== 'title') return;
-  const m = mc.getContext('2d'); if (!m || !canvas || canvas.width < 320 || canvas.height < 360) return;
-  const W = mc.width, H = mc.height, k = musterKey(), un = !!meta.unlocked[k];
+  const k = musterKey();
   musterSwing -= dt; if (musterSwing < -2.6) musterSwing = 0.3;
   musterBurst = Math.max(0, musterBurst - dt * 1.2);
-  // the hero is drawn with the game's own renderer on the (hidden) game canvas, then copied across
-  const keep = { weapon: player.weapon, swordTier: player.swordTier, atkTimer: player.atkTimer, atkDuration: player.atkDuration, atkDir: player.atkDir, spinTime: player.spinTime, dashTime: player.dashTime, lightning: player.lightning, mount: player.mount };
-  try {
-    player.weapon = k; player.swordTier = 1; player.lightning = false; player.mount = null; player.spinTime = 0; player.dashTime = 0;
-    player.atkDuration = 0.3; player.atkDir = 1; player.atkTimer = musterSwing > 0 ? Math.min(0.3, musterSwing) : 0;
-    MUSTER_ENT.facing = 0.62 + Math.sin(time * 0.7) * 0.18;
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
-    ctx.setTransform(3.6, 0, 0, 3.6, W * 0.44, H * 0.94);
-    drawHumanoid(MUSTER_ENT, true);
-    ctx.restore();
-  } catch (e) {} finally { Object.assign(player, keep); }
-  m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W, H);
-  // plinth glow in the weapon's colour
-  const col = WCOL[k] || '#ffd76a', g = m.createRadialGradient(W * 0.46, H * 0.92, 4, W * 0.46, H * 0.92, W * 0.5);
-  g.addColorStop(0, col + (un ? '66' : '22')); g.addColorStop(1, col + '00'); m.fillStyle = g; m.fillRect(0, 0, W, H);
-  m.drawImage(canvas, 0, 0, W, H, 0, 0, W, H);
-  if (!un) { m.globalCompositeOperation = 'source-atop'; m.fillStyle = 'rgba(8,5,12,0.78)'; m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'source-over'; }
-  if (musterBurst > 0) { m.globalCompositeOperation = 'lighter'; const b = m.createRadialGradient(W * 0.5, H * 0.55, 2, W * 0.5, H * 0.55, W * (0.2 + (1 - musterBurst) * 0.6)); b.addColorStop(0, 'rgba(255,215,106,' + musterBurst + ')'); b.addColorStop(1, 'rgba(255,120,30,0)'); m.fillStyle = b; m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'source-over'; }
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.restore();
+  MUSTER_ENT.facing = 0.62 + Math.sin(time * 0.7) * 0.18;
+  if (heroPortrait(mc, { k, swing: musterSwing, s: 3.6, ox: 0.44, oy: 0.94, dark: !meta.unlocked[k], glow: WCOL[k] || '#ffd76a', burst: musterBurst })) {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, mc.width, mc.height); ctx.restore();
+  }
 }
 tbDraw = (function (orig) { return function (dt) { orig.apply(this, arguments); musterDraw(dt); }; })(tbDraw);
 

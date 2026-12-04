@@ -142,6 +142,7 @@ src/              Source parts, concatenated in order by build.sh
   p8l_pit.js      The Pit: the daily arena survival game, curses, merchant house, best of the day, Frost Freeze streak
   p8m_grave.js    The Heir's Grave: the fallen wait on the wave they reached, with gold and a blessing echo
   p8n_trials.js   Trials: Hold the Bridge, Ember Run and The Last Beacon, objective waves every sixth wave
+  p8o_halls.js    The phone CTA that follows the menu, the Pit's descent card, the Codex, the merchant's counter
   p7_start.js     Game start-up
 build.sh          Assembles src/ into index.html
 tests/sim7.js     Headless simulation test (Node.js)
@@ -167,6 +168,7 @@ tests/bodies7.js  Headless solid-bodies test (shoving, wyrm footprint, dash thud
 tests/house7.js   Headless solid-house and dragon-fire test
 tests/parry7.js   Headless parry test (timing, reflection, no cooldown)
 tests/shop7.js    Headless merchant, blessings and armoury gate test
+tests/halls7.js   Headless title menu, Pit card, Codex and merchant counter test
 ```
 
 `theme.css` is kept as a separate reference; the build uses the copy already inlined in `p0_head.html`, so edit both if you change styles.

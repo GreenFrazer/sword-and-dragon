@@ -1,0 +1,49 @@
+const fs=require('fs'),vm=require('vm');
+const html=fs.readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
+const code=html.split('<script>\n')[1].split('</script>')[0];
+const W=process.argv[2]||"sword";
+const mk=()=>new Proxy(function(){}, {get:(t,k)=>k===Symbol.toPrimitive?()=>0:(k==='width'||k==='height'?64:mk()),apply:()=>mk(),set:()=>true});
+const mkEl=(canvas)=>{const el={style:{},children:[],_t:'',classList:{add(){},remove(){}},addEventListener(){},appendChild(c){el.children.push(c)},querySelectorAll(){return []},querySelector(){return el._row||(el._row=mkEl())},set innerHTML(v){el.children=[]},get innerHTML(){return ''},set textContent(v){el._t=v},get textContent(){return el._t}};if(canvas){el.getContext=()=>mk();el.width=64;el.height=64;}return el;};
+const els={};const canvasIds=['game','minimap','title-bg','go-card'];
+const doc={getElementById:id=>els[id]||(els[id]=mkEl(canvasIds.includes(id))),addEventListener(){},hidden:false,createElement:t=>mkEl(t==='canvas')};
+let raf=null;
+const sb={document:doc,window:{innerWidth:900,innerHeight:600,devicePixelRatio:2,addEventListener(){}},performance:{now:()=>0},requestAnimationFrame:f=>{raf=f},localStorage:{getItem:()=>null,setItem(){}},Math,console,setTimeout:(f)=>{try{f()}catch(e){}}};
+sb.__SEEN=new Set();vm.createContext(sb);vm.runInContext(code,sb);
+let t=0;const step=()=>{t+=16.7;const f=raf;raf=null;f(t)};const run=s=>vm.runInContext(s,sb);
+run(`selectedWeapon='${W}';beginRun()`);for(let i=0;i<30;i++)step();
+sb.btoa=s=>Buffer.from(s,'binary').toString('base64');sb.atob=s=>Buffer.from(s,'base64').toString('binary');
+sb.btoa=s=>Buffer.from(s,'binary').toString('base64');sb.atob=s=>Buffer.from(s,'base64').toString('binary');
+function fail(m){console.log('FAIL: '+m);process.exit(1);}
+const ok=(c,m)=>{if(!c)fail(m);console.log('ok  '+m);};
+run('meta.nemesis=null;meta.grave=null;meta.daily=null');
+// ---------- the menu ----------
+run('showTitle()');
+ok(JSON.stringify(run('MENU.map(m=>m.id)'))===JSON.stringify(['play','pit','forge','saves','keys']),'menu: hunt, pit, forge, saves, codex ('+run('MENU.map(m=>m.label).join(" / ")')+')');
+ok(run('MENU.find(m=>m.id==="keys").label')==='THE CODEX','CONTROLS and the Chronicle are one entry, THE CODEX');
+// ---------- the phone CTA follows the entry ----------
+run('menuIdx=0;renderMenu()');ok(run('$("tm-go").textContent')==='BEGIN THE HUNT','CTA begins the hunt on the briefing');
+run('menuIdx=MENU.findIndex(m=>m.id==="pit");renderMenu()');ok(/ENTER THE PIT/.test(run('$("tm-go").textContent'))&&run('ctaMode()')==='pit','CTA enters the pit on THE PIT');
+run('menuIdx=MENU.findIndex(m=>m.id==="forge");renderMenu()');ok(run('ctaMode()')==='hunt','CTA is the hunt again on the Forge');
+// ---------- the codex ----------
+run('menuIdx=MENU.findIndex(m=>m.id==="keys");panelFocus=true;codexTab="moves";renderMenu()');
+ok(!run('keysOnTitle()'),'the moves tab does not take the key grid\'s arrows');
+ok(/COMBO MOVES/.test(run('codexMovesHtml()'))&&/Parry/.test(run('codexMovesHtml()')),'moves tab lists moves and combos');
+run('menuKey({code:"ArrowRight"})');ok(run('codexTab')==='controls'&&run('keysOnTitle()'),'Right opens the controls tab');
+run('menuKey({code:"Escape"})');ok(!run('panelFocus'),'Esc leaves the codex');
+run('codexTab="moves";kbSeen=false;phoneOnly=()=>true');ok(!/tm-cap/.test(run('codexMovesHtml()').split('COMBO MOVES')[0]),'a phone sees no key caps on its moves');
+run('kbSeen=true');ok(/tm-cap/.test(run('codexMovesHtml()')),'a keyboard sees its keys');
+run('kbSeen=false;phoneOnly=()=>false');
+// ---------- the pit's curse ladder is the pit's own draw ----------
+const lad=JSON.parse(run('JSON.stringify(pitCurseLadder(dayNum(),5).map(x=>x.c.id))'));
+ok(/THE CURSES TO COME/.test(run('pitPanelHtml()'))&&/curse/i.test(run('pitPanelHtml()'))&&/ENTER THE PIT/.test(run('pitPanelHtml()')),'pit panel shows the ladder and the way in');
+run('selectedWeapon="sword";state="title";pitArm=true;resetGame();state="play"');
+for(const w of [3,6,9,12,15])run(`wave=${w};startWave(${w})`);
+const real=JSON.parse(run('JSON.stringify(pitCurses)'));
+ok(JSON.stringify(real)===JSON.stringify(lad),'ladder '+lad.join(',')+' matches the pit '+real.join(','));
+// ---------- the merchant's counter ----------
+run('pitRun=0;pitArm=false;resetGame();state="play";wave=4;startWave(4);player.hp=50;player.maxHp=150;gold=500;wood=4');
+const c=run('counterHtml("mc-cv",37)');ok(/50 \/ 150 HP/.test(c)&&/a draught \+37/.test(c)&&/🪵 4/.test(c),'counter shows HP, the draught and logs');
+ok(/class="counter low"/.test(c),'a wounded hero gets the warning');
+run('recruitCompanion("ranger",{hired:true,wavesLeft:2});companions[0].down=true');ok(/🪦/.test(run('counterHtml("x",0)')),'a fallen ally shows as a grave');
+run('openMerchant()');for(let i=0;i<5;i++)step();ok(true,'merchant opens and renders with the counter');
+console.log('halls: all checks passed');

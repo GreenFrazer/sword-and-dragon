@@ -196,3 +196,70 @@ counterDraw = (function (orig) {
     heroPortrait(cv, { ent: FALLEN_ENT, k: player.weapon, tier: player.swordTier, swing: 0, s: 1.3, ox: 0.94, oy: 0.76, rot: -Math.PI / 2, dim: 0.28, glow: '#c9583a', under: goStone });
   };
 })(counterDraw);
+
+// ---------- the blessing screen: your hero, the war sheet, and each blessing as a before → after ----------
+// every blessing is a plain stat change (applyUpgrade in p2_logic.js), so its effect on THIS hero is worked
+// out here without applying anything: the card lists the numbers it moves, and hovering or touching a card
+// lights the same cells on the war sheet and tints the hero in the blessing's colour
+const US_CELLS = [['dmg', '⚔', 'DMG'], ['hp', '❤', 'HP'], ['crit', '🎯', 'CRIT'], ['spd', '👢', 'SPD'], ['reach', '🌪', 'REACH'], ['guard', '🛡', 'GUARD']];
+function usNow() {
+  return { dmg: atkDmg(), hp: Math.round(player.maxHp), crit: Math.round(critCh() * 100), spd: Math.round(player.speed), reach: Math.round(player.range), guard: Math.round(player.armor * 100) };
+}
+function blessDelta(id) { // [label, before, after] rows and the war-sheet cells they move
+  const n = usNow(), p = player, rows = [], cells = {};
+  const row = (lab, a, b, unit, cell) => { rows.push([lab, a + (unit || ''), b + (unit || '')]); if (cell) cells[cell] = b; };
+  if (id === 'dmg') { row('Damage', n.dmg, Math.round(n.dmg * Math.round(p.damage * 1.15) / Math.max(1, p.damage)), '', 'dmg'); row('Blade tier', p.swordTier, p.swordTier + 1); }
+  else if (id === 'cleave') row('Reach', n.reach, Math.round(p.range * 1.12), '', 'reach');
+  else if (id === 'vamp') row('Heal per hit', vampAmt(), vampAmt() + 2, ' HP');
+  else if (id === 'lightning') row('Spark targets', p.lightning, p.lightning + 1);
+  else if (id === 'armor') { row('Max HP', n.hp, n.hp + 30, '', 'hp'); row('Damage taken', '−' + n.guard, '−' + Math.round(Math.min(0.35, p.armor + 0.08) * 100), '%', 'guard'); }
+  else if (id === 'swift') { row('Speed', n.spd, Math.round(p.speed * 1.08), '', 'spd'); row('Dash cooldown', p.dashMaxCd.toFixed(1), (p.dashMaxCd * 0.88).toFixed(1), 's'); }
+  else if (id === 'crit') { const add = Math.min(0.6, p.crit + 0.07) - p.crit; row('Crit chance', n.crit, Math.min(85, Math.round((critCh() + add) * 100)), '%', 'crit'); }
+  else if (id === 'squad') row('Allies', companions.length + ' fighting', companions.length ? '+15% dmg, +18% HP' : 'none yet');
+  else if (id === 'arcane') row('Meteor charge', Math.round(p.ultGain * 100), Math.round(p.ultGain * 120), '%');
+  return { rows, cells };
+}
+function usSheet(pv) {
+  const n = usNow();
+  return US_CELLS.map(([k, ic, lab]) => { const up = pv && pv[k] !== undefined && String(pv[k]) !== String(n[k]); const unit = k === 'crit' || k === 'guard' ? '%' : '';
+    return `<span class="us-c${up ? ' up' : ''}" data-k="${k}"><small>${ic} ${lab}</small><b>${n[k]}${unit}</b>${up ? `<i>→ ${String(pv[k]).replace('−', '')}${unit}</i>` : ''}</span>`; }).join('');
+}
+let usColour = '';
+function usPreview(cells, col) {
+  const sh = $('us-sheet'); if (sh) sh.innerHTML = usSheet(cells);
+  const us = $('us-box'); if (us) { setClassOn(us, 'pv', !!cells); if (us.style && us.style.setProperty) us.style.setProperty('--uc', col || '#ffb347'); }
+  usColour = cells ? (col || '') : '';
+}
+openUpgradeModal = (function (orig) {
+  return function () {
+    const r = orig.apply(this, arguments);
+    const st = $('up-stage'); if (!st) return r;
+    if (pitRun || state !== 'upgrade') { st.innerHTML = ''; return r; }
+    const pct = Math.max(0, Math.min(100, player.hp / Math.max(1, player.maxHp) * 100));
+    st.innerHTML = `<div class="us" id="us-box"><canvas id="up-cv" width="120" height="132" aria-label="Your hero"></canvas><div class="us-r"><div class="us-sheet" id="us-sheet">${usSheet(null)}</div><div class="us-hp" title="Health"><i style="width:${pct}%"></i></div><div class="us-build">${$('up-build').innerHTML ? String($('up-build').innerHTML).replace(/<span>YOUR BUILD<\/span>/, '') : ''}</div></div></div>`;
+    usColour = '';
+    const box = $('card-container'); if (!box || !box.children) return r;
+    [...box.children].forEach(card => {
+      const t = card.querySelector ? card.querySelector('.card-title') : null, title = t ? t.textContent : '';
+      const u = UPGRADES.find(x => x.title === title); if (!u) return;
+      const d = blessDelta(u.id); if (!d.rows.length) return;
+      if (card.insertAdjacentHTML) {
+        const anchor = card.querySelector('.bc-pips, .bc-rank');
+        const html = `<div class="bc-delta">${d.rows.map(([l, a, b]) => `<span>${l}<b><em>${a}</em> → <i>${b}</i></b></span>`).join('')}</div>`;
+        if (anchor && anchor.insertAdjacentHTML) anchor.insertAdjacentHTML('beforebegin', html); else card.insertAdjacentHTML('beforeend', html);
+      }
+      const col = card.style && card.style.getPropertyValue ? card.style.getPropertyValue('--cc') : '';
+      const on = () => usPreview(d.cells, col), off = () => usPreview(null);
+      if (card.addEventListener) { card.addEventListener('pointerenter', on); card.addEventListener('pointerleave', off); card.addEventListener('focus', on); card.addEventListener('touchstart', on, { passive: true }); }
+    });
+    return r;
+  };
+})(openUpgradeModal);
+counterDraw = (function (orig) {
+  return function (dt) {
+    orig.apply(this, arguments);
+    const md = $('upgrade-modal'); if (!md || md.style.display !== 'flex') return;
+    const cv = $('up-cv'); if (!cv || !cv.getContext) return;
+    heroPortrait(cv, { ent: COUNTER_ENT, k: player.weapon, tier: player.swordTier, lightning: player.lightning, swing: counterSwing, s: 1.55, ox: 0.46, oy: 0.95, glow: (usColour && /^#[0-9a-f]{6}$/i.test(usColour.trim()) ? usColour.trim() : '#ffb347'), dark: false });
+  };
+})(counterDraw);

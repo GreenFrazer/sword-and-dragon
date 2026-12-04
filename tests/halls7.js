@@ -53,4 +53,14 @@ ok(run('state')==='gameover'&&run('$("gameover-modal").style.display')==='flex',
 ok(run('goTab')==='fall','it opens on THE FALL');ok(/12 slain/.test(run('goEpitaph()')),'the epitaph names the toll: '+run('goEpitaph()'));
 run('goSetTab("legend")');ok(run('goTab')==='legend','YOUR LEGEND tab');run('goSetTab("fall")');
 run('riseAgain()');ok(run('state')==='play','RISE AGAIN still works');
+// ---------- the blessing screen: every preview is what the blessing really does ----------
+run('pitRun=0;resetGame();state="play";wave=4;startWave(4)');
+for(const id of ['dmg','cleave','armor','swift','crit']){
+  const pre=JSON.parse(run(`JSON.stringify(blessDelta('${id}').cells)`));
+  run(`applyUpgrade('${id}')`);const now=JSON.parse(run('JSON.stringify(usNow())'));
+  for(const k in pre)ok(String(now[k])===String(pre[k]).replace('−',''),`${id}: preview ${k} ${pre[k]} is what it gives (${now[k]})`);
+}
+ok(run('blessDelta("vamp").rows[0][2]')===run('vampAmt()+2')+' HP','vamp preview adds 2 per hit');
+run('enemies.length=0;waveQueue=[];openUpgradeModal()');ok(run('state')==='upgrade','blessing screen opens with the war sheet');
+ok(/DMG/.test(run('usSheet(null)'))&&/→ 99/.test(run('usSheet({dmg:99})')),'war sheet shows a previewed change');
 console.log('halls: all checks passed');

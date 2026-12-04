@@ -78,4 +78,16 @@ run('state="play";wave=4;startWave(4);enemies.length=0;waveQueue.length=0;pickup
 {let f=0,inAt=-1;while(run('state')==='play'&&f<1000){step();f++;if(inAt<0&&run('homingPickups()')===0)inAt=f;}
 ok(inAt>0&&run('pickups.length')===0&&f>inAt+30,'far loot reaches the hero and is seen landing before the blessing screen');}
 for(let i=0;i<60;i++)step();
+// 8. Rise Again after the nemesis is made: the relic and the purse are really gone, so slaying it is no duplication
+run('showTitle();beginRun()');for(let i=0;i<5;i++)step();
+run('meta.nemesis=null;wave=4;startWave(4);gear.weapon=makeItem(1);gear.weapon.slot="weapon";gear.weapon.name="Twin Fang";recalcGear();gold=1000');
+brute();die('__b.x','__b.y');
+ok(run('meta.nemesis.relic.name')==='Twin Fang'&&run('meta.nemesis.purse')===500,'nemesis took the Twin Fang and 500 gold');
+ok(/keeps your Twin Fang and 500 gold/.test(run('$("go-rise-note").textContent')),'rise note: '+run('$("go-rise-note").textContent'));
+const rc=run('(()=>{const g=gold;gold-=500;const c=riseCost();gold=g;return c})()');
+run('fall=null;riseAgain()');
+ok(run('state')==='play'&&run('gear.weapon')===null,'the risen hero no longer holds the Twin Fang');
+ok(run('gold')===500-rc,'the rise is paid from what the nemesis left: '+run('gold'));
+run('wave=5;startWave(5);enemies.length=0;spawnEnemy("nemesis");__n=enemies[enemies.length-1];pickups.length=0;__n.hp=0;killEnemy(__n)');
+ok(run('pickups.filter(p=>p.type==="relic").length')===1&&run('gear.weapon')===null,'slaying it later gives back the one Twin Fang');
 console.log('nemesis: all checks passed');

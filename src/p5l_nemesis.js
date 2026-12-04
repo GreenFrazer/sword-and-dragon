@@ -9,6 +9,7 @@ const NEM_NAMES = ['Grukk', 'Snagtooth', 'Vexra', 'Morgash', 'Skarn', 'Ulgrik', 
 const NEM_TITLE = { grunt: 'the Herokiller', archer: 'Deadeye', brute: 'the Bonebreaker', shield: 'the Iron Wall' };
 const NEM_MAX = 6;
 var nemSeen = false; // spawned already this run
+var nemTook = null; // what the nemesis took at this death ({item, gold}); really taken from the hero if they Rise Again
 function nemKind(e) { return e && !e.rare && NEM_TITLE[e.type] ? e.type : null; }
 function nemFull(n) { return n.name + ' ' + NEM_TITLE[n.type] + (n.rank > 1 ? ' ' + ROMAN[n.rank] : ''); }
 function nemWave(n) { const w = Math.max(2, n.w); return w % 3 === 0 ? w - 1 : w; }
@@ -30,10 +31,14 @@ function nemesisOnDeath(last) {
   const killer = last && last.e, cur = meta.nemesis ? cleanNemesis(meta.nemesis) : null, mine = bestGear();
   const keep = (a, b) => !a ? b : !b ? a : itemScore(b) > itemScore(a) ? b : a;
   let n, kind;
+  nemTook = null;
   if (killer && killer.nemesis && cur) {
-    n = cur; n.rank = Math.min(NEM_MAX, n.rank + 1); n.wins++; n.relic = cleanItem(keep(n.relic, mine)); n.purse = Math.min(5000, n.purse + Math.floor(gold * 0.5)); n.w = Math.max(n.w, wave); kind = 'up';
+    n = cur; const p0 = n.purse, held = keep(n.relic, mine), stole = mine && held === mine ? mine : null;
+    n.rank = Math.min(NEM_MAX, n.rank + 1); n.wins++; n.relic = cleanItem(held); n.purse = Math.min(5000, n.purse + Math.floor(gold * 0.5)); n.w = Math.max(n.w, wave); kind = 'up';
+    nemTook = { item: stole, gold: n.purse - p0 };
   } else if (!cur && nemKind(killer)) {
     n = { type: nemKind(killer), name: NEM_NAMES[Math.floor(Math.random() * NEM_NAMES.length)], rank: 1, w: wave, purse: Math.min(5000, Math.floor(gold * 0.5)), relic: cleanItem(mine), wins: 1 }; kind = 'new';
+    nemTook = { item: mine, gold: n.purse };
   } else if (cur) { n = cur; kind = 'wait'; }
   if (!n) return '';
   meta.nemesis = n; saveMeta();
@@ -43,6 +48,29 @@ function nemesisOnDeath(last) {
   if (kind === 'up') return `🩸 ${who} has beaten you ${n.wins} times and grows stronger. It holds ${took}. ${where}`;
   return `🩸 Your nemesis ${who} still holds ${took}. ${where}`;
 }
+// Rise Again keeps the run going after the Fall, so what the nemesis took must really be gone: otherwise the
+// hero would rise still holding the relic and the gold, and slaying the nemesis later would hand back copies.
+function nemTookGold() { return nemTook && state === 'gameover' ? Math.min(gold, nemTook.gold) : 0; }
+riseAgain = (function (orig) {
+  return function () {
+    if (state !== 'gameover' || !player || !nemTook) return orig.apply(this, arguments);
+    const t = nemTook, n = meta.nemesis ? cleanNemesis(meta.nemesis) : null; nemTook = null;
+    gold = Math.max(0, gold - Math.min(gold, t.gold));
+    const lost = t.item && gear[t.item.slot] === t.item ? t.item : null;
+    if (lost) { gear[lost.slot] = null; recalcGear(); if (typeof rebuildGear === 'function') rebuildGear(); }
+    const r = orig.apply(this, arguments);
+    if (n && (lost || t.gold)) addFloatText(player.x, player.y - 128, `${n.name} keeps ${lost ? 'your ' + lost.name : ''}${lost && t.gold ? ' and ' : ''}${t.gold ? t.gold + 'G' : ''}`, '#ff6b6b', 15);
+    return r;
+  };
+})(riseAgain);
+renderRiseBtn = (function (orig) {
+  return function () {
+    const g = gold, k = nemTookGold(); gold -= k; // the price of rising is reckoned on what the nemesis left you
+    try { orig.apply(this, arguments); } finally { gold = g; }
+    const t = nemTook, nt = $('go-rise-note'), it = t && t.item && gear[t.item.slot] === t.item ? t.item : null;
+    if (nt && (it || k)) nt.textContent += ` Your nemesis keeps ${it ? 'your ' + it.name : ''}${it && k ? ' and ' : ''}${k ? k + ' gold' : ''} until you take ${it && k ? 'them' : 'it'} back.`;
+  };
+})(renderRiseBtn);
 function nemesisWave(w) {
   const n = meta.nemesis ? cleanNemesis(meta.nemesis) : null;
   if (!n || nemSeen || w % 3 === 0 || w < nemWave(n)) return;
@@ -69,7 +97,7 @@ spawnEnemy = (function (orig) {
   };
 })(spawnEnemy);
 startWave = (function (orig) { return function (w) { orig(w); try { nemesisWave(w); } catch (e) {} }; })(startWave);
-resetGame = (function (orig) { return function () { nemSeen = false; orig(); }; })(resetGame);
+resetGame = (function (orig) { return function () { nemSeen = false; nemTook = null; orig(); }; })(resetGame);
 // called from killEnemy()
 function nemesisSlain(e) {
   const n = meta.nemesis ? cleanNemesis(meta.nemesis) : null; if (!n) return;

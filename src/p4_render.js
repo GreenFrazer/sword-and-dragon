@@ -368,8 +368,8 @@ function drawPickup(pk) {
   }
 }
 
-const TYPE_COL = { herald: '#7048e8', rare: '#3b3f4a', grunt: '#c92a2a', shield: '#495057', brute: '#862e9c', archer: '#2f9e44', bomber: '#e67700', squire: '#4c6ef5', ranger: '#12b886', elf: '#2b8a3e', elfblade: '#2b8a3e', cleric: '#f1f3f5' };
-const EYE_COL = { herald: '#222', rare: '#e7f5ff', grunt: '#ff2a2a', shield: '#ff2a2a', brute: '#ffd43b', archer: '#ffe066', bomber: '#ff922b', squire: '#4dabf7', ranger: '#4dabf7', elf: '#8ce99a', elfblade: '#8ce99a', cleric: '#74c0fc' };
+const TYPE_COL = { merchant: '#8a4fb0', herald: '#7048e8', rare: '#3b3f4a', grunt: '#c92a2a', shield: '#495057', brute: '#862e9c', archer: '#2f9e44', bomber: '#e67700', squire: '#4c6ef5', ranger: '#12b886', elf: '#2b8a3e', elfblade: '#2b8a3e', cleric: '#f1f3f5' };
+const EYE_COL = { merchant: '#222', herald: '#222', rare: '#e7f5ff', grunt: '#ff2a2a', shield: '#ff2a2a', brute: '#ffd43b', archer: '#ffe066', bomber: '#ff922b', squire: '#4dabf7', ranger: '#4dabf7', elf: '#8ce99a', elfblade: '#8ce99a', cleric: '#74c0fc' };
 
 // ---------- procedural character animation: bob, lean, squash & stretch, lunge, springs, footsteps ----------
 function charAnim(ent, isPlayer) {
@@ -436,7 +436,7 @@ function drawHumanoid(ent, isPlayer) {
   // ---- shaded figure: light from the top left, tinted outlines, a face that turns away when walking up-screen ----
   const tcol = isPlayer ? (fem ? '#d6336c' : '#1c7ed6') : (TYPE_COL[type] || '#c92a2a');
   const skinC = (isPlayer || ent.ally) ? '#ffdbac' : '#94d82d', skin = flashing ? '#fff' : skinC;
-  const goblin = !isPlayer && !ent.ally && type !== 'herald';
+  const goblin = !isPlayer && !ent.ally && type !== 'herald' && type !== 'merchant';
   const sa = Math.sin(aim), away = sa < -0.5, front = sa > 0.5;
   const ink = (c) => flashing ? '#fff' : c, line = (c) => flashing ? '#fff' : figSh(c, -0.62);
   const tube = (x0, y0, x1, y1, w, c) => {
@@ -542,6 +542,7 @@ function drawHumanoid(ent, isPlayer) {
       if (ent.ally) { ctx.fillStyle = ink('#e03131'); ctx.beginPath(); ctx.ellipse(-sideFlip * 2, -60, 3, 5.5, -sideFlip * 0.4, 0, TAU); ctx.fill(); }
     }
     if (type === 'cleric') { helm('#f8f9fa'); ctx.beginPath(); if (away) ctx.arc(0, -45, 11.5, 0, TAU); else ctx.arc(0, -46, 11.5, Math.PI * 0.9, TAU * 1.05); ctx.fill(); ctx.stroke(); ctx.fillStyle = ink('#ffd43b'); ctx.fillRect(-4, -57, 8, 3); }
+    if (type === 'merchant') { helm('#d4a437'); ctx.beginPath(); ctx.ellipse(0, -50, 17, 5, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -53, 9, Math.PI, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = ink('#c92a2a'); ctx.fillRect(-9, -55, 18, 3); ctx.fillStyle = ink('#f8f9fa'); ctx.beginPath(); ctx.ellipse(sideFlip * 8, -58, 2, 6, sideFlip * 0.6, 0, TAU); ctx.fill(); }
     if (type === 'herald') { helm('#7048e8'); ctx.beginPath(); ctx.ellipse(0, -51, 13, 4, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -52, 7.5, Math.PI, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = ink('#ffd43b'); ctx.beginPath(); ctx.ellipse(-sideFlip * 6, -57, 2, 6, -sideFlip * 0.6, 0, TAU); ctx.fill(); }
     if (fem) { ctx.fillStyle = hairCol; ctx.beginPath(); if (away) ctx.arc(0, -44.5, 10.4, 0, TAU); else ctx.arc(0, -46, 10.5, Math.PI * 1.02, TAU * 0.99); ctx.fill(); }
     if (type === 'elf' || type === 'elfblade') { // pointed ears
@@ -610,6 +611,8 @@ function drawHumanoid(ent, isPlayer) {
     ctx.strokeStyle = '#dee2e6'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(15 * Math.cos(-1.2), 15 * Math.sin(-1.2)); ctx.lineTo(-pull, 0); ctx.lineTo(15 * Math.cos(1.2), 15 * Math.sin(1.2)); ctx.stroke();
     if (ent.aim > 0) { ctx.strokeStyle = '#d6b88a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-pull, 0); ctx.lineTo(18, 0); ctx.stroke(); }
     ctx.restore();
+  } else if (type === 'merchant') { // a fat purse of coin
+    ctx.save(); ctx.translate(whx, why + 2); ctx.fillStyle = '#7b4a22'; ctx.strokeStyle = '#3d2711'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(4, 2, 9, 10, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ffd76a'; ctx.beginPath(); ctx.arc(4, -6, 3.2, 0, TAU); ctx.fill(); ctx.strokeStyle = '#8a5a10'; ctx.stroke(); ctx.restore();
   } else if (type === 'herald') { // unrolled bounty scroll
     ctx.save(); ctx.translate(whx, why - 4);
     ctx.fillStyle = '#f3e3b5'; ctx.strokeStyle = '#7a5a2a'; ctx.lineWidth = 1.2; ctx.fillRect(-2, -14, 14, 22); ctx.strokeRect(-2, -14, 14, 22);
@@ -656,7 +659,7 @@ function drawHumanoid(ent, isPlayer) {
   ctx.globalAlpha = 1;
 
   if (an) ctx.restore();
-  if (type === 'herald' || ent.dead) { /* no health bar */ }
+  if (type === 'herald' || type === 'merchant' || ent.dead) { /* no health bar */ }
   else if (ent.ally) {
     const bw = 42, pct = Math.max(0, ent.hp / ent.maxHp);
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(-bw / 2, -66, bw, 6);

@@ -180,6 +180,6 @@ togglePause = function () {
   if (state !== 'paused') return;
   const s = readSaga(), mine = s && s.id === runId, q = $('quit-btn'), n = $('pause-note');
   if (q) q.textContent = mine ? 'SAVE & QUIT' : 'MAIN MENU';
-  const pm = $('pause-moves'); if (pm) pm.innerHTML = '<div class="tm-pd" style="margin-bottom:4px">COMBO MOVES</div>' + movesHtml();
+  const pm = $('pause-moves'); if (pm) pm.innerHTML = '<details class="pz"><summary>COMBO MOVES</summary>' + movesHtml().split('<div class="tm-pd"')[0] + '</details><details class="pz"><summary>FEATS OF ARMS</summary>' + armsHtml() + '</details>';
   if (n) n.textContent = mine ? `Your saga is kept at the waystone: you'll continue from the start of wave ${s.w}.` : 'Clear this wave to reach a waystone and save your run.';
 };

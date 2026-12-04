@@ -54,7 +54,7 @@ ok(run('pitHouse.dead')===false&&run('typeof damageHouse')==='function','it is n
 run('player.x=pitHouse.x;player.y=pitHouse.y-4;pushOutOfHouses(player,14,0.016)');ok(run('Math.abs(player.x-pitHouse.x)>=36||player.y<pitHouse.y-20||player.y>pitHouse.y+8')===true,'it is solid');
 run('enemies.length=0;spawnEnemy("grunt");__g=enemies[0];__g.x=pitHouse.x;__g.y=pitHouse.y;pushOutOfHouses(__g,20,0.016)');ok(run('Math.hypot(__g.x-pitHouse.x,__g.y-pitHouse.y)')>20,'foes are pushed out too');
 // ---------- the shop ----------
-run('enemies.length=0;waveQueue.length=0;pitHouse.armed=true;player.x=pitHouse.x;player.y=pitHouse.y+60');for(let i=0;i<4;i++)step();
+run('enemies.length=0;waveQueue.length=0;pitHouse.armed=true;player.x=pitHouse.x+70;player.y=pitHouse.y+4');for(let i=0;i<4;i++)step();ok(run('state')==='play','the side or back of the house does not open the shop');run('player.x=pitHouse.x;player.y=pitHouse.y+24');for(let i=0;i<4;i++)step();
 ok(run('state')==='pitshop'&&run('$("pit-shop").style.display')==='flex','walking to the door opens the shop and freezes the world');
 run('gold=1000;player.hp=20;wood=0');ok(run('pitBuy("heal")')&&run('player.hp')>20&&run('gold')<1000,'draught heals');
 const mh=run('player.maxHp');ok(run('pitBuy("fort")')&&run('player.maxHp')===mh+25,'fortify adds 25 max health');
@@ -67,7 +67,7 @@ run('pitBless=0;wood=5;gold=0');const lp=run('pitLogPrice()');ok(run('pitBuy("lo
 run('renderPitShop()');ok(/THE PIT MERCHANT/.test(run('pitShopHtml()')),'shop renders');
 run('closePitShop()');ok(run('state')==='play'&&run('$("pit-shop").style.display')==='none','back to the pit');
 run('player.x=pitHouse.x;player.y=pitHouse.y+60');for(let i=0;i<4;i++)step();ok(run('state')==='play','does not reopen until you walk away');
-run('player.x=pitHouse.x+400;player.y=pitHouse.y');for(let i=0;i<3;i++)step();run('player.x=pitHouse.x;player.y=pitHouse.y+60');for(let i=0;i<4;i++)step();ok(run('state')==='pitshop','opens again after you walk away and back');
+run('player.x=pitHouse.x+400;player.y=pitHouse.y');for(let i=0;i<3;i++)step();run('player.x=pitHouse.x;player.y=pitHouse.y+24');for(let i=0;i<4;i++)step();ok(run('state')==='pitshop','opens again after you walk away and back');
 run('closePitShop()');
 // ---------- wave on wave: no blessing screen, no merchant, straight on ----------
 run('wave=3;startWave(3);enemies.length=0;waveQueue.length=0;player.x=100;player.y=100;pitHouse.armed=false;pitHouse.x=1500;pitHouse.y=1200;clearTimer=null;state="play"');

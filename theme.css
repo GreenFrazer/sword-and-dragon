@@ -1,3 +1,5 @@
 
   .mm-btn { display: block; margin: 12px auto 4px; padding: 8px 22px; font: 700 12px Georgia, serif; letter-spacing: 0.2em; color: #d8d2c4; background: rgba(40,40,52,0.85); border: 1px solid #6b6f80; border-radius: 4px; cursor: pointer; touch-action: manipulation; }
   .mm-btn:active { background: rgba(70,70,86,0.9); }
+
+  details.pz { margin: 0 0 8px; } details.pz summary { cursor: pointer; list-style: none; padding: 9px 12px; font: 700 12px Georgia, serif; letter-spacing: 0.2em; color: #e6d8b8; background: rgba(40,34,26,0.7); border: 1px solid #6b5a3c; border-radius: 4px; touch-action: manipulation; } details.pz summary::-webkit-details-marker { display: none; } details.pz summary::after { content: ' ▾'; } details.pz[open] summary::after { content: ' ▴'; } details.pz[open] summary { margin-bottom: 6px; }

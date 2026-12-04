@@ -123,13 +123,12 @@ function pitPush(ent, radius, dt) {
   else { ent.y = y1 + radius; }
 }
 pushOutOfHouses = (function (orig) { return function (ent, radius, dt) { orig.apply(this, arguments); if (pitRun) pitPush(ent, radius, dt); }; })(pushOutOfHouses);
-// the merchant stands by his door, with his pack and a lantern
-var pitMerchant = { x: 0, y: 0, ph: 3.3, moving: false, scared: false, carry: 0, col: '#d4a437' };
+// the merchant stands in front of his door, drawn like the herald, with his pack beside him
+var pitMerchant = { type: 'merchant', ally: true, fem: false, x: 0, y: 0, facing: 0, walkPhase: 0, vx: 0, vy: 0, hitFlash: 0, invuln: 0, r: 16, windup: 0, hp: 1, maxHp: 1 };
 function drawPitMerchant() {
-  const h = pitHouse; if (!h) return; const m = pitMerchant; m.x = h.x + 62; m.y = h.y + 40;
-  const L = folkLook(m); if (!m._set) { m._set = 1; L.tool = null; L.beard = true; L.hatCol = '#d4a437'; L.tunic = '#7a4f8c'; L.scale = 0.7; }
-  ctx.fillStyle = '#7b5a34'; ctx.beginPath(); ctx.ellipse(m.x + 20, m.y + 2, 12, 9, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#a9824a'; ctx.beginPath(); ctx.ellipse(m.x + 20, m.y - 2, 10, 8, 0, 0, TAU); ctx.fill(); // his pack
-  drawVillager(m);
+  const h = pitHouse; if (!h) return; const m = pitMerchant; m.x = h.x + 52; m.y = h.y + 34; m.facing = Math.atan2(player.y - m.y, player.x - m.x);
+  ctx.fillStyle = '#7b5a34'; ctx.beginPath(); ctx.ellipse(m.x + 26, m.y + 2, 12, 9, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#a9824a'; ctx.beginPath(); ctx.ellipse(m.x + 26, m.y - 2, 10, 8, 0, 0, TAU); ctx.fill();
+  drawHumanoid(m, false);
 }
 worldDraw.push(function () { return pitRun && pitHouse ? [{ y: pitHouse.y + 40, f: drawPitMerchant }] : []; });
 worldDraw.push(function () { return pitRun && pitHouse ? [{ y: pitHouse.y, f: drawPitHouse }] : []; });
@@ -161,20 +160,20 @@ function pitRollOffer() {
   pool.sort(() => Math.random() - 0.5); pitOffer = pool.slice(0, 2).map(u => ({ id: u.id, bought: false }));
 }
 function pitHealPrice() { return 20 + 6 * wave; }
-function pitFortPrice() { return 55 + 8 * wave + 35 * pitFort; }
-function pitBlessPrice(id) { return 60 + 30 * ((player.upg && player.upg[id]) || 0) + 6 * wave; }
+function pitFortPrice() { return 55 + 8 * wave + 17 * pitFort; }
+function pitBlessPrice(id) { return 60 + 15 * ((player.upg && player.upg[id]) || 0) + 6 * wave; }
 function pitLogPrice() { return 6 + Math.floor(wave / 2); }
 function pitShopHtml() {
   const rows = [], row = (key, name, desc, price, ok) => `<button class="ps-row${ok ? '' : ' off'}" data-k="${key}"><span><b>${name}</b><small>${desc}</small></span><em>${price}</em></button>`;
   const hurt = player.hp < player.maxHp, hp = pitHealPrice(), fp = pitFortPrice();
-  rows.push(row('heal', '🧪 Healing Draught', 'Restore half your health', hp + ' G', hurt && gold >= hp));
+  rows.push(row('heal', '🧪 Healing Draught', 'Restore a quarter of your health', hp + ' G', hurt && gold >= hp));
   rows.push(row('fort', '❤️ Fortify', '+25 maximum health (' + pitFort + ' / ' + PIT_FORT_MAX + ' bought)', pitFort >= PIT_FORT_MAX ? 'SOLD OUT' : fp + ' G', pitFort < PIT_FORT_MAX && gold >= fp));
   pitOffer.forEach((o, i) => { const u = UPGRADES.find(x => x.id === o.id), pr = pitBlessPrice(o.id), rk = (player.upg && player.upg[o.id]) || 0; const ok = !o.bought && pitBless < PIT_BLESS_MAX && gold >= pr && rk < PIT_BLESS_RANK; rows.push(row('b' + i, u.icon + ' ' + u.title, u.desc + ' (rank ' + (rk + 1) + ')', o.bought ? 'BOUGHT' : pitBless >= PIT_BLESS_MAX ? 'LIMIT' : pr + ' G', ok)); });
   rows.push(row('logs', '🪵 Sell Logs', wood > 0 ? 'Sell ' + wood + ' log' + (wood > 1 ? 's' : '') + ' at ' + pitLogPrice() + ' G each' : 'Fell trees for logs, then sell them here', wood > 0 ? '+' + wood * pitLogPrice() + ' G' : '—', wood > 0));
   return `<div class="ps-wrap"><h2>THE PIT MERCHANT</h2><div class="ps-gold">${Math.floor(gold)} GOLD</div><p class="ps-note">Blessings here stop at rank ${PIT_BLESS_RANK}, six a hunt (${pitBless} bought). A new place every wave.</p>${rows.join('')}<button class="ps-go" id="ps-go">BACK TO THE PIT</button></div>`;
 }
 function pitBuy(k) {
-  if (k === 'heal') { const p = pitHealPrice(); if (player.hp < player.maxHp && gold >= p) { gold -= p; player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.5)); sfx('upgrade'); return true; } }
+  if (k === 'heal') { const p = pitHealPrice(); if (player.hp < player.maxHp && gold >= p) { gold -= p; player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.25)); sfx('upgrade'); return true; } }
   else if (k === 'fort') { const p = pitFortPrice(); if (pitFort < PIT_FORT_MAX && gold >= p) { gold -= p; pitFort++; player.maxHp += 25; player.hp += 25; sfx('upgrade'); return true; } }
   else if (k === 'logs') { if (wood > 0) { gold += wood * pitLogPrice(); wood = 0; sfx('coin'); return true; } }
   else if (k[0] === 'b') { const o = pitOffer[+k.slice(1)]; if (o && !o.bought && pitBless < PIT_BLESS_MAX && ((player.upg && player.upg[o.id]) || 0) < PIT_BLESS_RANK) { const p = pitBlessPrice(o.id); if (gold >= p) { gold -= p; o.bought = true; pitBless++; applyUpgrade(o.id); sfx('upgrade'); return true; } } }
@@ -192,9 +191,9 @@ stepSimulation = (function (orig) {
   return function (dt) {
     const r = orig.apply(this, arguments);
     if (pitRun && pitHouse && state === 'play') {
-      const d = Math.hypot(player.x - pitHouse.x, player.y - (pitHouse.y + 8));
+      const d = Math.hypot(player.x - pitHouse.x, player.y - (pitHouse.y + 8)), dx = (player.x - pitHouse.x) / 58, dy = (player.y - (pitHouse.y + 24)) / 24;
       if (d > 170) pitHouse.armed = true; // walk away once, and the door opens again
-      else if (d < 74 && pitHouse.armed !== false) { openPitShop(); }
+      else if (dx * dx + dy * dy < 1 && pitHouse.armed !== false) { openPitShop(); } // only from the circle at the front door
     }
     return r;
   };

@@ -39,7 +39,7 @@ console.log('quests paid:',paid,'of',ids.length,'questsDone',run('questsDone'));
 run('wave=4;startWave(4);acceptQuest();questDone();questWaveEnd()');if(run('questsDone')!==paid+1)fail('courier payout');
 run('wave=5;startWave(5);if(herald){acceptQuest();questWaveEnd()}');if(run('quest'))fail('failed quest kept');
 // natural spawn rate on eligible waves
-let n=0,tw=0;for(let r=0;r<200;r++)for(const w of [2,4,5,7,8,10]){run(`wave=${w};startWave(${w})`);tw++;if(run("herald"))n++;}
+let n=0,tw=0;for(let r=0;r<200;r++)for(const w of [2,4,5,8,10,11]){run(`wave=${w};startWave(${w})`);tw++;if(run("herald"))n++;}
 console.log("herald on",n,"of",tw,"eligible waves");if(n<tw*0.95)fail('herald too rare');
 run('render();updateHUD()');for(let i=0;i<10;i++)step();
 console.log('quest: all checks passed');

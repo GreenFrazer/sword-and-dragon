@@ -100,4 +100,11 @@ run('__w=wave;__g=gold;riseAgain()');ok(run('state')==='play'&&run('pitRun')>0&&
 run('state="play";pitHouse.armed=true;openPitShop()');ok(run('state')==='pitshop','pit shop open');
 run('leaveToMenu()');ok(run('state')==='title','MAIN MENU leaves the pit shop');
 run('resetGame();state="play";wave=1;startWave(1);openMerchant()');ok(run('$("mc-menu")!==null&&$("up-menu")!==null'),'merchant and blessing screens carry a MAIN MENU button');
+// ---------- crowd favour ----------
+run('resetGame();pitArm=true;resetGame();state="play";wave=3;startWave(3);enemies.length=0;pickups.length=0;player.hp=player.maxHp');
+run('pitFav=0;favourAdd(30)');ok(run('Math.round(pitFav)')===30&&run('favTier().n')==='MURMURING','skill fills the crowd\'s favour and names its mood');
+run('player.hp=player.maxHp;__f=pitFav;damagePlayer(5,player.x+30,player.y)');ok(run('pitFav')<run('__f'),'being hurt spills favour');
+run('pitFav=90;favIdle=0;__n=gifts.length;favourAdd(20)');ok(run('gifts.length')>run('__n')&&run('pitFav')===35&&run('favRolls')===1,'a full crowd throws its gifts and settles');
+run('pickups.length=0;for(let i=0;i<200;i++)stepGifts(0.05)');ok(run('gifts.length')===0&&run("pickups.filter(p=>p.type==='gold').length")>=5,'gifts land as gold in the arena');
+run('pitRun=0;pitFav=0;favourAdd(50)');ok(run('pitFav')===0,'no favour outside the pit');run('pitRun=dayNum()');
 console.log('pit: all checks passed');

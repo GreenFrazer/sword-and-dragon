@@ -13188,6 +13188,94 @@ startWave = (function (orig) {
     return r;
   };
 })(startWave);
+
+// ======================= CROWD FAVOUR (the audience plays back) =======================
+// A test bed for the main game: the audience is a system, not scenery. `pitFav` (0..100) fills with skill (kills, a running
+// combo, parries, shield blocks, rares, elites) and is spilled by being hurt and by standing idle. It stirs the crowd (the
+// floor of `pitCheer`) and at 100 the fans THROW THEIR GIFTS: coins and the odd draught arc in from the stands and land round
+// the hero (`favourGifts()`). The engine is generic: `favourAdd(n)`, `favourBreak()`, `favourGifts(n, x, y)` and the `gifts[]`
+// flights know nothing of the Pit's fans except where to launch from (`favourSeat()`), so the hunt can hang the same
+// meter on any audience (villagers on the wall, camp folk) by feeding favourAdd() and supplying seats.
+const FAV_MAX = 100, FAV_IDLE = 4, FAV_DECAY = 4, FAV_HURT = 0.7, FAV_AFTER = 35;
+const FAV_TIERS = [{ at: 0, n: 'QUIET', c: '#a89c88' }, { at: 25, n: 'MURMURING', c: '#ffd76a' }, { at: 50, n: 'CHEERING', c: '#ffa94d' }, { at: 75, n: 'ROARING', c: '#ff6b6b' }];
+var pitFav = 0, favIdle = 0, gifts = [], favThrown = 0, favRolls = 0;
+function favTier() { let t = FAV_TIERS[0]; for (const x of FAV_TIERS) if (pitFav >= x.at) t = x; return t; }
+function favourAdd(n) { if (!pitRun || state !== 'play') return; favIdle = 0; pitFav = Math.min(FAV_MAX, pitFav + n); if (pitFav >= FAV_MAX) favourGifts(); }
+function favourBreak() { if (pitFav > 0) pitFav *= FAV_HURT; }
+function favourSeat(x, y) { // a fan to throw from: the nearest front-row fan on the hero's side
+  let best = null, bd = 1e9; for (let i = 0; i < pitFans.length; i += 3) { const f = pitFans[i], d = Math.hypot(f.x - x, f.y - y) + Math.random() * 260; if (d < bd) { bd = d; best = f; } }
+  return best || { x: WORLD_W / 2, y: 20 };
+}
+function favourGifts(n, cx, cy) {
+  cx = cx == null ? player.x : cx; cy = cy == null ? player.y : cy;
+  n = n || Math.min(10, 5 + Math.floor(wave / 3)); favRolls++;
+  const val = 10 + 2 * wave, hurt = player.hp < player.maxHp * 0.7;
+  for (let i = 0; i < n; i++) {
+    const s = favourSeat(cx, cy), a = Math.random() * TAU, d = 50 + Math.random() * 150;
+    const tx = Math.max(60, Math.min(WORLD_W - 60, cx + Math.cos(a) * d)), ty = Math.max(70, Math.min(WORLD_H - 60, cy + Math.sin(a) * d * 0.8));
+    gifts.push({ x0: s.x, y0: s.y, x1: tx, y1: ty, t: -i * 0.09, dur: 0.9 + Math.hypot(tx - s.x, ty - s.y) / 1400, kind: i === 0 && hurt ? 'potion' : 'coin', val, spin: Math.random() * 6 });
+  }
+  favThrown += n; pitFav = FAV_AFTER; pitCheerUp(3);
+  addFloatText(player.x, player.y - 70, 'THE CROWD THROWS ITS GIFTS!', '#ffd76a'); try { sfx('roar'); flash('#ffd76a', 0.14); } catch (e) {}
+}
+function stepGifts(dt) {
+  for (const g of gifts) {
+    g.t += dt / g.dur; if (g.t < 1) continue;
+    pickups.push(g.kind === 'potion' ? { x: g.x1, y: g.y1, type: 'potion', bob: 0 } : { x: g.x1, y: g.y1, type: 'gold', val: g.val, bob: rand(0, 6) });
+    spawnBurst(g.x1, g.y1 - 6, g.kind === 'potion' ? '#ff8787' : '#ffd43b', 6, 'spark'); g.done = true;
+  }
+  gifts = gifts.filter(g => !g.done);
+}
+function drawGifts() {
+  for (const g of gifts) {
+    if (g.t < 0) continue; const u = Math.min(1, g.t), x = g.x0 + (g.x1 - g.x0) * u, y = g.y0 + (g.y1 - g.y0) * u - Math.sin(u * Math.PI) * (90 + Math.abs(g.y1 - g.y0) * 0.1);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(g.x0 + (g.x1 - g.x0) * u, g.y0 + (g.y1 - g.y0) * u + 4, 6, 3, 0, 0, TAU); ctx.fill();
+    drawGlow(x, y, 16, g.kind === 'potion' ? '#ff6b6b' : '#ffd43b', 0.4);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(g.spin + u * 14);
+    if (g.kind === 'potion') { ctx.fillStyle = '#fa5252'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, TAU); ctx.fill(); ctx.fillStyle = '#e9ecef'; ctx.fillRect(-2, -10, 4, 5); }
+    else { ctx.scale(1, Math.abs(Math.cos(u * 18 + g.spin)) * 0.8 + 0.2); ctx.fillStyle = '#fcc419'; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, TAU); ctx.fill(); ctx.strokeStyle = '#e67700'; ctx.lineWidth = 1.6; ctx.stroke(); }
+    ctx.restore();
+  }
+}
+worldDraw.push(function () { return pitRun && gifts.length ? [{ y: 99999, f: drawGifts }] : []; });
+// what earns favour, and what spills it
+killEnemy = (function (orig) { return function (e) { const r = orig.apply(this, arguments); if (pitRun && e) favourAdd(e.rare ? 25 : e.elite ? 8 : 3 + Math.min(8, combo * 0.5)); return r; }; })(killEnemy);
+parryBlock = (function (orig) { return function () { const r = orig.apply(this, arguments); favourAdd(6); return r; }; })(parryBlock);
+shieldBlock = (function (orig) { return function () { const r = orig.apply(this, arguments); favourAdd(3); return r; }; })(shieldBlock);
+damagePlayer = (function (orig) { return function () { const h = player.hp, r = orig.apply(this, arguments); if (pitRun && player.hp < h) favourBreak(); return r; }; })(damagePlayer);
+stepSimulation = (function (orig) {
+  return function (dt) {
+    const r = orig.apply(this, arguments);
+    if (pitRun && state === 'play') {
+      stepGifts(dt); favIdle += dt; if (favIdle > FAV_IDLE && pitFav > 0) pitFav = Math.max(0, pitFav - FAV_DECAY * dt);
+      const floor = pitFav / FAV_MAX * 1.4; if (pitCheer < floor) pitCheer = Math.min(floor, pitCheer + dt * 2); // a warm crowd stays warm
+    }
+    return r;
+  };
+})(stepSimulation);
+resetGame = (function (orig) { return function () { pitFav = 0; favIdle = 0; gifts = []; favThrown = 0; favRolls = 0; return orig.apply(this, arguments); }; })(resetGame);
+// the meter: a ribbon under the top bar (built here so the whole feature is one file), fed from the HUD tick
+function favEnsure() {
+  if (typeof document === 'undefined' || !document.createElement) return null;
+  let el = $('fav-chip'); if (el && el.firstChild !== undefined && el.id === 'fav-chip') return el;
+  try {
+    const st = document.createElement('style'); st.textContent = '#fav-chip{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);z-index:9;pointer-events:none;display:none;min-width:150px;padding:4px 12px 5px;text-align:center;background:linear-gradient(180deg,rgba(40,18,8,.88),rgba(18,8,4,.88));border:1px solid var(--fc,#ffd76a);box-shadow:0 0 14px rgba(0,0,0,.5)}#fav-chip b{display:block;font:700 10px Georgia,serif;letter-spacing:.24em;color:var(--fc,#ffd76a)}#fav-chip i{display:block;height:5px;margin-top:3px;background:rgba(255,255,255,.12)}#fav-chip i u{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd76a,var(--fc,#ff6b6b))}#fav-chip.pop{animation:favpop .5s}@keyframes favpop{50%{transform:translateX(-50%) scale(1.18)}}';
+    document.head && document.head.appendChild(st);
+    el = document.createElement('div'); el.id = 'fav-chip'; el.innerHTML = '<b></b><i><u></u></i>'; document.body.appendChild(el); return el;
+  } catch (e) { return null; }
+}
+updateHUD = (function (orig) {
+  return function () {
+    orig.apply(this, arguments);
+    const el = favEnsure(); if (!el) return;
+    const on = pitRun && state !== 'title' && state !== 'gameover';
+    el.style.display = on ? 'block' : 'none'; if (!on) return;
+    const t = favTier(); el.style.setProperty && el.style.setProperty('--fc', t.c);
+    const b = el.querySelector && el.querySelector('b'), u = el.querySelector && el.querySelector('u');
+    if (b) b.textContent = 'CROWD · ' + t.n; if (u) u.style.width = Math.round(pitFav) + '%';
+    if (t.n !== el._tier) { if (el._tier && el.classList) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } el._tier = t.n; }
+  };
+})(updateHUD);
 // ======================= THE HEIR'S GRAVE =======================
 // When a hero falls, the heir inherits more than a name: the fallen hero is buried where they died, on the wave they
 // reached, with a share of their gold and the echo of their finest blessing. In a later run, when the heir reaches

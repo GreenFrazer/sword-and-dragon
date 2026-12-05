@@ -253,6 +253,13 @@ async function sharePit() {
   try { await navigator.clipboard.writeText(text + '\n' + url); pitMsg('✔ Result copied. Paste it anywhere.'); } catch (e) { pitMsg('Copy this: ' + text.replace(/\n/g, ' ')); }
 }
 function pitMsg(m) { const el = $('pit-msg'); if (el) el.textContent = m; }
+renderGoOffer = (function (orig) {
+  return function (earned, bought) {
+    if (!pitRun) return orig.apply(this, arguments);
+    const box = $('go-offer'); if (!box) return;
+    box.innerHTML = `<div class="go-emb">${earned ? `<span class="go-plus">+${earned}</span>` : ''}${SVG_EMBER}<b>${meta.embers}</b><i>EMBERS</i></div>`;
+  };
+})(renderGoOffer);
 renderGameOver = (function (orig) {
   return function () {
     const r = orig.apply(this, arguments);
@@ -356,8 +363,10 @@ renderGameOver = (function (orig) {
       const best = pitBestToday(), t = $('go-title'), h = $('go-hook');
       if (t) t.textContent = 'FELL IN THE PIT · WAVE ' + wave;
       if (h) h.innerHTML = best ? (best.w <= wave ? `That is your best descent today (wave ${best.w}).` : `Your best today is <b>wave ${best.w}</b>.`) + ' Come back tomorrow for a new pit.' : 'One life, no second chance. Come back tomorrow for a new pit.';
-      const nw = $('go-new'); if (nw) nw.textContent = 'ENTER THE PIT AGAIN';
-    } else { const nw = $('go-new'); if (nw) nw.textContent = 'NEW RUN'; }
+      // one button to go again; no forge or temper offers: nothing is bought between pit descents
+      const nw = $('go-new'); if (nw) nw.style.display = 'none';
+      const fb = $('forge-btn'); if (fb) fb.style.display = 'none';
+    } else { const nw = $('go-new'); if (nw) { nw.textContent = 'NEW RUN'; nw.style.display = ''; } const fb = $('forge-btn'); if (fb) fb.style.display = ''; }
     return r;
   };
 })(renderGameOver);

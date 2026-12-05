@@ -13078,6 +13078,106 @@ addMenuBtn('merchant-modal', 'mc-menu', 'mm-btn'); addMenuBtn('upgrade-modal', '
 renderPitShop = (function (orig) {
   return function () { const r = orig.apply(this, arguments); const el = $('pit-shop'); if (el && el.appendChild) { const b = document.createElement('button'); b.className = 'mm-btn'; b.textContent = 'MAIN MENU'; b.addEventListener('click', leaveToMenu); el.appendChild(b); } return r; };
 })(renderPitShop);
+
+// ======================= THE STANDS (the pit is an arena, and it has a crowd) =======================
+// A stone rail runs round the pit and the crowd packs the tiers behind it: baked once per day (seeded, so everyone's
+// crowd is the same) into one canvas that covers the world and PIT_PAD past each edge (seen on wide screens and phones,
+// whose camera scrolls past the edge). Front-row fans are kept in pitFans: when the crowd is stirred (`pitCheer`, raised by
+// kills, rares, a new wave, a new curse and passing your best wave) their arms go up and sway, torches flare and a roar
+// rolls round. Draws under the props and figures (wrapped onto drawPonds), so a hero near the rail walks in front of it.
+const PIT_PAD = 230, PIT_RAIL = 68, PIT_ROWS = 6, PIT_TIER = 34;
+var pitStands = null, pitStandsDay = -1, pitFans = [], pitTorches = [], pitCheer = 0, pitCheerLast = 0;
+const PIT_COATS = ['#8c2f39', '#2f5d8c', '#c9a227', '#4a7a3a', '#6b4a8c', '#b5651d', '#3a3a46', '#a4a29a', '#7a1f1f', '#2c6e6a'];
+const PIT_SKIN = ['#f1c9a0', '#d9a679', '#b27a4f', '#8a5a3a', '#e8b896'];
+function pitBakeStands() {
+  const c = document.createElement('canvas'); c.width = WORLD_W + PIT_PAD * 2; c.height = WORLD_H + PIT_PAD * 2;
+  const g = c.getContext('2d'), rnd = pitRng(pitHash(pitRun, 7, 'stands'));
+  pitFans = []; pitTorches = [];
+  g.translate(PIT_PAD, PIT_PAD);
+  const W0 = WORLD_W, H0 = WORLD_H;
+  // each edge is walked by (along, depth): depth 0 is the rail, rows run back (outwards) from it; side maps to world x,y
+  const edges = [
+    { len: W0, at: (s, d) => [s, -d + PIT_RAIL * 0.5], fan: (s, d) => [s, -d + PIT_RAIL * 0.5] },
+    { len: W0, at: (s, d) => [s, H0 + d - PIT_RAIL * 0.5], fan: (s, d) => [s, H0 + d - PIT_RAIL * 0.5] },
+    { len: H0, at: (s, d) => [-d + PIT_RAIL * 0.5, s], fan: (s, d) => [-d + PIT_RAIL * 0.5, s] },
+    { len: H0, at: (s, d) => [W0 + d - PIT_RAIL * 0.5, s], fan: (s, d) => [W0 + d - PIT_RAIL * 0.5, s] }
+  ];
+  // stone terraces (outer first so the front sits on top)
+  for (let r = PIT_ROWS - 1; r >= 0; r--) {
+    const out = PIT_RAIL * 0.5 + r * PIT_TIER, shade = 22 + (PIT_ROWS - r) * 7;
+    g.fillStyle = `rgb(${shade + 20},${shade + 14},${shade + 10})`;
+    g.fillRect(-out - PIT_TIER, -out - PIT_TIER, W0 + out * 2 + PIT_TIER * 2, H0 + out * 2 + PIT_TIER * 2);
+  }
+  // the arena floor lip: sand scuffed against the wall, then the rail
+  g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(-PIT_TIER, -PIT_TIER, W0 + PIT_TIER * 2, H0 + PIT_TIER * 2);
+  g.globalCompositeOperation = 'destination-out'; g.fillRect(PIT_RAIL * 0.5 - 2, PIT_RAIL * 0.5 - 2, W0 - PIT_RAIL + 4, H0 - PIT_RAIL + 4); g.globalCompositeOperation = 'source-over';
+  // rows of fans, back to front
+  for (let r = PIT_ROWS - 1; r >= 0; r--) {
+    const d = r * PIT_TIER + 14;
+    for (const e of edges) {
+      for (let s = -PIT_TIER; s <= e.len + PIT_TIER; s += 15 + rnd() * 5) {
+        if (rnd() < 0.07) continue;
+        const [x, y] = e.at(s + (r % 2) * 8, d + (rnd() - 0.5) * 6), col = PIT_COATS[Math.floor(rnd() * PIT_COATS.length)], skin = PIT_SKIN[Math.floor(rnd() * PIT_SKIN.length)];
+        g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x, y + 9, 9, 4, 0, 0, TAU); g.fill();
+        g.fillStyle = col; g.beginPath(); g.ellipse(x, y + 5, 8, 7, 0, Math.PI, 0); g.fill(); g.fillRect(x - 8, y + 5, 16, 5); // shoulders
+        g.fillStyle = skin; g.beginPath(); g.arc(x, y - 2, 5.6, 0, TAU); g.fill();
+        if (rnd() < 0.45) { g.fillStyle = col; g.beginPath(); g.arc(x, y - 4, 6, Math.PI, 0); g.fill(); } // hood or cap
+        else { g.fillStyle = ['#2b1b10', '#5a3a1a', '#c9a86a', '#7a7a7a', '#a83a22'][Math.floor(rnd() * 5)]; g.beginPath(); g.arc(x, y - 4, 5.7, Math.PI * 1.05, Math.PI * 1.95); g.fill(); }
+        if (r < 2 && rnd() < 0.7) pitFans.push({ x: x + PIT_PAD * 0 , y, col, skin, p: rnd() * 6.28, side: e === edges[0] ? 0 : e === edges[1] ? 1 : e === edges[2] ? 2 : 3 });
+      }
+    }
+  }
+  // the rail: dark timber with iron bands, a bright lip, and bunting hung along it
+  const rail = (x0, y0, w, h) => { g.fillStyle = '#3a2616'; g.fillRect(x0, y0, w, h); g.fillStyle = 'rgba(255,200,120,0.28)'; g.fillRect(x0, y0, w, 2); };
+  rail(-PIT_TIER, PIT_RAIL * 0.5 - 6, W0 + PIT_TIER * 2, 8); rail(-PIT_TIER, H0 - PIT_RAIL * 0.5 - 2, W0 + PIT_TIER * 2, 8);
+  rail(PIT_RAIL * 0.5 - 6, -PIT_TIER, 8, H0 + PIT_TIER * 2); rail(W0 - PIT_RAIL * 0.5 - 2, -PIT_TIER, 8, H0 + PIT_TIER * 2);
+  const flags = ['#c2255c', '#ffd43b', '#e8590c', '#1c7ed6'];
+  for (let s = 20, i = 0; s < W0 - 20; s += 22, i++) for (const y of [PIT_RAIL * 0.5 - 6, H0 - PIT_RAIL * 0.5 + 6]) { g.fillStyle = flags[i % 4]; g.beginPath(); g.moveTo(s, y); g.lineTo(s + 11, y); g.lineTo(s + 5.5, y + (y < H0 / 2 ? 13 : -13)); g.fill(); }
+  // torches on posts
+  for (let s = 140; s < W0; s += 280) { pitTorches.push({ x: s, y: PIT_RAIL * 0.5 - 4 }, { x: s, y: H0 - PIT_RAIL * 0.5 + 4 }); }
+  for (let s = 140; s < H0; s += 280) { pitTorches.push({ x: PIT_RAIL * 0.5 - 4, y: s }, { x: W0 - PIT_RAIL * 0.5 + 4, y: s }); }
+  for (const t of pitTorches) { g.fillStyle = '#2a1a0e'; g.fillRect(t.x - 2.5, t.y - 14, 5, 22); g.fillStyle = '#6b6b6b'; g.fillRect(t.x - 5, t.y - 16, 10, 4); }
+  return c;
+}
+function pitCheerUp(n) { pitCheer = Math.min(3, pitCheer + n); }
+function drawPitStands() {
+  if (!pitRun || state === 'title') return;
+  if (!pitStands || pitStandsDay !== pitRun) { try { pitStands = pitBakeStands(); } catch (e) { pitStands = null; pitFans = []; pitTorches = []; } pitStandsDay = pitRun; }
+  if (!pitStands) return;
+  ctx.drawImage(pitStands, -PIT_PAD, -PIT_PAD);
+  const z = baseScale(), cx0 = camCX() - W / z / 2 - 40, cx1 = camCX() + W / z / 2 + 40, cy0 = camCY() - H / z / 2 - 40, cy1 = camCY() + H / z / 2 + 40;
+  const lift = Math.min(1, pitCheer * 0.9), t = time * (6 + pitCheer * 4);
+  for (const f of pitFans) {
+    if (f.x < cx0 || f.x > cx1 || f.y < cy0 || f.y > cy1) continue;
+    const up = lift * (0.55 + 0.45 * Math.sin(t + f.p)); if (up < 0.12) continue;
+    const sway = Math.sin(t * 1.3 + f.p) * 3, len = 6 + 12 * up;
+    ctx.strokeStyle = f.skin; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(f.x - 7, f.y + 4); ctx.lineTo(f.x - 9 + sway, f.y + 4 - len); ctx.moveTo(f.x + 7, f.y + 4); ctx.lineTo(f.x + 9 - sway, f.y + 4 - len * 0.9); ctx.stroke();
+    ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x - 9 + sway, f.y + 4 - len, 2.2, 0, TAU); ctx.arc(f.x + 9 - sway, f.y + 4 - len * 0.9, 2.2, 0, TAU); ctx.fill();
+  }
+  for (const k of pitTorches) {
+    if (k.x < cx0 || k.x > cx1 || k.y < cy0 || k.y > cy1) continue;
+    const fl = 0.5 + 0.5 * Math.sin(time * 9 + k.x * 0.13 + k.y * 0.07), s = 1 + pitCheer * 0.35;
+    drawGlow(k.x, k.y - 20, (70 + 14 * fl) * s, '#ff9a3c', 0.2 + 0.1 * fl + 0.06 * pitCheer);
+    ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.ellipse(k.x, k.y - 22, 5 * s, (9 + 3 * fl) * s, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.ellipse(k.x, k.y - 20, 2.6 * s, (5 + 2 * fl) * s, 0, 0, TAU); ctx.fill();
+  }
+}
+drawPonds = (function (orig) { return function () { if (pitRun) { try { drawPitStands(); } catch (e) {} } return orig.apply(this, arguments); }; })(drawPonds);
+updateFx = (function (orig) { return function (dt) { if (pitRun && pitCheer > 0) pitCheer = Math.max(0, pitCheer - dt * 0.45); return orig.apply(this, arguments); }; })(updateFx);
+killEnemy = (function (orig) { return function (e) { const r = orig.apply(this, arguments); if (pitRun && e) pitCheerUp(e.rare ? 1.2 : e.type === 'brute' || e.elite ? 0.4 : 0.14); return r; }; })(killEnemy);
+// a roar when a wave begins, a louder one for a new curse, and the loudest for passing your own best of the day
+startWave = (function (orig) {
+  return function (w) {
+    const r = orig.apply(this, arguments);
+    if (pitRun) {
+      pitCheerUp(1.2); if (pitNewCurse) pitCheerUp(1);
+      const b = pitBestToday();
+      if (b && w === b.w + 1) { pitCheerUp(3); bannerSub = 'NEW BEST · THE CROWD ROARS'; try { sfx('roar'); flash('#ffd76a', 0.2); } catch (e) {} }
+    }
+    return r;
+  };
+})(startWave);
 // ======================= THE HEIR'S GRAVE =======================
 // When a hero falls, the heir inherits more than a name: the fallen hero is buried where they died, on the wave they
 // reached, with a share of their gold and the echo of their finest blessing. In a later run, when the heir reaches

@@ -254,9 +254,22 @@ function stepSimulation(dt) {
         }
       }
     } else if (!dead) {
+      if (p.ox === undefined) { p.ox = p.x; p.oy = p.y; }
       if (walls.length && wallBlocksShot(p)) dead = true;
+      else if (shotHitsHouse(p)) dead = true;
       else if (Math.hypot(player.x - p.x, player.y - p.y) < 22 + p.r * 0.4) { incomingProj = p; damagePlayer(p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1); incomingProj = null; dead = true; }
-      else for (const c of companions) if (!c.down && Math.hypot(c.x - p.x, c.y - p.y) < c.r + 8) { damageComp(c, p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1); dead = true; break; }
+      else {
+        for (const c of companions) if (!c.down && Math.hypot(c.x - p.x, c.y - p.y) < c.r + 8) { damageComp(c, p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1); dead = true; break; }
+        // a shot never flies through another body: whoever stands in its path takes it (not the shooter at the muzzle)
+        if (!dead) {
+          const fresh = Math.hypot(p.x - p.ox, p.y - p.oy) < 60;
+          for (const e of [...enemies]) {
+            if (e.flying || e.type === 'dragon') continue;
+            if (fresh && Math.hypot(e.x - p.ox, e.y - p.oy) < e.r + 36) continue;
+            if (Math.hypot(e.x - p.x, e.y - p.y) < e.r + 10) { damageEnemy(e, p.dmg, Math.atan2(p.vy, p.vx), 120, true, false, p); spawnBurst(p.x, p.y - 16, '#d9b27c', 5, 'spark'); dead = true; break; }
+          }
+        }
+      }
     }
     if (projectiles[i] !== p) continue;
     if (!dead && p.kind === 'fire') for (const o of props) if (o.type === 'tnt' && o.fuse === undefined && Math.hypot(o.x - p.x, o.y - p.y) < o.r + 6) { igniteTnt(o.x, o.y, 0, 0.4); dead = true; break; }
@@ -333,6 +346,12 @@ function pushOutOfTrees(ent, radius) {
 // that walks into a wall slide along it: the way round is picked on first contact
 // (towards the nearer corner) and kept round corners, so a target pulling the other way can't pin it.
 const HOUSE_HW = 36, HOUSE_TOP = -20, HOUSE_BOT = 8;
+function shotHitsHouse(p) { // enemy shots stop at a standing house (the Pit's merchant house included)
+  const hs = village ? village.houses.filter(h => !h.dead) : [];
+  if (typeof pitRun !== 'undefined' && pitRun && typeof pitHouse !== 'undefined' && pitHouse) hs.push(pitHouse);
+  for (const h of hs) if (p.x > h.x - HOUSE_HW - 3 && p.x < h.x + HOUSE_HW + 3 && p.y > h.y + HOUSE_TOP - 3 && p.y < h.y + HOUSE_BOT + 3) { spawnBurst(p.x, p.y - 16, '#d9b27c', 5, 'spark'); sfx('block', p.x, p.y); return true; }
+  return false;
+}
 function pushOutOfHouses(ent, radius, dt) {
   if (!village) return;
   if (ent.hslT > 0) ent.hslT -= dt || 0;

@@ -18,6 +18,7 @@ const TRAP_KINDS = {
   boulder: { name: 'Rolling Stone', icon: '🪨', roam: true, desc: 'A boulder crushes down a marked lane', lesson: 'Red chevrons mark a boulder\'s lane. Step aside and let it plough through the foes behind you.' }
 };
 for (const k in TRAP_KINDS) FALL_LESSON[k] = TRAP_KINDS[k].lesson;
+FALL_LESSON.burn = 'Flames cling for a few seconds. Step off the fire, the wheel or the lava and keep moving until they die down.';
 function floorDmg() { return Math.round(10 + wave * 1.5); }
 function gDist(ax, ay, bx, by) { return Math.hypot(ax - bx, (ay - by) / 0.72); } // squashed ground distance
 function floorCount(k, w) { const j = FLOOR_JOIN[k]; if (w < j) return 0; return Math.min(FLOOR_CAP[k] || 3, 1 + Math.floor((w - j) / 4)); }
@@ -84,6 +85,10 @@ function floorPlan(w) { // the Pit's floor for wave w
 // ---- hurting things ----
 function floorFoeOk(e) { return !e.flying && !e.dead && e.type !== 'herald'; }
 function heavyTrapFoe(e) { return e.type === 'dragon' || e.type === 'rare' || e.rare || e.nemesis; }
+function setAlight(ent, secs) { // set a hero or ally on fire (refreshes, never shortens)
+  if (ent === player) { if (!(player.burnT > 0)) { flash('#ff7a1a', 0.3); sfx('fire'); addFloatText(player.x, player.y - 70, 'BURNING!', '#ff922b', 20); } player.burnT = Math.max(player.burnT || 0, secs); }
+  else ent.burnT = Math.max(ent.burnT || 0, secs);
+}
 function trapHurtPlayer(t, dmg, fx, fy) {
   if (state !== 'play') return false;
   const hp = player.hp; floorBlame = { k: t.k, n: TRAP_KINDS[t.k].name };
@@ -125,8 +130,8 @@ function stepWheel(t, dt) {
       const ca = Math.cos(a), sa = Math.sin(a), onArm = (x, y, pad) => { const dx = x - t.x, dy = (y - t.y) / 0.72, s = Math.max(WHEEL_R + 4, Math.min(t.L, dx * ca + dy * sa)); return Math.hypot(dx - ca * s, dy - sa * s) < 20 + pad; };
       const tang = a + t.dir * Math.PI / 2;
       forEachEnemy(e => { if (floorFoeOk(e) && onArm(e.x, e.y, e.r * 0.5) && cool(t, e, 0.6)) trapHurtFoe(e, t, 18 + wave * 2, tang, 200); });
-      if (onArm(player.x, player.y, 6) && !(t.hit.has(player) && time - t.hit.get(player) < 0.6)) { if (trapHurtPlayer(t, dmg, t.x + Math.cos(tang + Math.PI) * 30, t.y + Math.sin(tang + Math.PI) * 30)) t.hit.set(player, time); }
-      eachComp(c => { if (onArm(c.x, c.y, 4) && cool(t, c, 0.6)) damageComp(c, Math.round(dmg * 0.6), t.x, t.y); });
+      if (onArm(player.x, player.y, 6) && !(t.hit.has(player) && time - t.hit.get(player) < 0.6)) { if (trapHurtPlayer(t, dmg, t.x + Math.cos(tang + Math.PI) * 30, t.y + Math.sin(tang + Math.PI) * 30)) { t.hit.set(player, time); setAlight(player, LAVA_BURN); } }
+      eachComp(c => { if (onArm(c.x, c.y, 4) && cool(t, c, 0.6)) { damageComp(c, Math.round(dmg * 0.6), t.x, t.y); c.burnT = LAVA_BURN; } });
     }
   } else if (t.st === 'gutter') { // the safe gap: embers only, then it turns the other way
     if (t.t <= 0) { t.st = 'lit'; t.litAt = time; t.dir = -t.dir; t.t = 7 + Math.random() * 3; sfx('fire', t.x, t.y); }
@@ -206,7 +211,7 @@ function stepBoulder(t, dt) {
 const TRAP_STEP = { burrow: stepBurrow, wheel: stepWheel, sink: stepSink, lava: stepLava, boulder: stepBoulder };
 function stepFloor(dt) {
   for (const t of floorTraps.slice()) { TRAP_STEP[t.k](t, dt); if (state !== 'play') return; }
-  if (player.burnT > 0) { player.burnT -= dt; if (Math.random() < dt * 24) spawnBurst(player.x + rand(-10, 10), player.y - rand(10, 40), Math.random() < 0.5 ? '#ff922b' : '#ffd43b', 1, 'ember'); if (Math.random() < dt * 6) spawnSmoke(player.x, player.y - 40, 1); }
+  if (player.burnT > 0) { player.burnT -= dt; player.burnTick = (player.burnTick || 0) - dt; if (player.burnTick <= 0 && state === 'play') { player.burnTick = 0.5; const sv = [player.vx, player.vy, shake, player.invuln], sh = player.shieldT; player.shieldT = 0; floorBlame = { k: 'burn', n: 'Fire' }; try { damagePlayer(Math.max(1, Math.round(player.maxHp * 0.02)), player.x, player.y, true); } finally { floorBlame = null; player.shieldT = sh; } if (state === 'play') { player.vx = sv[0]; player.vy = sv[1]; shake = sv[2]; player.invuln = sv[3]; } /* a burn is a sting, not a shove */ } if (Math.random() < dt * 24) spawnBurst(player.x + rand(-10, 10), player.y - rand(10, 40), Math.random() < 0.5 ? '#ff922b' : '#ffd43b', 1, 'ember'); if (Math.random() < dt * 6) spawnSmoke(player.x, player.y - 40, 1); }
   eachComp(c => { if (c.burnT > 0) { c.burnT -= dt; if (Math.random() < dt * 14) spawnBurst(c.x + rand(-8, 8), c.y - rand(10, 34), '#ff922b', 1, 'ember'); } });
   for (let i = fallers.length - 1; i >= 0; i--) { fallers[i].t += dt; if (fallers[i].t > 0.7) fallers.splice(i, 1); }
 }

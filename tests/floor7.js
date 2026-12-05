@@ -54,7 +54,7 @@ run('spawnEnemy("rare");__r=enemies[enemies.length-1];__r.x=900;__r.y=700;__r.fl
 run('enemies.length=0;player.invuln=0;player.hp=player.maxHp;player.x=900;player.y=700;__s.hit.clear()');hp=run('player.hp');tick(1,0.016);
 ok(run('player.hp')<hp&&run('gDist(player.x,player.y,900,700)')>run('SINK_R'),'the hero is hurt and hauled out to the lip');
 // ---------- boulder ----------
-run('floorTraps=[];enemies.length=0;__o=spawnTrap("boulder",0,0);__o.ax=200;__o.ay=700;__o.ux=1;__o.uy=0;__o.len=1400;__o.st="roll";__o.f=0;__o.spin=0;__o.wallT=0;player.invuln=0;player.hp=player.maxHp;player.x=600;player.y=704;player.vx=0;player.vy=0;hurtLog.length=0');
+run('floorTraps=[];enemies.length=0;__o=spawnTrap("boulder",0,0);__o.ax=200;__o.ay=700;__o.ux=1;__o.uy=0;__o.len=1400;__o.st="roll";__o.f=0;__o.spin=0;__o.wallT=0;player.burnT=0;player.invuln=0;player.hp=player.maxHp;player.x=600;player.y=704;player.vx=0;player.vy=0;hurtLog.length=0');
 hp=run('player.hp');tick(20,0.05);ok(run('player.hp')<hp&&run('hurtLog[hurtLog.length-1].k')==='boulder','the boulder crushes a hero in its lane');
 run('spawnEnemy("grunt");__g=enemies[0];__g.x=1300;__g.y=708;__g.vx=0;__g.vy=0;__g.hp=9999;__g.maxHp=9999;player.x=200;player.y=200');tick(40,0.05);ok(run('__g.hp')<9999&&run('Math.abs(__g.vy)+Math.abs(__g.vx)')>50,'and flings foes aside');
 // ---------- lava ----------
@@ -84,6 +84,18 @@ ok(/🪤 7 foes to the floor/.test(run('pitResultText()')),'the share text says 
 const cd=run('metaCode()');run('meta.daily=null');run(`loadCode(${JSON.stringify(cd)})`);ok(run('meta.daily&&meta.daily.f')===7,'and it travels in the save code');
 // ---------- the descent card ----------
 ok(/THE LIVING FLOOR/.test(run('pitPanelHtml()'))&&/Lava Wash/.test(run('pitPanelHtml()'))&&/STAYS/.test(run('pitPanelHtml()')),'the title card names the living floor');
+const sim=(n,dt,clr)=>run(`for(let i=0;i<${n};i++){time+=${dt};stepSimulation(${dt});${clr?'enemies.length=0;':''}}`);
+// ---------- fire, and shots that never pass through bodies ----------
+run('pitHouse=null;floorTraps=[];enemies.length=0;projectiles.length=0;player.burnT=0;player.invuln=0;player.hp=player.maxHp;__w=spawnTrap("wheel",900,700);__w.a=0;__w.dir=1;__w.st="lit";__w.t=5;__w.L=150;player.x=1000;player.y=700');
+tick(1,0.016);ok(run('player.burnT')>0,'the wheel sets the hero alight');
+run('floorTraps=[];player.burnT=0;player.invuln=0;player.hp=player.maxHp;player.x=900;player.y=700;fires=[{x:900,y:700,life:20,tick:1}]');
+run('hurtLog.length=0');sim(75,0.04);ok(run('player.burnT')>0&&run('hurtLog.some(h=>h.k==="burn")'),'standing on a campfire burns the hero');
+run('fires=[];player.burnT=0;player.x=300;player.y=300;enemies.length=0;spawnEnemy("grunt");spawnEnemy("grunt");__a=enemies[0];__b=enemies[1];__a.x=1400;__a.y=900;__b.x=1500;__b.y=900;__b.hp=__b.maxHp=9999;__b.barrier=0;__b.hasShield=false;__b.elite=false;projectiles.length=0;shootProjectile("arrow",1410,900,0,300,20,2,6)');
+hp=run('__b.hp');run('waveQueue.length=0');for(let i=0;i<60;i++){run('time+=0.016;stepSimulation(0.016);__b.x=1500;__b.y=900;__a.x=1400;__a.y=900');}ok(run('__b.hp')<hp,'an enemy arrow hits the foe in its path');
+run('village=village||{houses:[],towns:[],villagers:[]};enemies.length=0;projectiles.length=0;__hs=village.houses;player.burnT=0;player.shieldT=0;player.invuln=0;village.houses=[{x:700,y:500,dead:false,hp:99,maxHp:99,town:0}];player.x=900;player.y=500;shootProjectile("arrow",500,500,0,400,20,3,6)');
+hp=run('player.hp');sim(60,0.016,1);ok(run('player.hp')===hp&&run('projectiles.length')===0,'a house stops an arrow');
+run('village.houses=__hs;player.burnT=0;player.shieldT=0;player.invuln=0;projectiles.length=0;player.x=900;player.y=900;shootProjectile("arrow",700,900,0,400,20,3,6)');
+run('hurtLog.length=0');sim(60,0.016,1);ok(run('hurtLog.length')>0,'an open arrow still hurts the hero');
 // ---------- a few seconds of a real pit wave with every trap ----------
 run('pitArm=true;resetGame();state="play";wave=9;startWave(9);player.invuln=0;player.maxHp=99999;player.hp=99999');
 for(let i=0;i<900;i++){step();if(run('state')!=='play'&&run('state')!=='pitshop')break;if(run('state')==='pitshop')run('closePitShop()');}

@@ -6,7 +6,7 @@
 var walls = [], fires = [], towers = [];
 const WALL_COST = 3, FIRE_COST = 2, WALL_MAX = 4, FIRE_MAX = 2;
 const WALL_HALF = 60, WALL_THICK = 11;            // half its length, half its thickness
-const FIRE_LIFE = 22, FIRE_SCARE = 150, FIRE_BURN = 62, FIRE_HEAL_R = 115, FIRE_HEAL = 3; // FIRE_HEAL: HP per second
+const FIRE_STAND = 30, FIRE_LIFE = 22, FIRE_SCARE = 150, FIRE_BURN = 62, FIRE_HEAL_R = 115, FIRE_HEAL = 3; // FIRE_HEAL: HP per second
 function wallHp() { return 90 + wave * 14; }
 function fireScareR(f) { return FIRE_SCARE * (0.6 + 0.4 * Math.max(0, f.life / f.maxLife)); } // shrinks as it burns down
 function fearless(e) { return e.type === 'dragon' || e.type === 'rare' || e.flying; }
@@ -112,8 +112,12 @@ function stepBuild(dt) {
     if (f.life <= 0) { spawnSmoke(f.x, f.y - 10, 5); fires.splice(i, 1); continue; }
     if (Math.random() < dt * 18 && particles.length < MAXP) particles.push({ x: f.x + rand(-8, 8), y: f.y - 18, vx: rand(-12, 12), vy: rand(-80, -40), life: 0.7, maxLife: 0.7, color: Math.random() < 0.5 ? '#ffa94d' : '#ffd43b', size: rand(2, 4), kind: 'ember', g: -10 });
     igniteTnt(f.x, f.y, 40); // a fire beside a barrel is a bad idea
-    // warmth: heal the hero and companions resting by the fire
-    if (state === 'play' && Math.hypot(player.x - f.x, player.y - f.y) < FIRE_HEAL_R && player.hp < player.maxHp) {
+    // standing right on the flames: you burn (the ground ellipse is squashed like the rest of the floor)
+    const onFire = (x, y) => Math.hypot(x - f.x, (y - f.y) / 0.72) < FIRE_STAND;
+    if (state === 'play' && onFire(player.x, player.y) && typeof setAlight === 'function') setAlight(player, 1.6);
+    for (const c of companions) if (!c.down && onFire(c.x, c.y) && typeof setAlight === 'function') setAlight(c, 1.6);
+    // warmth: heal the hero and companions resting by the fire (not while standing in it)
+    if (state === 'play' && Math.hypot(player.x - f.x, player.y - f.y) < FIRE_HEAL_R && player.hp < player.maxHp && !onFire(player.x, player.y)) {
       healPlayer(FIRE_HEAL * dt);
       f.tick -= dt; if (f.tick <= 0) { f.tick = 1; addFloatText(player.x, player.y - 46, '+' + FIRE_HEAL, '#69db7c', 13); }
     }

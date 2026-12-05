@@ -298,16 +298,30 @@ function drawWheelGround(t) {
   const L = t.L || 150; ctx.strokeStyle = 'rgba(60,30,10,0.35)'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.ellipse(t.x, t.y, L, L * 0.72, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = 'rgba(30,18,10,0.3)'; ctx.beginPath(); ctx.ellipse(t.x, t.y, L, L * 0.72, 0, 0, TAU); ctx.fill();
 }
+function flameTongues(x, y, sc, k, seed) { // the campfire's flame: three solid tongues and a white-hot core, scaled
+  const tongues = [[-7, 0.8, '#ff6b2b'], [6, 0.85, '#ff922b'], [0, 1.15, '#ffd43b']];
+  for (const [ox, f, col] of tongues) {
+    const fh = (24 + 6 * Math.sin(time * 17 + ox + seed)) * f * sc * k, fw = 9 * f * sc * (0.7 + 0.3 * k), cx = x + ox * sc;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(cx - fw, y - 2 * sc);
+    ctx.quadraticCurveTo(cx - fw * 0.8, y - fh * 0.6, cx + Math.sin(time * 9 + ox + seed) * 3 * sc, y - fh);
+    ctx.quadraticCurveTo(cx + fw * 0.8, y - fh * 0.6, cx + fw, y - 2 * sc); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#fff3bf'; ctx.beginPath(); ctx.ellipse(x, y - 6 * sc, 4 * sc * k, 7 * sc * k, 0, 0, TAU); ctx.fill();
+}
 function drawWheelFire(t) {
   const L = t.L || 150, lit = t.st === 'lit', ign = lit ? Math.min(1, (time - (t.litAt == null ? -9 : t.litAt)) * 3) : 0;
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.save();
   for (let arm = 0; arm < 2; arm++) {
     const a = t.a + arm * Math.PI, ex = Math.cos(a), ey = Math.sin(a) * 0.72;
-    if (!lit) { for (let i = 1; i < 6; i++) drawGlow(t.x + ex * L * i / 6, t.y + ey * L * i / 6 - 8, 10, '#ff6a1a', 0.25 + 0.15 * Math.sin(time * 20 + i)); continue; }
-    for (let i = 1; i <= 12; i++) {
-      const s = WHEEL_R + (L - WHEEL_R) * i / 12, fl = Math.sin(time * 24 + i * 1.7) * 4, px = t.x + ex * s, py = t.y + ey * s - 10;
-      drawGlow(px, py + fl * 0.3, 22 + 4 * Math.sin(time * 17 + i), i > 9 ? '#ff6a1a' : '#ff9a2a', 0.5 * ign);
-      ctx.fillStyle = `rgba(255,${200 - i * 6},90,${0.55 * ign})`; ctx.beginPath(); ctx.ellipse(px, py - 6 + fl, 7, 12, 0, 0, TAU); ctx.fill();
+    if (!lit) { ctx.globalCompositeOperation = 'lighter'; for (let i = 1; i < 6; i++) drawGlow(t.x + ex * L * i / 6, t.y + ey * L * i / 6 - 8, 10, '#ff6a1a', 0.25 + 0.15 * Math.sin(time * 20 + i)); ctx.globalCompositeOperation = 'source-over'; continue; }
+    for (let i = 1; i <= 10; i++) { // a line of campfires: glow under, solid flames over
+      const s = WHEEL_R + (L - WHEEL_R) * i / 10, px = t.x + ex * s, py = t.y + ey * s;
+      ctx.globalAlpha = ign; drawGlow(px, py - 14, 38 + 5 * Math.sin(time * 13 + i), '#ff922b', 0.5);
+    }
+    for (let i = 10; i >= 1; i--) {
+      const s = WHEEL_R + (L - WHEEL_R) * i / 10, px = t.x + ex * s, py = t.y + ey * s;
+      ctx.globalAlpha = ign; flameTongues(px, py, 1.3, 1, i * 1.9 + arm * 3);
+      if (Math.random() < 0.05 && particles.length < MAXP) particles.push({ x: px + rand(-8, 8), y: py - 18, vx: rand(-12, 12), vy: rand(-80, -40), life: 0.7, maxLife: 0.7, color: Math.random() < 0.5 ? '#ffa94d' : '#ffd43b', size: rand(2, 4), kind: 'ember', g: -10 });
     }
   }
   ctx.restore();
@@ -319,8 +333,8 @@ function drawWheel(t) { // the brazier pillar, depth-sorted
   ctx.strokeStyle = '#2a2a2f'; ctx.lineWidth = 2; ctx.strokeRect(-16, -46, 32, 48); ctx.beginPath(); ctx.moveTo(-16, -22); ctx.lineTo(16, -22); ctx.stroke();
   ctx.fillStyle = '#3a2a22'; ctx.beginPath(); ctx.ellipse(0, -48, 24, 9, 0, 0, TAU); ctx.fill();
   const lit = t.st === 'lit';
-  drawGlow(0, -54, lit ? 46 : 22, '#ff7a1a', lit ? 0.7 : 0.35);
-  ctx.fillStyle = lit ? '#ffb347' : '#a33f10'; ctx.beginPath(); ctx.moveTo(-14, -48); ctx.quadraticCurveTo(-6, -70 - 6 * Math.sin(time * 14), 0, -80 - (lit ? 8 : -18) * Math.sin(time * 9)); ctx.quadraticCurveTo(6, -66, 14, -48); ctx.fill();
+  drawGlow(0, -54, lit ? 60 : 24, '#ff922b', lit ? 0.65 : 0.35);
+  flameTongues(0, -48, lit ? 1.5 : 0.8, 1, 0);
   ctx.restore();
   drawWheelFire(t);
 }
@@ -389,14 +403,12 @@ function drawBoulder(t) {
   ctx.beginPath(); ctx.moveTo(-BOULDER_R * 0.7, -4); ctx.lineTo(-4, 2); ctx.lineTo(BOULDER_R * 0.6, -10); ctx.moveTo(-6, BOULDER_R * 0.6); ctx.lineTo(4, 10); ctx.stroke();
   ctx.restore();
 }
-function drawBurning(ent) {
+function drawBurning(ent) { // the campfire's flames licking up the body
   const k = Math.min(1, ent.burnT / 0.6);
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  drawGlow(ent.x, ent.y - 26, 40, '#ff7a1a', 0.55 * k);
-  for (let i = 0; i < 5; i++) {
-    const ox = (i - 2) * 6, h = 18 + 10 * Math.sin(time * 22 + i * 2.1), y0 = ent.y - 8 - (i % 2) * 18;
-    ctx.fillStyle = `rgba(255,${150 + i * 18},60,${0.6 * k})`; ctx.beginPath(); ctx.moveTo(ent.x + ox - 6, y0); ctx.quadraticCurveTo(ent.x + ox + 4 * Math.sin(time * 18 + i), y0 - h, ent.x + ox + 1, y0 - h - 6); ctx.quadraticCurveTo(ent.x + ox + 2, y0 - h * 0.5, ent.x + ox + 6, y0); ctx.fill();
-  }
+  ctx.save(); ctx.globalAlpha = k;
+  drawGlow(ent.x, ent.y - 26, 56 + 6 * Math.sin(time * 13), '#ff922b', 0.55);
+  const sp = [[-10, 2, 0.95, 1], [10, 0, 0.95, 2], [0, -14, 1.1, 3], [-7, -32, 0.8, 4], [8, -30, 0.8, 5]];
+  for (const [ox, oy, sc, sd] of sp) flameTongues(ent.x + ox, ent.y + oy, sc, 1, sd);
   ctx.restore();
 }
 drawArtsGround = (function (orig) {

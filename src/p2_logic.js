@@ -121,6 +121,32 @@ function tickTrees(dt) {
 }
 function regrowTrees() { // called once per wave
   for (const t of trees) if (t.regrow > 0 && --t.regrow <= 0) { t.regrow = 0; t.hp = TREE_HP; t.grow = 0.45; }
+  seedForest();
+}
+// The Living Forest: villages, ponds, trials and the Pit's merchant all clear trees for good, and a hero with an axe
+// can fell the rest, so every wave the standing trees seed saplings round them (and if the woods are gone, the wind
+// carries seed in from the edge). The forest refills towards TREE_WANT and never past TREE_CAP.
+var TREE_WANT = 28, TREE_CAP = 36, seedFlash = [];
+function seedForest() {
+  seedFlash = [];
+  if (typeof trees === 'undefined' || !trees) return;
+  const live = trees.filter(treeAlive), want = Math.min(TREE_CAP, TREE_WANT) - trees.length;
+  if (want <= 0) return;
+  const n = Math.min(want, 3 + (live.length < 6 ? 3 : 0));
+  for (let k = 0; k < n; k++) {
+    for (let tries = 0; tries < 30; tries++) {
+      let x, y;
+      if (live.length && tries < 22) { const par = live[Math.floor(Math.random() * live.length)], a = rand(0, 6.283), d = rand(70, 190); x = par.x + Math.cos(a) * d; y = par.y + Math.sin(a) * d * 0.8; }
+      else { const edge = Math.random() < 0.5; x = edge ? (Math.random() < 0.5 ? rand(80, 220) : rand(WORLD_W - 220, WORLD_W - 80)) : rand(80, WORLD_W - 80); y = edge ? rand(90, WORLD_H - 80) : (Math.random() < 0.5 ? rand(90, 220) : rand(WORLD_H - 220, WORLD_H - 80)); }
+      if (x < 80 || x > WORLD_W - 80 || y < 90 || y > WORLD_H - 80) continue;
+      if (Math.hypot(x - WORLD_W / 2, y - WORLD_H / 2) < 230) continue;
+      if (typeof player !== 'undefined' && player && Math.hypot(x - player.x, y - player.y) < 140) continue;
+      if (trees.some(o => Math.hypot(o.x - x, o.y - y) < 64)) continue;
+      if (typeof ponds !== 'undefined' && ponds && ponds.some(p => Math.hypot((x - p.x) / (p.rx + 40), (y - p.y) / (p.ry + 40)) <= 1)) continue;
+      trees.push({ x, y, r: rand(26, 36), sway: rand(0, 6), hp: TREE_HP, fell: 0, regrow: 0, grow: 0.22, shake: 0, dir: 1 });
+      seedFlash.push({ x, y }); if (typeof spawnBurst === "function") { spawnBurst(x, y - 10, biome.leaf1, 6, "dot"); spawnBurst(x, y, "#bfe8a0", 4, "spark"); } break;
+    }
+  }
 }
 function populateArenaProps() {
   props = []; hazards = [];

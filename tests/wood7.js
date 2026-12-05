@@ -66,4 +66,9 @@ ok(run('!!village&&!camp&&wood===7&&campStock===0'),'stockpile delivered at vill
 run('enemies.length=0;spawnEnemy("grunt");enemies[0].x=village.villagers[0].x+40;enemies[0].y=village.villagers[0].y;');frames(2);
 // full flow still runs
 run('startWave(3);state="play"');frames(10);
+// the living forest: a clear-cut woodland reseeds itself wave by wave, never past the cap
+run('trees.length=0;seedForest()');ok(run('trees.length')>=3,'wind seeds a razed forest ('+run('trees.length')+' saplings)');
+for(let i=0;i<20;i++)run('seedForest()');
+ok(run('trees.length')<=28&&run('trees.length')>=20,'forest refills towards its target ('+run('trees.length')+')');
+ok(run('trees.every(t=>t.x>80&&t.x<WORLD_W-80&&Math.hypot(t.x-player.x,t.y-player.y)>=140)'),'saplings keep clear of the hero and the edges');
 console.log(process.exitCode?'WOOD TEST FAILED':'wood: all checks passed');

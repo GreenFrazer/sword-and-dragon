@@ -392,57 +392,67 @@ renderPitShop = (function (orig) {
 // whose camera scrolls past the edge). Front-row fans are kept in pitFans: when the crowd is stirred (`pitCheer`, raised by
 // kills, rares, a new wave, a new curse and passing your best wave) their arms go up and sway, torches flare and a roar
 // rolls round. Draws under the props and figures (wrapped onto drawPonds), so a hero near the rail walks in front of it.
-const PIT_PAD = 230, PIT_RAIL = 68, PIT_ROWS = 6, PIT_TIER = 34;
+const PIT_PAD = 230, PIT_RAIL = 80, PIT_ROWS = 14, PIT_TIER = 12; // rows are 12px apart, so three or four show in the strip inside the edge
 var pitStands = null, pitStandsDay = -1, pitFans = [], pitTorches = [], pitCheer = 0, pitCheerLast = 0;
 const PIT_COATS = ['#8c2f39', '#2f5d8c', '#c9a227', '#4a7a3a', '#6b4a8c', '#b5651d', '#3a3a46', '#a4a29a', '#7a1f1f', '#2c6e6a'];
 const PIT_SKIN = ['#f1c9a0', '#d9a679', '#b27a4f', '#8a5a3a', '#e8b896'];
+const PIT_HAIR = ['#2b1b10', '#5a3a1a', '#c9a86a', '#7a7a7a', '#a83a22'];
 function pitBakeStands() {
   const c = document.createElement('canvas'); c.width = WORLD_W + PIT_PAD * 2; c.height = WORLD_H + PIT_PAD * 2;
-  const g = c.getContext('2d'), rnd = pitRng(pitHash(pitRun, 7, 'stands'));
+  const g = c.getContext('2d'), rnd = pitRng(pitHash(pitRun, 7, 'stands')), R = PIT_RAIL / 2, W0 = WORLD_W, H0 = WORLD_H;
   pitFans = []; pitTorches = [];
   g.translate(PIT_PAD, PIT_PAD);
-  const W0 = WORLD_W, H0 = WORLD_H;
-  // each edge is walked by (along, depth): depth 0 is the rail, rows run back (outwards) from it; side maps to world x,y
-  const edges = [
-    { len: W0, at: (s, d) => [s, -d + PIT_RAIL * 0.5], fan: (s, d) => [s, -d + PIT_RAIL * 0.5] },
-    { len: W0, at: (s, d) => [s, H0 + d - PIT_RAIL * 0.5], fan: (s, d) => [s, H0 + d - PIT_RAIL * 0.5] },
-    { len: H0, at: (s, d) => [-d + PIT_RAIL * 0.5, s], fan: (s, d) => [-d + PIT_RAIL * 0.5, s] },
-    { len: H0, at: (s, d) => [W0 + d - PIT_RAIL * 0.5, s], fan: (s, d) => [W0 + d - PIT_RAIL * 0.5, s] }
-  ];
-  // stone terraces (outer first so the front sits on top)
-  for (let r = PIT_ROWS - 1; r >= 0; r--) {
-    const out = PIT_RAIL * 0.5 + r * PIT_TIER, shade = 22 + (PIT_ROWS - r) * 7;
-    g.fillStyle = `rgb(${shade + 20},${shade + 14},${shade + 10})`;
-    g.fillRect(-out - PIT_TIER, -out - PIT_TIER, W0 + out * 2 + PIT_TIER * 2, H0 + out * 2 + PIT_TIER * 2);
+  // side 0 top, 1 bottom, 2 left, 3 right: `o` is the distance back from the rail (outwards), `s` the way along it
+  const pos = (side, s, o) => side === 0 ? [s, R - o] : side === 1 ? [s, H0 - R + o] : side === 2 ? [R - o, s] : [W0 - R + o, s];
+  const lens = [W0, W0, H0, H0];
+  // stone terraces, outermost first
+  for (let r = PIT_ROWS; r >= 0; r--) {
+    const out = R + r * PIT_TIER + 6, sh = 20 + (PIT_ROWS - r) * 2.2;
+    g.fillStyle = `rgb(${sh + 22},${sh + 15},${sh + 10})`; g.fillRect(-out, -out, W0 + out * 2, H0 + out * 2);
   }
-  // the arena floor lip: sand scuffed against the wall, then the rail
-  g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(-PIT_TIER, -PIT_TIER, W0 + PIT_TIER * 2, H0 + PIT_TIER * 2);
-  g.globalCompositeOperation = 'destination-out'; g.fillRect(PIT_RAIL * 0.5 - 2, PIT_RAIL * 0.5 - 2, W0 - PIT_RAIL + 4, H0 - PIT_RAIL + 4); g.globalCompositeOperation = 'source-over';
-  // rows of fans, back to front
+  g.globalCompositeOperation = 'destination-out'; g.fillRect(R - 2, R - 2, W0 - R * 2 + 4, H0 - R * 2 + 4); g.globalCompositeOperation = 'source-over';
+  // fans, back rows first; each faces the arena
   for (let r = PIT_ROWS - 1; r >= 0; r--) {
-    const d = r * PIT_TIER + 14;
-    for (const e of edges) {
-      for (let s = -PIT_TIER; s <= e.len + PIT_TIER; s += 15 + rnd() * 5) {
-        if (rnd() < 0.07) continue;
-        const [x, y] = e.at(s + (r % 2) * 8, d + (rnd() - 0.5) * 6), col = PIT_COATS[Math.floor(rnd() * PIT_COATS.length)], skin = PIT_SKIN[Math.floor(rnd() * PIT_SKIN.length)];
-        g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x, y + 9, 9, 4, 0, 0, TAU); g.fill();
-        g.fillStyle = col; g.beginPath(); g.ellipse(x, y + 5, 8, 7, 0, Math.PI, 0); g.fill(); g.fillRect(x - 8, y + 5, 16, 5); // shoulders
-        g.fillStyle = skin; g.beginPath(); g.arc(x, y - 2, 5.6, 0, TAU); g.fill();
-        if (rnd() < 0.45) { g.fillStyle = col; g.beginPath(); g.arc(x, y - 4, 6, Math.PI, 0); g.fill(); } // hood or cap
-        else { g.fillStyle = ['#2b1b10', '#5a3a1a', '#c9a86a', '#7a7a7a', '#a83a22'][Math.floor(rnd() * 5)]; g.beginPath(); g.arc(x, y - 4, 5.7, Math.PI * 1.05, Math.PI * 1.95); g.fill(); }
-        if (r < 2 && rnd() < 0.7) pitFans.push({ x: x + PIT_PAD * 0 , y, col, skin, p: rnd() * 6.28, side: e === edges[0] ? 0 : e === edges[1] ? 1 : e === edges[2] ? 2 : 3 });
+    const o = 9 + r * PIT_TIER, k = 1 - r * 0.025, dark = Math.min(0.55, r * 0.045);
+    for (let side = 0; side < 4; side++) {
+      for (let s = -R; s <= lens[side] + R; s += 14 + rnd() * 5) {
+        if (rnd() < 0.06) continue;
+        const [x, y] = pos(side, s + (r % 2) * 7, o + (rnd() - 0.5) * 4), col = PIT_COATS[Math.floor(rnd() * PIT_COATS.length)], skin = PIT_SKIN[Math.floor(rnd() * PIT_SKIN.length)], hair = PIT_HAIR[Math.floor(rnd() * PIT_HAIR.length)];
+        const fx = side === 2 ? 1 : side === 3 ? -1 : 0, fy = side === 0 ? 1 : side === 1 ? -1 : 0; // the way they look: into the pit
+        g.save(); g.translate(x, y); g.scale(k, k);
+        g.fillStyle = col; g.beginPath(); g.ellipse(0, 6, 8, 7, 0, Math.PI, 0); g.fill(); g.fillRect(-8, 6, 16, 5); // shoulders
+        g.fillStyle = skin; g.beginPath(); g.arc(0, -2, 5.6, 0, TAU); g.fill();
+        if (fy < 0) { g.fillStyle = hair; g.beginPath(); g.arc(0, -2, 5.7, 0, TAU); g.fill(); } // seen from behind: all hair
+        else {
+          g.fillStyle = hair; g.beginPath(); g.arc(0, -3, 5.8, Math.PI * (fx > 0 ? 0.55 : fx < 0 ? 1.45 : 1.05) - 0.0, Math.PI * (fx > 0 ? 1.95 : fx < 0 ? 2.45 : 1.95)); g.fill(); // hair on the far side
+          if (rnd() < 0.4) { g.fillStyle = col; g.beginPath(); g.arc(0, -4, 6, Math.PI, 0); g.fill(); } // cap
+          g.fillStyle = '#1a1210'; const ex = fx * 2.6;
+          if (fx === 0) { g.fillRect(-2.6, -1.5, 1.6, 1.8); g.fillRect(1, -1.5, 1.6, 1.8); } else g.fillRect(ex + (fx > 0 ? 0.6 : -2.2), -1.5, 1.6, 1.8);
+        }
+        if (dark) { g.fillStyle = `rgba(8,6,14,${dark})`; g.beginPath(); g.arc(0, -2, 6.4, 0, TAU); g.fill(); g.fillRect(-8, 3, 16, 8); }
+        g.restore();
+        if (r < 3) pitFans.push({ x, y, col, skin, p: rnd() * 6.28 });
       }
     }
   }
-  // the rail: dark timber with iron bands, a bright lip, and bunting hung along it
-  const rail = (x0, y0, w, h) => { g.fillStyle = '#3a2616'; g.fillRect(x0, y0, w, h); g.fillStyle = 'rgba(255,200,120,0.28)'; g.fillRect(x0, y0, w, 2); };
-  rail(-PIT_TIER, PIT_RAIL * 0.5 - 6, W0 + PIT_TIER * 2, 8); rail(-PIT_TIER, H0 - PIT_RAIL * 0.5 - 2, W0 + PIT_TIER * 2, 8);
-  rail(PIT_RAIL * 0.5 - 6, -PIT_TIER, 8, H0 + PIT_TIER * 2); rail(W0 - PIT_RAIL * 0.5 - 2, -PIT_TIER, 8, H0 + PIT_TIER * 2);
-  const flags = ['#c2255c', '#ffd43b', '#e8590c', '#1c7ed6'];
-  for (let s = 20, i = 0; s < W0 - 20; s += 22, i++) for (const y of [PIT_RAIL * 0.5 - 6, H0 - PIT_RAIL * 0.5 + 6]) { g.fillStyle = flags[i % 4]; g.beginPath(); g.moveTo(s, y); g.lineTo(s + 11, y); g.lineTo(s + 5.5, y + (y < H0 / 2 ? 13 : -13)); g.fill(); }
+  // the rail
+  const rail = (x0, y0, w, h) => { g.fillStyle = '#3a2616'; g.fillRect(x0, y0, w, h); g.fillStyle = 'rgba(255,200,120,0.3)'; g.fillRect(x0, y0, w, 2); };
+  rail(-R, R - 6, W0 + R * 2, 8); rail(-R, H0 - R - 2, W0 + R * 2, 8); rail(R - 6, -R, 8, H0 + R * 2); rail(W0 - R - 2, -R, 8, H0 + R * 2);
+  // bunting on all four sides: a sagging cord and pennants hung into the pit
+  const flags = ['#c2255c', '#ffd43b', '#e8590c', '#1c7ed6', '#f8f9fa'], swag = 70;
+  for (let side = 0; side < 4; side++) {
+    const len = lens[side], horiz = side < 2, sgn = side === 0 || side === 2 ? 1 : -1;
+    const at = (s, dep) => horiz ? [s, (side === 0 ? R - 5 : H0 - R + 5) + sgn * dep] : [(side === 2 ? R - 5 : W0 - R + 5) + sgn * dep, s];
+    g.strokeStyle = '#2a1a0e'; g.lineWidth = 1.4; g.beginPath();
+    for (let s = R; s <= len - R; s += 4) { const dep = 4 * Math.sin(Math.PI * ((s % swag) / swag)), q = at(s, dep); s === R ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); } g.stroke();
+    for (let s = R + 8, i = 0; s <= len - R; s += 14, i++) {
+      const dep = 4 * Math.sin(Math.PI * ((s % swag) / swag)), a = at(s - 5, dep), b = at(s + 5, dep), t = at(s, dep + 12 - 2 * Math.sin(i));
+      g.fillStyle = flags[i % flags.length]; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(t[0], t[1]); g.fill();
+    }
+  }
   // torches on posts
-  for (let s = 140; s < W0; s += 280) { pitTorches.push({ x: s, y: PIT_RAIL * 0.5 - 4 }, { x: s, y: H0 - PIT_RAIL * 0.5 + 4 }); }
-  for (let s = 140; s < H0; s += 280) { pitTorches.push({ x: PIT_RAIL * 0.5 - 4, y: s }, { x: W0 - PIT_RAIL * 0.5 + 4, y: s }); }
+  for (let s = 140; s < W0; s += 280) { pitTorches.push({ x: s, y: R - 4 }, { x: s, y: H0 - R + 4 }); }
+  for (let s = 140; s < H0; s += 280) { pitTorches.push({ x: R - 4, y: s }, { x: W0 - R + 4, y: s }); }
   for (const t of pitTorches) { g.fillStyle = '#2a1a0e'; g.fillRect(t.x - 2.5, t.y - 14, 5, 22); g.fillStyle = '#6b6b6b'; g.fillRect(t.x - 5, t.y - 16, 10, 4); }
   return c;
 }

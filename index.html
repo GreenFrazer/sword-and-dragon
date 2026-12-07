@@ -1088,6 +1088,22 @@
   .go-dock .go-row .go-sec { border: 0 !important; border-radius: 0; background: none !important; color: #9a8d78; font-weight: 700; letter-spacing: .2em; }
   .go-dock .go-row .go-sec + .go-sec { border-left: 1px solid rgba(107,90,60,0.6) !important; }
   .go-dock .go-row .go-sec:hover, .go-dock .go-row .go-sec:active { color: var(--gold); }
+  /* Safari counts the full-bleed header/dock overhang as scroll width and can leave a page nudged sideways */
+  .modal.bk-page, #upgrade-modal.bk-page, #merchant-modal.bk-page, #keys-modal.bk-page, #pause-modal.bk-page, #gameover-modal { overflow-x: hidden; }
+  .bk-bar, .bk-page .pz-dock, #merchant-modal.bk-page .mc-foot { align-self: stretch; width: auto !important; }
+  /* folding sections and move lists use the same panel frame */
+  #pause-moves { width: min(460px, 100%) !important; }
+  details.pz { width: 100%; margin: 0 0 8px; }
+  details.pz summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; box-sizing: border-box; padding: 0 12px 0 14px; font: 800 11.5px var(--serif); letter-spacing: .2em; color: var(--gold); background: var(--bk-pn); border: 1px solid var(--bk-bd); border-radius: var(--bk-r); box-shadow: var(--bk-sh); text-align: left; }
+  details.pz summary::after { content: '' !important; flex: none; width: 7px; height: 7px; margin: -3px 4px 0 0; border-right: 2px solid var(--ember2); border-bottom: 2px solid var(--ember2); transform: rotate(45deg); transition: transform .2s; }
+  details.pz[open] summary::after { transform: rotate(-135deg); margin-top: 3px; }
+  details.pz[open] summary { margin-bottom: 6px; border-color: rgba(255,179,71,0.55); }
+  details.pz summary:hover, details.pz summary:active { border-color: rgba(255,179,71,0.6); }
+  .moves { gap: 6px; }
+  .mv { padding: 8px 11px 9px; background: var(--bk-pn); border: 1px solid var(--bk-bd); border-left: 3px solid var(--ember2); border-radius: var(--bk-r); box-shadow: var(--bk-sh); font-family: Georgia, serif; line-height: 1.4; }
+  .mv b { font-family: var(--serif); font-weight: 800; letter-spacing: .04em; }
+  .mv .mk { font-family: var(--serif); font-size: 9.5px; letter-spacing: .14em; }
+  .mv em { margin-top: 3px; font-size: 12.5px; color: #b5a995; }
   /* overlays that belong to play stay out of the way of a page */
   body:not(.st-play) #feat-toast { opacity: 0; }
   #feat-toast { transition: top .5s cubic-bezier(.2,1.4,.4,1), opacity .2s; }

@@ -1105,8 +1105,8 @@
   .mv .mk { font-family: var(--serif); font-size: 9.5px; letter-spacing: .14em; }
   .mv em { margin-top: 3px; font-size: 12.5px; color: #b5a995; }
   /* ---------- One Choice a Page (p8v_clean.js): the decision first ---------- */
-  #upgrade-modal .bk-bar { order: 0; } #up-sub { order: 1; } #recruit-box { order: 2; } #card-container { order: 3; } #up-stage { order: 4; } #bard-verse { order: 5; } #up-build { order: 6; } #up-menu { order: 7; } #upgrade-modal::after { order: 9; } #upgrade-modal.cl-recruit .cl-chip.ask { display: none; }
-  #up-stage { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 12px; } #up-stage .wr-road { order: 2; } #up-stage:empty { display: none; }
+  #upgrade-modal .bk-bar { order: 0; } #up-sub { order: 1; } #up-stage { order: 2; } #bard-verse { order: 3; } #recruit-box { order: 4; } #card-container { order: 5; } #up-build { order: 6; } #up-menu { order: 7; } #upgrade-modal::after { order: 9; } #upgrade-modal.cl-recruit .cl-chip.ask { display: none; }
+  #up-stage { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; } #upgrade-modal #us-box { display: none; } #up-stage:empty { display: none; }
   #up-sub.cl-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 2px 0 12px; font-style: normal; }
   .cl-chip { padding: 4px 10px; border: 1px solid var(--bk-bd); border-radius: 999px; background: rgba(0,0,0,0.35); font: 700 10.5px var(--serif); letter-spacing: .12em; text-transform: uppercase; color: #cbbfae; }
   .cl-chip.ok { color: #8ce99a; border-color: rgba(105,219,124,0.45); } .cl-chip.gold { color: var(--gold); border-color: rgba(255,215,106,0.45); } .cl-chip.cost { color: #ff9d8a; border-color: rgba(255,120,100,0.4); } .cl-chip.bad { color: #ff8a5c; border-color: rgba(255,120,60,0.45); }
@@ -15301,7 +15301,7 @@ function cRgbA(hex, al) {
 // Every in-run screen (blessing, merchant, war tent, controls) is a page of the same book: a sticky
 // header with the wave crest, a kicker naming where you are, the page title and your purse, and on the
 // screens between waves a rail of steps (CLEARED → BLESSING → MERCHANT → WAVE N) so the flow is always
-// legible. Buttons fall into three tiers (primary ember, secondary iron, tertiary quiet link) and panels
+// legible. (The step rail was removed at the user's request; the crest still reads NEXT n.) Buttons fall into three tiers (primary ember, secondary iron, tertiary quiet link) and panels
 // share one frame; the CSS lives at the end of the <style> in p0_head.html (classes bk-*).
 const BK_PAGES = {
   'upgrade-modal': { step: 1, sel: '#up-title' },
@@ -15326,8 +15326,7 @@ function bkBuild() {
     if (!m || !m.insertBefore || !m.classList) continue;
     const bar = document.createElement('header');
     bar.className = 'bk-bar';
-    bar.innerHTML = `<div class="bk-top"><span class="bk-crest"><small>WAVE</small><b>1</b></span><div class="bk-mid"><div class="bk-kick"></div></div><span class="bk-purse">${bkCoin()}<b>0</b><small>GOLD</small></span></div><i class="bk-rule"><em>✦</em></i>` +
-      (p.step ? `<ol class="bk-rail">${BK_STEPS.map((s, i) => `<li data-i="${i}"><i></i><span>${s}</span></li>`).join('')}<li data-i="3"><i></i><span class="bk-next">WAVE 2</span></li></ol>` : '');
+    bar.innerHTML = `<div class="bk-top"><span class="bk-crest"><small>WAVE</small><b>1</b></span><div class="bk-mid"><div class="bk-kick"></div></div><span class="bk-purse">${bkCoin()}<b>0</b><small>GOLD</small></span></div><i class="bk-rule"><em>✦</em></i>`;
     const mid = bkQ(bar, '.bk-mid');
     let h = p.sel ? bkQ(m, p.sel) : null;
     if (!h && p.title) { h = document.createElement('h2'); h.textContent = p.title; }
@@ -15356,15 +15355,6 @@ function bkFill(id) {
     if (k && !p.kickText) k.textContent = (between ? 'WAVE ' + wave + ' WON' : 'WAVE ' + wave) + (bkLand() ? ' · ' + bkLand() : '');
   }
   const pu = bkQ(m, '.bk-purse b'); if (pu && id !== 'merchant-modal') pu.textContent = gold;
-  if (between) {
-    const rail = bkQ(m, '.bk-rail');
-    if (rail && rail.querySelectorAll) for (const li of rail.querySelectorAll('li')) {
-      const i = +li.getAttribute('data-i');
-      li.className = i < p.step ? 'done' : i === p.step ? 'on' : '';
-    }
-    const nx = bkQ(m, '.bk-next');
-    if (nx) nx.textContent = (next % 3 === 0 ? '🐉 ' : '') + 'WAVE ' + next;
-  }
 }
 
 openUpgradeModal = (function (orig) {

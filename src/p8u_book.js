@@ -2,7 +2,7 @@
 // Every in-run screen (blessing, merchant, war tent, controls) is a page of the same book: a sticky
 // header with the wave crest, a kicker naming where you are, the page title and your purse, and on the
 // screens between waves a rail of steps (CLEARED → BLESSING → MERCHANT → WAVE N) so the flow is always
-// legible. Buttons fall into three tiers (primary ember, secondary iron, tertiary quiet link) and panels
+// legible. (The step rail was removed at the user's request; the crest still reads NEXT n.) Buttons fall into three tiers (primary ember, secondary iron, tertiary quiet link) and panels
 // share one frame; the CSS lives at the end of the <style> in p0_head.html (classes bk-*).
 const BK_PAGES = {
   'upgrade-modal': { step: 1, sel: '#up-title' },
@@ -27,8 +27,7 @@ function bkBuild() {
     if (!m || !m.insertBefore || !m.classList) continue;
     const bar = document.createElement('header');
     bar.className = 'bk-bar';
-    bar.innerHTML = `<div class="bk-top"><span class="bk-crest"><small>WAVE</small><b>1</b></span><div class="bk-mid"><div class="bk-kick"></div></div><span class="bk-purse">${bkCoin()}<b>0</b><small>GOLD</small></span></div><i class="bk-rule"><em>✦</em></i>` +
-      (p.step ? `<ol class="bk-rail">${BK_STEPS.map((s, i) => `<li data-i="${i}"><i></i><span>${s}</span></li>`).join('')}<li data-i="3"><i></i><span class="bk-next">WAVE 2</span></li></ol>` : '');
+    bar.innerHTML = `<div class="bk-top"><span class="bk-crest"><small>WAVE</small><b>1</b></span><div class="bk-mid"><div class="bk-kick"></div></div><span class="bk-purse">${bkCoin()}<b>0</b><small>GOLD</small></span></div><i class="bk-rule"><em>✦</em></i>`;
     const mid = bkQ(bar, '.bk-mid');
     let h = p.sel ? bkQ(m, p.sel) : null;
     if (!h && p.title) { h = document.createElement('h2'); h.textContent = p.title; }
@@ -57,15 +56,6 @@ function bkFill(id) {
     if (k && !p.kickText) k.textContent = (between ? 'WAVE ' + wave + ' WON' : 'WAVE ' + wave) + (bkLand() ? ' · ' + bkLand() : '');
   }
   const pu = bkQ(m, '.bk-purse b'); if (pu && id !== 'merchant-modal') pu.textContent = gold;
-  if (between) {
-    const rail = bkQ(m, '.bk-rail');
-    if (rail && rail.querySelectorAll) for (const li of rail.querySelectorAll('li')) {
-      const i = +li.getAttribute('data-i');
-      li.className = i < p.step ? 'done' : i === p.step ? 'on' : '';
-    }
-    const nx = bkQ(m, '.bk-next');
-    if (nx) nx.textContent = (next % 3 === 0 ? '🐉 ' : '') + 'WAVE ' + next;
-  }
 }
 
 openUpgradeModal = (function (orig) {

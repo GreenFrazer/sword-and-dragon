@@ -445,7 +445,7 @@ function drawHumanoid(ent, isPlayer) {
     ctx.strokeStyle = ink(c); ctx.lineWidth = w; ctx.stroke();
     if (!flashing) { ctx.strokeStyle = figSh(c, 0.32); ctx.lineWidth = Math.max(1, w * 0.32); ctx.beginPath(); ctx.moveTo(x0 - w * 0.22, y0 - 0.5); ctx.lineTo(x1 - w * 0.22, y1 - 0.5); ctx.stroke(); }
   };
-  const capeCol = fem ? '#5f3dc4' : '#a61e1e';
+  const capeCol = (isPlayer && typeof armsCape === 'function' && armsCape()) || (fem ? '#5f3dc4' : '#a61e1e');
   // cape behind the hero (or over the back when walking away)
   if (isPlayer && !away) {
     const sway = Math.sin(time * 6 + ent.walkPhase) * 3, back = -sideFlip, flow = Math.min(14, Math.hypot(ent.vx || 0, ent.vy || 0) * 0.06);
@@ -492,6 +492,7 @@ function drawHumanoid(ent, isPlayer) {
     ctx.beginPath(); ctx.moveTo(-11, -36); ctx.lineTo(11, -36); ctx.quadraticCurveTo(14, -20, 12 + sway, -5); ctx.quadraticCurveTo(0, -2 + sway * 0.5, -12 + sway, -5); ctx.quadraticCurveTo(-14, -20, -11, -36); ctx.fill();
     ctx.strokeStyle = line(capeCol); ctx.lineWidth = 1.4; ctx.stroke();
     if (!flashing) { ctx.strokeStyle = figSh(capeCol, -0.3); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-4, -33); ctx.lineTo(-5 + sway * 0.5, -7); ctx.moveTo(4, -33); ctx.lineTo(5 + sway * 0.5, -7); ctx.stroke(); }
+    if (!flashing && typeof armsBack === 'function') armsBack(sway);
   }
   // long hair behind the head (female heroes and companions)
   const hairCol = flashing ? '#fff' : (isPlayer ? '#e6b45e' : (type === 'elf' || type === 'elfblade') ? '#f1e6a6' : (type === 'cleric' ? '#c9a46a' : (type === 'squire' ? '#8a4b2a' : '#3b2a1a')));

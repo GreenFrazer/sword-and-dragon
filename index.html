@@ -1130,6 +1130,86 @@
   @media (prefers-reduced-motion: reduce) { .bk-bar, .bk-page > * { animation: none !important; } .bk-rail li.on i { animation: none; } }
   @media (max-width: 480px) { .bk-purse small, .bk-bar .mc-gold span { display: none; } .bk-rail li { font-size: 7.5px; letter-spacing: .1em; } }
   @media (min-width: 900px) { .bk-bar h2, .bk-bar #up-title { font-size: 30px; } }
+
+  /* ===== House Heraldry (p9b_arms.js) ===== */
+  .ms-arms { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 12px 4px 4px; white-space: nowrap; max-width: 100%; text-align: left; border-radius: 8px; border: 1px solid rgba(217,164,65,.55); background: linear-gradient(180deg, rgba(60,32,18,.85), rgba(26,14,8,.9)); color: #ffd76a; font: 700 10px/1 var(--serif, Georgia, serif); letter-spacing: .14em; cursor: pointer; }
+  .ms-arms canvas { width: 22px; height: 24px; flex: none; }
+  .ms-arms small { font: italic 10px Georgia, serif; letter-spacing: 0; color: #9d8f7c; overflow: hidden; text-overflow: ellipsis; }
+  .ms-arms:hover { border-color: #ffd76a; box-shadow: 0 0 12px rgba(255,170,60,.35); }
+  #arms-ov { z-index: 60; touch-action: pan-y; }
+  .ar-wrap { width: min(760px, 94vw); margin: auto; padding: 18px 0 max(16px, env(safe-area-inset-bottom)); }
+  .ar-kick { font: 700 11px/1 Georgia, serif; letter-spacing: .3em; color: #d9a441; margin-bottom: 6px; }
+  .ar-main { display: flex; gap: 22px; align-items: flex-start; text-align: left; margin-top: 8px; }
+  .ar-prev { flex: 0 0 220px; text-align: center; padding: 12px; border: 1px solid rgba(217,164,65,.35); border-radius: 12px; background: radial-gradient(ellipse at 50% 30%, rgba(255,150,60,.16), rgba(0,0,0,.35)); }
+  .ar-prev canvas { width: 196px; height: 212px; filter: drop-shadow(0 8px 16px rgba(0,0,0,.6)); }
+  .ar-bl { font: italic 15px/1.3 Georgia, serif; color: #f3e3c0; margin-top: 6px; }
+  .ar-note { font: 11px/1.35 Georgia, serif; color: #9d8f7c; margin-top: 6px; }
+  .ar-pick { flex: 1; min-width: 0; }
+  .ar-h { font: 700 10px/1 Georgia, serif; letter-spacing: .26em; color: #d9a441; margin: 12px 0 7px; }
+  .ar-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .ar-sw, .ar-ch { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 6px 5px; min-width: 58px; border-radius: 9px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.35); color: #cbbfae; font: 10px/1 Georgia, serif; cursor: pointer; }
+  .ar-sw i { width: 30px; height: 30px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 -4px 8px rgba(0,0,0,.45), inset 0 3px 6px rgba(255,255,255,.25); border: 2px solid rgba(0,0,0,.5); }
+  .ar-ch canvas { width: 34px; height: 34px; }
+  .ar-sw.on, .ar-ch.on { border-color: #ffd76a; background: rgba(120,70,20,.45); color: #fff3cf; box-shadow: 0 0 14px rgba(255,180,60,.3); }
+  .ar-dock { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin-top: 18px; }
+  @media (max-width: 620px) { .ar-main { flex-direction: column; align-items: stretch; } .ar-prev { flex: none; } .ar-prev canvas { width: 140px; height: 152px; } .ar-sw, .ar-ch { min-width: 52px; } }
+  /* ===== The Wyrm's Hoard (p9c_hoard.js) ===== */
+  #tm-hoard { position: relative; z-index: 2; display: flex; align-items: center; gap: 14px; width: min(560px, 100%); margin: 4px 0 10px; padding: 6px 12px 6px 6px; border-radius: 12px; border: 1px solid rgba(217,164,65,.4); background: linear-gradient(100deg, rgba(48,22,10,.88), rgba(18,10,8,.82)); box-shadow: 0 8px 24px rgba(0,0,0,.45); font-family: Georgia, serif; text-align: left; }
+  #tm-hoard.has { border-color: rgba(255,190,80,.75); box-shadow: 0 8px 24px rgba(0,0,0,.45), 0 0 26px rgba(255,140,40,.22); }
+  .hd-chest { flex: 0 0 auto; width: 74px; height: 54px; }
+  .hd-chest canvas { width: 74px; height: 54px; }
+  #tm-hoard.has .hd-chest { animation: hdBob 2.4s ease-in-out infinite; }
+  .hd-txt { flex: 1; min-width: 0; }
+  .hd-k { font: 700 10px/1 Georgia, serif; letter-spacing: .24em; color: #d9a441; }
+  .hd-n { font-size: 14px; color: #f3e3c0; margin: 4px 0 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hd-n b { color: #ffd76a; font-size: 18px; }
+  .hd-bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
+  .hd-bar i { display: block; height: 100%; background: linear-gradient(90deg, #c2410c, #ffb347, #fff1a8); }
+  .hd-s { font: italic 11px/1.3 Georgia, serif; color: #9d8f7c; margin-top: 4px; }
+  .hd-go { flex: 0 0 auto; padding: 10px 16px; border-radius: 9px; border: 1px solid #ffd76a; background: linear-gradient(180deg, #ffcf6b, #d9822b 60%, #a8541a); color: #2a1206; font: 800 12px/1 Georgia, serif; letter-spacing: .16em; cursor: pointer; box-shadow: 0 0 18px rgba(255,160,50,.45); }
+  #tm-hoard.has .hd-go { animation: hdPulse 1.6s ease-in-out infinite; }
+  .hd-go:disabled { background: rgba(0,0,0,.3); color: #7d6f5f; border-color: rgba(255,255,255,.15); box-shadow: none; cursor: default; }
+  .hd-coin { position: fixed; z-index: 90; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff6c2, #ffb347 55%, #b45309); box-shadow: 0 0 10px #ff9a2b; pointer-events: none; transition: transform .85s cubic-bezier(.5,-0.35,.6,1), opacity .85s ease-in; }
+  .tm-bal.hd-pop { animation: hdPop .5s ease-out; }
+  @keyframes hdBob { 50% { transform: translateY(-3px); } }
+  @keyframes hdPulse { 50% { box-shadow: 0 0 30px rgba(255,180,60,.8); transform: scale(1.04); } }
+  @keyframes hdPop { 40% { transform: scale(1.3); filter: drop-shadow(0 0 8px #ffb347); } }
+  @media (max-width: 600px) { #tm-hoard { gap: 10px; margin: 2px auto 8px; } .hd-chest, .hd-chest canvas { width: 58px; height: 42px; } .hd-n { font-size: 12.5px; } .hd-n b { font-size: 15px; } .hd-s { font-size: 10px; } .hd-go { padding: 9px 11px; font-size: 11px; } }
+  @media (prefers-reduced-motion: reduce) { #tm-hoard.has .hd-chest, #tm-hoard.has .hd-go { animation: none; } }
+  /* ===== Photo Mode (p9d_photo.js) ===== */
+  .pz-lens .btn-restart { --acc: #74c0fc; }
+  body.photo > *:not(#game):not(#photo-ui) { visibility: hidden !important; }
+  #photo-ui { display: none; position: fixed; inset: 0; z-index: 70; pointer-events: none; font-family: Georgia, serif; }
+  .ph-catch { position: absolute; inset: 0; pointer-events: auto; touch-action: none; cursor: grab; }
+  .ph-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, #000 120%); opacity: 0; transition: opacity .3s; }
+  .ph-frame { position: absolute; inset: 12px; border: 3px solid #d9a441; outline: 1px solid rgba(255,230,170,.45); outline-offset: -9px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
+  .ph-frame span { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 18px; background: linear-gradient(180deg, rgba(30,14,8,.92), rgba(10,5,3,.92)); border: 1px solid #d9a441; color: #f3e3c0; font: italic 14px/1.2 Georgia, serif; white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis; }
+  .ph-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+  .ph-flash.go { animation: phFlash .45s ease-out; }
+  @keyframes phFlash { 0% { opacity: .9; } 100% { opacity: 0; } }
+  .ph-top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .ph-t { display: flex; flex-direction: column; gap: 3px; padding: 7px 12px; border-radius: 9px; background: rgba(10,6,4,.72); color: #f3e3c0; }
+  .ph-t b { font-size: 12px; letter-spacing: .2em; color: #ffd76a; } .ph-t span { font: italic 11px Georgia, serif; color: #cbbfae; }
+  .ph-x, .ph-b, .ph-g, .ph-snap { pointer-events: auto; cursor: pointer; font-family: Georgia, serif; }
+  .ph-x { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,215,106,.6); background: rgba(10,6,4,.78); color: #ffd76a; font-size: 18px; }
+  .ph-bot { position: absolute; left: 0; right: 0; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 54px); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .ph-gr { display: flex; gap: 6px; overflow-x: auto; max-width: 96vw; padding: 2px 8px; scrollbar-width: none; pointer-events: auto; touch-action: pan-x; }
+  .ph-g { flex: 0 0 auto; padding: 8px 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,.18); background: rgba(10,6,4,.72); color: #cbbfae; font-size: 10.5px; letter-spacing: .16em; }
+  .ph-g.on { border-color: #ffd76a; color: #2a1206; background: linear-gradient(180deg, #ffd76a, #d9822b); }
+  .ph-row { display: flex; align-items: center; gap: 12px; }
+  .ph-b { min-width: 46px; height: 46px; padding: 0 12px; border-radius: 23px; border: 1px solid rgba(255,215,106,.5); background: rgba(10,6,4,.78); color: #ffd76a; font-size: 20px; }
+  .ph-fr { font-size: 11px; letter-spacing: .16em; } .ph-fr.on { background: rgba(120,70,20,.8); }
+  .ph-snap { width: 70px; height: 70px; border-radius: 50%; border: 4px solid #fff3cf; background: radial-gradient(circle, #ffd76a 0 52%, #a8541a 54% 60%, rgba(10,6,4,.8) 62%); color: transparent; box-shadow: 0 0 22px rgba(255,180,60,.6); }
+  .ph-snap:active { transform: scale(.92); }
+  /* ===== Last Stand Replay (p9e_replay.js) ===== */
+  #go-replay { width: min(460px, 92vw); margin: 4px auto 14px; }
+  .rp-k { display: flex; align-items: center; gap: 8px; font: 700 10px/1 Georgia, serif; letter-spacing: .26em; color: #ff8a8a; margin-bottom: 6px; text-align: left; }
+  .rp-k i { width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; animation: rpBlink 1s steps(2) infinite; }
+  .rp-k span { margin-left: auto; font: italic 10px Georgia, serif; letter-spacing: 0; color: #8d8070; }
+  #rp-cv { display: block; width: 100%; height: auto; border-radius: 8px; border: 2px solid rgba(217,164,65,.6); box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 24px rgba(160,20,20,.25); cursor: pointer; background: #000; }
+  .rp-dock { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; }
+  #rp-msg { font: italic 12px Georgia, serif; color: #cbbfae; }
+  @keyframes rpBlink { 50% { opacity: .2; } }
 </style>
 </head>
 <body>
@@ -1301,6 +1381,7 @@
   <div class="pz-dock">
     <button class="btn-restart" id="resume-btn">RESUME</button>
     <div class="pz-row"><button class="btn-restart" id="wt-btn">ARRANGE CONTROLS</button><button class="btn-restart" id="keys-btn">KEYS &amp; PAD</button><button class="btn-restart tm-menu-btn" id="quit-btn">MAIN MENU</button></div>
+    <div class="pz-row pz-lens"><button class="btn-restart" id="photo-btn">📷 PHOTO MODE</button><button class="btn-restart" id="cam-btn">🎥 CAMERA · AUTO</button></div>
     <div id="pz-quit"></div>
   </div>
 </div>
@@ -3986,7 +4067,7 @@ function drawHumanoid(ent, isPlayer) {
     ctx.strokeStyle = ink(c); ctx.lineWidth = w; ctx.stroke();
     if (!flashing) { ctx.strokeStyle = figSh(c, 0.32); ctx.lineWidth = Math.max(1, w * 0.32); ctx.beginPath(); ctx.moveTo(x0 - w * 0.22, y0 - 0.5); ctx.lineTo(x1 - w * 0.22, y1 - 0.5); ctx.stroke(); }
   };
-  const capeCol = fem ? '#5f3dc4' : '#a61e1e';
+  const capeCol = (isPlayer && typeof armsCape === 'function' && armsCape()) || (fem ? '#5f3dc4' : '#a61e1e');
   // cape behind the hero (or over the back when walking away)
   if (isPlayer && !away) {
     const sway = Math.sin(time * 6 + ent.walkPhase) * 3, back = -sideFlip, flow = Math.min(14, Math.hypot(ent.vx || 0, ent.vy || 0) * 0.06);
@@ -4033,6 +4114,7 @@ function drawHumanoid(ent, isPlayer) {
     ctx.beginPath(); ctx.moveTo(-11, -36); ctx.lineTo(11, -36); ctx.quadraticCurveTo(14, -20, 12 + sway, -5); ctx.quadraticCurveTo(0, -2 + sway * 0.5, -12 + sway, -5); ctx.quadraticCurveTo(-14, -20, -11, -36); ctx.fill();
     ctx.strokeStyle = line(capeCol); ctx.lineWidth = 1.4; ctx.stroke();
     if (!flashing) { ctx.strokeStyle = figSh(capeCol, -0.3); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-4, -33); ctx.lineTo(-5 + sway * 0.5, -7); ctx.moveTo(4, -33); ctx.lineTo(5 + sway * 0.5, -7); ctx.stroke(); }
+    if (!flashing && typeof armsBack === 'function') armsBack(sway);
   }
   // long hair behind the head (female heroes and companions)
   const hairCol = flashing ? '#fff' : (isPlayer ? '#e6b45e' : (type === 'elf' || type === 'elfblade') ? '#f1e6a6' : (type === 'cleric' ? '#c9a46a' : (type === 'squire' ? '#8a4b2a' : '#3b2a1a')));
@@ -15505,6 +15587,612 @@ function clTabTop() {
   set();
   if (!clTopBound && m.addEventListener) { clTopBound = true; m.addEventListener('scroll', () => { set(); setTimeout(set, 220); }, { passive: true }); }
 }
+
+// ======================= THE BATTLE CAMERA =======================
+// The view is no longer a fixed window on the hero. camZ multiplies the base zoom: when a crowd, a rare beast or the
+// wyrm closes in, the camera pulls back to frame the fight (never below CAM_ZMIN, never wider than the world) and leans
+// its centre towards the biggest threat; when the field is quiet it eases back in. Photo Mode (p9d_photo.js) drives the
+// same camera by hand. meta.camAuto === false keeps the old fixed framing.
+var camZ = 1, camZGoal = 1, camLeanX = 0, camLeanY = 0;
+const CAM_ZMIN = 0.8, CAM_LOOK = 560, CAM_DRAGON = 950, CAM_PAD = 150, CAM_EASE = 0.3;
+function baseScale() { return Math.max(0.65, Math.min(1, W / 1000)) * (camZ || 1); }
+function camBase() { return Math.max(0.65, Math.min(1, W / 1000)); }
+function camAuto() { return !(typeof meta !== 'undefined' && meta && meta.camAuto === false); }
+// the zoom that frames the hero and everything that matters near them
+function camWant() {
+  if (!camAuto() || introT > 0 || !player) return 1;
+  if (state !== 'play') return camZ; // hold the framing through the fall and the pages
+  const b = camBase(), hw = W / b / 2, hh = H / b / 2;
+  let mx = 0, my = 0, n = 0, lx = 0, ly = 0, lw = 0;
+  for (const e of enemies) {
+    if (!e || e.dead || e.ghost || e.hp <= 0) continue;
+    const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy), big = e.type === 'dragon' || e.type === 'rare' || e.nemesis;
+    if (d > (e.type === 'dragon' ? CAM_DRAGON : CAM_LOOK)) continue;
+    n++;
+    const r = big ? 120 : 30;
+    mx = Math.max(mx, Math.abs(dx) + r); my = Math.max(my, Math.abs(dy) + r);
+    const w = big ? 3 : 1; lx += dx * w; ly += dy * w; lw += w;
+  }
+  // lean the view a little towards the weight of the threat (half way at most)
+  camLeanX = lw ? Math.max(-hw * 0.4, Math.min(hw * 0.4, lx / lw * 0.32)) : 0;
+  camLeanY = lw ? Math.max(-hh * 0.4, Math.min(hh * 0.4, ly / lw * 0.32)) : 0;
+  if (n < 3 && !(mx > 240)) return 1;
+  const need = Math.min(hw / (mx + CAM_PAD - Math.abs(camLeanX)), hh / (my + CAM_PAD - Math.abs(camLeanY)));
+  return Math.max(camZMin(), Math.min(1, need));
+}
+// never show more than the world (beyond it there is no ground)
+function camZMin() { const b = camBase(); return Math.min(1, Math.max(CAM_ZMIN, W / b / WORLD_W, H / b / (WORLD_H + 260))); }
+function updateCamera(dt, snap) {
+  if (typeof photoOn !== 'undefined' && photoOn && typeof photoCamera === 'function') { photoCamera(dt); return; }
+  // change the zoom about the current centre so the picture never jumps
+  const cx0 = camCX(), cy0 = camCY();
+  camZGoal = camWant();
+  if (snap) camZ = camZGoal; else camZ += (camZGoal - camZ) * (1 - Math.pow(CAM_EASE, dt * (camZGoal < camZ ? 2.2 : 0.8)));
+  cam.x = cx0 - W / baseScale() / 2; cam.y = cy0 - H / baseScale() / 2;
+  const z = baseScale(), vw = W / z, vh = H / z;
+  let tx = player.x + player.vx * 0.25 + camLeanX - vw / 2, ty = player.y + player.vy * 0.25 + camLeanY - vh / 2 - 20;
+  if (introT > 0) { const bo = enemies.find(e => e.type === 'dragon'); if (bo) { tx = bo.x - vw / 2; ty = bo.y - vh / 2 - 40; } }
+  tx = vw >= WORLD_W ? (WORLD_W - vw) / 2 : Math.max(0, Math.min(WORLD_W - vw, tx));
+  // on phones let the camera scroll past the world edge so action near it clears the HUD (top) and controls (bottom)
+  const padT = W < 900 ? 130 / z : 0, padB = W < 900 ? 250 / z : 0, lo = -padT, hi = WORLD_H - vh + padB;
+  ty = hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, ty));
+  const k = snap ? 1 : 1 - Math.pow(0.0004, dt);
+  cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
+}
+
+// ======================= HOUSE HERALDRY =======================
+// Every line of heroes bears a coat of arms of the player's making: a field tincture, a charge and a metal. It is
+// painted on the hero's cape (the charge shows on its back when walking away) and on the face of the shield, and the
+// Muster carries a COAT OF ARMS button that opens the herald's table (#arms-ov). meta.arms = {f, c, m} (indices into
+// ARMS_FIELDS / ARMS_CHARGES / ARMS_METALS) or null for the old plain cape. Carried by metaCode()/loadCode().
+const ARMS_FIELDS = [
+  { n: 'Gules', c: '#a61e1e' }, { n: 'Azure', c: '#1f4f9e' }, { n: 'Vert', c: '#2b7a3b' },
+  { n: 'Purpure', c: '#5f3dc4' }, { n: 'Sable', c: '#2a2a33' }, { n: 'Tenné', c: '#b8571a' }
+];
+const ARMS_METALS = [{ n: 'Or', c: '#f2c94c' }, { n: 'Argent', c: '#e9ecef' }];
+const ARMS_CHARGES = [
+  { id: 'wyrm', n: 'Wyrm' }, { id: 'star', n: 'Mullet' }, { id: 'cross', n: 'Cross' }, { id: 'crescent', n: 'Crescent' },
+  { id: 'flame', n: 'Flame' }, { id: 'tower', n: 'Tower' }, { id: 'sword', n: 'Sword' }, { id: 'sun', n: 'Sun' }
+];
+function armsOf() {
+  const a = typeof meta !== 'undefined' && meta ? meta.arms : null;
+  if (!a) return null;
+  return { f: ARMS_FIELDS[a.f] || ARMS_FIELDS[0], c: (ARMS_CHARGES[a.c] || ARMS_CHARGES[0]).id, m: ARMS_METALS[a.m] || ARMS_METALS[0] };
+}
+function armsCape() { const a = armsOf(); return a ? a.f.c : null; }
+function armsClean(a) {
+  if (!a || typeof a !== 'object') return null;
+  const i = (v, n) => Math.max(0, Math.min(n - 1, Math.floor(Number(v)) || 0));
+  return { f: i(a.f, ARMS_FIELDS.length), c: i(a.c, ARMS_CHARGES.length), m: i(a.m, ARMS_METALS.length) };
+}
+// a charge centred on (0,0), s = half its height, on any 2D context
+function drawCharge(c, k, s, col, edge) {
+  c.save(); c.fillStyle = col; c.strokeStyle = edge || 'rgba(0,0,0,0.45)'; c.lineWidth = Math.max(0.6, s * 0.09); c.lineJoin = 'round';
+  c.beginPath();
+  if (k === 'star') { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * 0.42 : s; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); }
+  else if (k === 'cross') { const t = s * 0.3; c.rect(-t, -s, t * 2, s * 2); c.rect(-s * 0.78, -s * 0.38, s * 1.56, t * 2); }
+  else if (k === 'crescent') { c.arc(0, 0, s * 0.9, 0.25 * Math.PI, 1.75 * Math.PI, false); c.arc(s * 0.32, -s * 0.12, s * 0.7, 1.68 * Math.PI, 0.32 * Math.PI, true); c.closePath(); }
+  else if (k === 'flame') { c.moveTo(0, -s); c.bezierCurveTo(s * 0.55, -s * 0.35, s * 0.85, s * 0.2, s * 0.55, s * 0.7); c.quadraticCurveTo(0, s * 1.05, -s * 0.55, s * 0.7); c.bezierCurveTo(-s * 0.9, s * 0.15, -s * 0.2, -s * 0.2, -s * 0.15, -s * 0.55); c.quadraticCurveTo(-s * 0.02, -s * 0.2, s * 0.08, -s * 0.2); c.quadraticCurveTo(s * 0.15, -s * 0.6, 0, -s); c.closePath(); }
+  else if (k === 'tower') { const w = s * 0.62; c.moveTo(-w, s); c.lineTo(-w, -s * 0.55); for (let i = 0; i < 3; i++) { const x0 = -w + i * w * 0.84; c.lineTo(x0, -s); c.lineTo(x0 + w * 0.42, -s); c.lineTo(x0 + w * 0.42, -s * 0.55); c.lineTo(x0 + w * 0.84, -s * 0.55); } c.lineTo(w, -s); c.lineTo(w, s); c.closePath(); }
+  else if (k === 'sword') { const t = s * 0.13; c.moveTo(0, -s); c.lineTo(t * 1.4, -s * 0.78); c.lineTo(t, s * 0.35); c.lineTo(s * 0.48, s * 0.35); c.lineTo(s * 0.48, s * 0.5); c.lineTo(t, s * 0.5); c.lineTo(t, s * 0.86); c.lineTo(t * 1.8, s); c.lineTo(-t * 1.8, s); c.lineTo(-t, s * 0.86); c.lineTo(-t, s * 0.5); c.lineTo(-s * 0.48, s * 0.5); c.lineTo(-s * 0.48, s * 0.35); c.lineTo(-t, s * 0.35); c.lineTo(-t * 1.4, -s * 0.78); c.closePath(); }
+  else if (k === 'sun') { for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, r = i % 2 ? s * 0.62 : s; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); }
+  else { // wyrm: a rampant dragon's head and neck in profile
+    c.moveTo(-s * 0.55, s); c.quadraticCurveTo(-s * 0.7, s * 0.1, -s * 0.2, -s * 0.35); c.lineTo(-s * 0.35, -s * 0.95); c.lineTo(0, -s * 0.5);
+    c.lineTo(s * 0.25, -s * 0.62); c.lineTo(s * 0.95, -s * 0.38); c.lineTo(s * 0.55, -s * 0.18); c.lineTo(s * 0.85, -s * 0.02); c.lineTo(s * 0.2, s * 0.02);
+    c.quadraticCurveTo(-s * 0.1, s * 0.35, s * 0.15, s); c.closePath();
+  }
+  c.fill(); if (s > 4) c.stroke(); c.restore();
+}
+// the shield face: tempering still shows on the rim; the arms fill the field inside it
+drawHeroShield = (function (orig) {
+  return function (x, y, aim, flashing) {
+    orig.apply(this, arguments);
+    const a = armsOf(); if (!a || flashing) return;
+    const l = shieldLvl(), r = (11 + l) * 0.74;
+    ctx.save(); ctx.translate(x + Math.cos(aim) * 6, y + Math.sin(aim) * 4);
+    ctx.fillStyle = figGrad('shield', a.f.c); ctx.beginPath();
+    if (l >= 3) { ctx.moveTo(-r, -r * 0.9); ctx.lineTo(r, -r * 0.9); ctx.lineTo(r * 0.9, r * 0.2); ctx.quadraticCurveTo(0, r * 1.3, -r * 0.9, r * 0.2); ctx.closePath(); }
+    else ctx.arc(0, 0, r, 0, TAU);
+    ctx.fill();
+    drawCharge(ctx, a.c, r * 0.62, a.m.c, 'rgba(0,0,0,0.35)');
+    ctx.restore();
+  };
+})(drawHeroShield);
+// the charge on the back of the cape (called by drawHumanoid when the hero walks away from the camera)
+function armsBack(sway) {
+  const a = armsOf(); if (!a) return;
+  ctx.save(); ctx.translate(sway * 0.4, -21); ctx.globalAlpha = 0.92; drawCharge(ctx, a.c, 6.2, a.m.c, 'rgba(0,0,0,0.3)'); ctx.restore();
+}
+// a heater shield blazoned with the arms (or a plain one), for the herald's table and the Muster button
+function armsShieldPaint(cv, ar) {
+  const c = cv && cv.getContext ? cv.getContext('2d') : null; if (!c) return;
+  const w = cv.width, h = cv.height, a = ar === undefined ? armsOf() : ar, s = Math.min(w, h) * 0.46;
+  c.clearRect(0, 0, w, h); c.save(); c.translate(w / 2, h / 2 - s * 0.05);
+  const path = () => { c.beginPath(); c.moveTo(-s * 0.82, -s * 0.86); c.lineTo(s * 0.82, -s * 0.86); c.lineTo(s * 0.8, s * 0.05); c.quadraticCurveTo(s * 0.7, s * 0.72, 0, s * 1.02); c.quadraticCurveTo(-s * 0.7, s * 0.72, -s * 0.8, s * 0.05); c.closePath(); };
+  path(); c.fillStyle = '#1a1210'; c.save(); c.translate(0, s * 0.05); c.fill(); c.restore();
+  path(); const g = c.createLinearGradient(-s, -s, s, s), fc = a ? a.f.c : '#6b5a4a';
+  g.addColorStop(0, cShade(fc, 0.35)); g.addColorStop(0.55, fc); g.addColorStop(1, cShade(fc, -0.45)); c.fillStyle = g; c.fill();
+  c.lineWidth = Math.max(2, s * 0.09); c.strokeStyle = '#d9a441'; c.stroke();
+  c.lineWidth = Math.max(1, s * 0.025); c.strokeStyle = 'rgba(255,240,200,0.55)'; c.save(); c.scale(0.86, 0.86); path(); c.stroke(); c.restore();
+  if (a) drawCharge(c, a.c, s * 0.5, a.m.c, 'rgba(0,0,0,0.4)');
+  else { c.fillStyle = 'rgba(255,235,200,0.5)'; c.font = `bold ${Math.round(s * 0.7)}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 0, s * 0.02); }
+  const sh = c.createLinearGradient(-s, -s, s * 0.3, s * 0.2); sh.addColorStop(0, 'rgba(255,255,255,0.22)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)');
+  path(); c.fillStyle = sh; c.fill(); c.restore();
+}
+function armsBlazon(a) { a = a || armsOf(); if (!a) return 'No arms yet: a plain cape'; const ch = ARMS_CHARGES.find(q => q.id === a.c); return `${a.f.n}, a ${ch.n} ${a.m.n}`; }
+// ---------- the herald's table ----------
+let armsDraft = null;
+function armsEnsure() {
+  let ov = $('arms-ov'); if (ov || typeof document === 'undefined' || !document.body || !document.body.appendChild) return ov;
+  ov = document.createElement('div'); ov.id = 'arms-ov'; ov.className = 'modal';
+  document.body.appendChild(ov); return ov;
+}
+function openArms() {
+  const ov = armsEnsure(); if (!ov) return;
+  armsDraft = Object.assign({ f: 0, c: 0, m: 0 }, meta.arms || { f: meta.hero === 'f' ? 3 : 0, c: 0, m: 0 });
+  ov.style.display = 'flex'; armsRender(); sfx('block');
+}
+function closeArms(save) {
+  const ov = $('arms-ov'); if (ov) ov.style.display = 'none';
+  if (save) { meta.arms = armsClean(armsDraft); saveMeta(); sfx('legend'); }
+  if (typeof renderMenu === 'function' && state === 'title') renderMenu();
+}
+function armsRender() {
+  const ov = $('arms-ov'); if (!ov || !armsDraft) return;
+  const d = armsDraft, full = { f: ARMS_FIELDS[d.f], c: ARMS_CHARGES[d.c].id, m: ARMS_METALS[d.m] };
+  const sw = (list, key) => list.map((t, i) => `<button class="ar-sw${d[key] === i ? ' on' : ''}" data-k="${key}" data-i="${i}" style="--sw:${t.c}" aria-label="${t.n}"><i></i><span>${t.n}</span></button>`).join('');
+  const ch = ARMS_CHARGES.map((q, i) => `<button class="ar-ch${d.c === i ? ' on' : ''}" data-k="c" data-i="${i}" aria-label="${q.n}"><canvas width="56" height="56" data-ch="${q.id}"></canvas><span>${q.n}</span></button>`).join('');
+  ov.innerHTML = `<div class="ar-wrap"><div class="ar-kick">THE HERALD'S TABLE</div><h2>ARMS OF YOUR HOUSE</h2>
+    <div class="ar-main"><div class="ar-prev"><canvas id="ar-cv" width="240" height="260"></canvas><div class="ar-bl">${armsBlazon(full)}</div><div class="ar-note">Borne on your cape and shield by every hero of the line</div></div>
+    <div class="ar-pick"><div class="ar-h">FIELD</div><div class="ar-row">${sw(ARMS_FIELDS, 'f')}</div>
+      <div class="ar-h">CHARGE</div><div class="ar-row ar-chs">${ch}</div>
+      <div class="ar-h">METAL</div><div class="ar-row">${sw(ARMS_METALS, 'm')}</div></div></div>
+    <div class="ar-dock"><button class="btn-restart" id="ar-ok">⚜ BEAR THESE ARMS</button><button class="mm-btn" id="ar-plain">A PLAIN CAPE</button><button class="mm-btn" id="ar-x">CANCEL</button></div></div>`;
+  armsShieldPaint($('ar-cv'), full);
+  ov.querySelectorAll('canvas[data-ch]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, 56, 56); c.save(); c.translate(28, 28); drawCharge(c, cv.dataset.ch, 19, full.m.c, 'rgba(0,0,0,0.5)'); c.restore(); });
+  ov.querySelectorAll('button[data-k]').forEach(b => { b.onclick = () => { armsDraft[b.dataset.k] = +b.dataset.i; uiTone(520 + (+b.dataset.i) * 40); armsRender(); }; });
+  const ok = $('ar-ok'), pl = $('ar-plain'), x = $('ar-x');
+  if (ok) ok.onclick = () => closeArms(true);
+  if (pl) pl.onclick = () => { meta.arms = null; saveMeta(); closeArms(false); };
+  if (x) x.onclick = () => closeArms(false);
+}
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('keydown', e => {
+  const ov = typeof document !== 'undefined' ? $('arms-ov') : null; if (!ov || ov.style.display !== 'flex') return;
+  if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeArms(false); }
+  else if (e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); closeArms(true); }
+  else e.stopImmediatePropagation();
+}, true);
+// the Muster gets the COAT OF ARMS button beside the hero switch
+musterHtml = (function (orig) {
+  return function () {
+    const h = orig.apply(this, arguments);
+    return h.replace('<span>HERO</span></div>', `<span>HERO</span></div><button class="ms-arms" id="ms-arms" aria-label="Coat of arms"><canvas id="ms-arms-cv" width="44" height="48"></canvas><b>${meta.arms ? 'YOUR ARMS' : 'TAKE ARMS'}</b><small>${armsBlazon()}</small></button>`);
+  };
+})(musterHtml);
+bindMuster = (function (orig) {
+  return function (p) {
+    orig.apply(this, arguments);
+    const b = $('ms-arms'); if (b) b.onclick = () => { initAudio(); openArms(); };
+    armsShieldPaint($('ms-arms-cv'));
+  };
+})(bindMuster);
+loadCode = (function (orig) {
+  return function (str) {
+    const ok = orig.apply(this, arguments);
+    if (ok) { try { const o = JSON.parse(atob((str || '').trim())); meta.arms = armsClean(o && o.m && o.m.arms); saveMeta(); } catch (e) {} }
+    return ok;
+  };
+})(loadCode);
+
+// ======================= THE WYRM'S HOARD =======================
+// A reason to come back: once a hero has fallen or passed wave 1, embers gather in a hoard on the title while the
+// player is away (HOARD_RATE an hour plus more for a deeper best wave, full after HOARD_FULL hours). The hoard bar
+// (#tm-hoard, under the title) shows the chest, what has gathered and when it will be full; CLAIM pays it into
+// meta.embers with coins flying to the ember purse. meta.hoardT is the time the hoard was last emptied (ms);
+// a first sight of the hoard starts it HOARD_GIFT hours full so the player learns it at once. Never a network request.
+const HOARD_FULL = 12, HOARD_GIFT = 2;
+function hoardRate() { return 3 + Math.min(40, Math.max(1, bestWave)) * 0.35; } // embers an hour
+function hoardOpen() { return typeof meta !== 'undefined' && (bestWave > 1 || (meta.line || 0) > 0); }
+function hoardHours() {
+  if (!meta.hoardT) return 0;
+  return Math.max(0, Math.min(HOARD_FULL, (Date.now() - meta.hoardT) / 3.6e6));
+}
+function hoardAmt() { return Math.floor(hoardHours() * hoardRate()); }
+function hoardCap() { return Math.floor(HOARD_FULL * hoardRate()); }
+function hoardWhen() { // time left until full, as "5h 20m"
+  const m = Math.ceil((HOARD_FULL - hoardHours()) * 60); if (m <= 0) return '';
+  return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`;
+}
+function hoardEnsure() {
+  let el = $('tm-hoard'); if (el) return el;
+  if (typeof document === 'undefined' || !document.createElement) return null;
+  const duel = $('tm-duel'); if (!duel || !duel.parentNode || !duel.parentNode.insertBefore) return null;
+  el = document.createElement('div'); el.id = 'tm-hoard'; duel.parentNode.insertBefore(el, duel.nextSibling); return el;
+}
+let hoardShown = -1, hoardTick = 0;
+function hoardRender(force) {
+  const el = hoardEnsure(); if (!el) return;
+  if (!hoardOpen()) { el.style.display = 'none'; return; }
+  if (!meta.hoardT || meta.hoardT > Date.now()) { meta.hoardT = Date.now() - HOARD_GIFT * 3.6e6; saveMeta(); }
+  const n = hoardAmt(), cap = hoardCap(), full = n >= cap, pc = Math.round(n / Math.max(1, cap) * 100);
+  if (!force && n === hoardShown) return; hoardShown = n;
+  el.style.display = '';
+  el.className = (n > 0 ? 'has' : 'empty') + (full ? ' full' : '');
+  el.innerHTML = `<div class="hd-chest"><canvas id="hd-cv" width="132" height="96" aria-hidden="true"></canvas></div>
+    <div class="hd-txt"><div class="hd-k">THE WYRM'S HOARD${full ? ' · FULL' : ''}</div>
+      <div class="hd-n">${n > 0 ? `<b>${n}</b> embers gathered while you were away` : 'Gathering while you are away'}</div>
+      <div class="hd-bar"><i style="width:${pc}%"></i></div>
+      <div class="hd-s">${full ? 'Full: claim it before it stops filling' : `${Math.round(hoardRate())} an hour · full in ${hoardWhen()} · deeper runs fill it faster`}</div></div>
+    <button class="hd-go" id="hd-go"${n > 0 ? '' : ' disabled'}>${n > 0 ? 'CLAIM' : 'FILLING'}</button>`;
+  hoardPaint($('hd-cv'), n / Math.max(1, cap));
+  const b = $('hd-go'); if (b) b.onclick = (e) => { if (e && e.stopPropagation) e.stopPropagation(); initAudio(); claimHoard(); };
+}
+// a canvas-drawn iron-bound chest, lid open, embers heaped by how full it is
+function hoardPaint(cv, f) {
+  const c = cv && cv.getContext ? cv.getContext('2d') : null; if (!c) return;
+  const w = cv.width, h = cv.height; c.clearRect(0, 0, w, h);
+  const cx = w / 2, by = h * 0.86, bw = w * 0.62, bh = h * 0.38;
+  // glow
+  const g = c.createRadialGradient(cx, by - bh, 2, cx, by - bh, w * 0.55); g.addColorStop(0, `rgba(255,150,40,${0.25 + f * 0.5})`); g.addColorStop(1, 'rgba(255,120,30,0)');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  // open lid behind
+  c.save(); c.translate(cx, by - bh); c.fillStyle = '#4a2a16'; c.beginPath(); c.moveTo(-bw / 2, 0); c.lineTo(-bw / 2 + 6, -bh * 0.95); c.quadraticCurveTo(0, -bh * 1.35, bw / 2 - 6, -bh * 0.95); c.lineTo(bw / 2, 0); c.closePath(); c.fill();
+  c.strokeStyle = '#2a170c'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#7a5a2a'; c.fillRect(-bw / 2 + 4, -bh * 0.5, bw - 8, 4); c.restore();
+  // heap of embers and coins
+  const heap = 4 + f * bh * 1.05;
+  c.save(); c.beginPath(); c.moveTo(cx - bw / 2 + 4, by - bh + 2); c.quadraticCurveTo(cx, by - bh - heap * 1.4, cx + bw / 2 - 4, by - bh + 2); c.closePath();
+  const hg = c.createLinearGradient(0, by - bh - heap, 0, by - bh); hg.addColorStop(0, '#fff1a8'); hg.addColorStop(0.4, '#ffb347'); hg.addColorStop(1, '#c2410c'); c.fillStyle = hg; c.fill(); c.restore();
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 8 + f * 22; i++) { const x = cx + (rnd() - 0.5) * (bw - 16), y = by - bh - rnd() * heap * 0.8; c.fillStyle = rnd() < 0.5 ? '#ffd76a' : '#ff8a2b'; c.beginPath(); c.ellipse(x, y, 3.2, 2.2, rnd(), 0, TAU); c.fill(); c.strokeStyle = 'rgba(120,50,0,0.6)'; c.lineWidth = 0.8; c.stroke(); }
+  // chest body
+  const bg = c.createLinearGradient(0, by - bh, 0, by); bg.addColorStop(0, '#7a4524'); bg.addColorStop(1, '#3a1d0d');
+  c.fillStyle = bg; c.fillRect(cx - bw / 2, by - bh, bw, bh); c.strokeStyle = '#1e0f06'; c.lineWidth = 2; c.strokeRect(cx - bw / 2, by - bh, bw, bh);
+  c.fillStyle = '#9a7b4f'; for (const x of [-bw / 2 + 6, bw / 2 - 12]) c.fillRect(cx + x, by - bh, 6, bh);
+  c.fillRect(cx - bw / 2, by - bh, bw, 4);
+  c.fillStyle = '#ffd76a'; c.fillRect(cx - 6, by - bh * 0.62, 12, 12); c.fillStyle = '#3a1d0d'; c.fillRect(cx - 1.5, by - bh * 0.55, 3, 5);
+}
+function claimHoard() {
+  const n = hoardAmt(); if (n <= 0) return;
+  meta.embers += n; meta.hoardT = Date.now(); meta.hoardN = (meta.hoardN || 0) + n; saveMeta();
+  sfx('legend'); hoardFly(n);
+  hoardShown = -1; hoardRender(true);
+  const et = $('embers-text'); if (et) et.textContent = meta.embers;
+  if (typeof renderMenu === 'function') renderMenu();
+}
+// coins arc from the chest to the ember purse in the footer (CSS transitions, no animation loop)
+function hoardFly(n) {
+  if (typeof document === 'undefined' || !document.body || !document.body.appendChild) return;
+  const from = $('hd-cv'), to = document.querySelector ? document.querySelector('.tm-bal') : null;
+  if (!from || !to || !from.getBoundingClientRect) return;
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+  const k = Math.min(14, 4 + Math.floor(n / 6));
+  for (let i = 0; i < k; i++) {
+    const s = document.createElement('i'); s.className = 'hd-coin';
+    s.style.left = (a.left + a.width / 2 + (Math.random() - 0.5) * 30) + 'px'; s.style.top = (a.top + a.height * 0.4) + 'px';
+    document.body.appendChild(s);
+    const dx = b.left + 14 - parseFloat(s.style.left), dy = b.top + b.height / 2 - parseFloat(s.style.top);
+    setTimeout(() => { s.style.transitionDelay = (i * 0.05) + 's'; s.style.transform = `translate(${dx}px, ${dy}px) scale(0.6)`; s.style.opacity = '0.2'; }, 30);
+    setTimeout(() => { if (s.parentNode) s.parentNode.removeChild(s); }, 1400 + i * 50);
+  }
+  if (to.classList) { to.classList.remove('hd-pop'); void to.offsetWidth; setTimeout(() => to.classList.add('hd-pop'), 700); }
+}
+renderMenu = (function (orig) { return function () { const r = orig.apply(this, arguments); hoardRender(true); return r; }; })(renderMenu);
+tbDraw = (function (orig) { return function (dt) { orig.apply(this, arguments); hoardTick += dt || 0; if (hoardTick > 20) { hoardTick = 0; hoardRender(false); } }; })(tbDraw);
+loadCode = (function (orig) {
+  return function (str) {
+    const ok = orig.apply(this, arguments);
+    if (ok) { try { const o = JSON.parse(atob((str || '').trim())); const t = Number(o && o.m && o.m.hoardT); meta.hoardT = Number.isFinite(t) && t > 0 && t <= Date.now() ? t : Date.now(); saveMeta(); } catch (e) {} }
+    return ok;
+  };
+})(loadCode);
+
+// ======================= PHOTO MODE =======================
+// From the war tent (#photo-btn): the world stays frozen, every panel goes, and the camera is the player's. Drag to
+// frame, pinch / wheel / ± to zoom, pick a grade (PH_GRADES, previewed as a CSS filter on #game and baked into the
+// picture with the same colour matrices), toggle the gilded frame and caption, and CAPTURE: the frame is composed on
+// its own canvas and shared as a PNG (share sheet on phones, a download elsewhere). Esc or ✕ goes back to the tent.
+// #cam-btn beside it switches the Battle Camera (p9a_camera.js) between AUTO and FIXED (meta.camAuto).
+var photoOn = false;
+let photo = { cx: 0, cy: 0, z: 1, g: 0, frame: true, pts: {}, pinch: 0 };
+const PH_GRADES = [
+  { n: 'TRUE', f: [] },
+  { n: 'ILLUMINATED', f: [['saturate', 1.35], ['contrast', 1.12], ['brightness', 1.04]], vig: 0.45 },
+  { n: 'NOIR', f: [['grayscale', 1], ['contrast', 1.35], ['brightness', 0.95]], vig: 0.6 },
+  { n: 'EMBER', f: [['sepia', 0.55], ['saturate', 1.7], ['contrast', 1.1]], vig: 0.5 },
+  { n: 'FROST', f: [['saturate', 0.55], ['hue-rotate', 18], ['brightness', 1.1], ['contrast', 1.05]], vig: 0.3 },
+  { n: 'TAPESTRY', f: [['sepia', 0.85], ['contrast', 0.9], ['brightness', 1.06]], vig: 0.55 }
+];
+const PH_ZMIN = 0.55, PH_ZMAX = 2.2;
+function phCss(g) { return g.f.map(([k, v]) => k === 'hue-rotate' ? `hue-rotate(${v}deg)` : `${k}(${v})`).join(' ') || 'none'; }
+// the CSS filter functions as 3x4 colour matrices (Filter Effects spec), composed so the capture matches the preview
+function phMatrix(g) {
+  let M = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
+  const mul = (A) => { const R = []; for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) R[r * 4 + c] = A[r * 4] * M[c] + A[r * 4 + 1] * M[4 + c] + A[r * 4 + 2] * M[8 + c]; R[r * 4 + 3] = A[r * 4] * M[3] + A[r * 4 + 1] * M[7] + A[r * 4 + 2] * M[11] + A[r * 4 + 3]; } M = R; };
+  for (const [k, v] of g.f) {
+    if (k === 'saturate' || k === 'grayscale') { const s = k === 'saturate' ? v : 1 - v; mul([0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s, 0, 0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s, 0, 0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s, 0]); }
+    else if (k === 'sepia') { const a = 1 - v; mul([0.393 + 0.607 * a, 0.769 - 0.769 * a, 0.189 - 0.189 * a, 0, 0.349 - 0.349 * a, 0.686 + 0.314 * a, 0.168 - 0.168 * a, 0, 0.272 - 0.272 * a, 0.534 - 0.534 * a, 0.131 + 0.869 * a, 0]); }
+    else if (k === 'contrast') mul([v, 0, 0, 0.5 - 0.5 * v, 0, v, 0, 0.5 - 0.5 * v, 0, 0, v, 0.5 - 0.5 * v]);
+    else if (k === 'brightness') mul([v, 0, 0, 0, 0, v, 0, 0, 0, 0, v, 0]);
+    else if (k === 'hue-rotate') { const a = v * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); mul([0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715, 0.072 - c * 0.072 + s * 0.928, 0, 0.213 - c * 0.213 + s * 0.143, 0.715 + c * 0.285 + s * 0.14, 0.072 - c * 0.072 - s * 0.283, 0, 0.213 - c * 0.213 - s * 0.787, 0.715 - c * 0.715 + s * 0.715, 0.072 + c * 0.928 + s * 0.072, 0]); }
+  }
+  return M;
+}
+function photoEnsure() {
+  let ui = $('photo-ui'); if (ui) return ui;
+  if (typeof document === 'undefined' || !document.body || !document.body.appendChild) return null;
+  ui = document.createElement('div'); ui.id = 'photo-ui';
+  ui.innerHTML = `<div class="ph-catch" id="ph-catch"></div><div class="ph-vig" id="ph-vig"></div><div class="ph-frame" id="ph-frame"><b></b><span id="ph-cap"></span></div><div class="ph-flash" id="ph-flash"></div>
+    <div class="ph-top"><div class="ph-t"><b>📷 PHOTO MODE</b><span>Drag to frame · pinch or ± to zoom</span></div><button class="ph-x" id="ph-x" aria-label="Leave photo mode">✕</button></div>
+    <div class="ph-bot"><div class="ph-gr" id="ph-gr"></div>
+      <div class="ph-row"><button class="ph-b" id="ph-zo" aria-label="Zoom out">−</button><button class="ph-b" id="ph-zi" aria-label="Zoom in">+</button><button class="ph-b ph-fr" id="ph-fb">FRAME</button><button class="ph-snap" id="ph-snap" aria-label="Capture">◉</button></div></div>`;
+  document.body.appendChild(ui);
+  const c = $('ph-catch');
+  c.addEventListener('pointerdown', e => { photo.pts[e.pointerId] = { x: e.clientX, y: e.clientY }; if (c.setPointerCapture) try { c.setPointerCapture(e.pointerId); } catch (_) {} photo.pinch = 0; });
+  c.addEventListener('pointermove', e => {
+    const p = photo.pts[e.pointerId]; if (!p) return;
+    const ids = Object.keys(photo.pts);
+    if (ids.length >= 2) {
+      const [a, b] = ids.map(k => photo.pts[k]); const d0 = Math.hypot(a.x - b.x, a.y - b.y);
+      p.x = e.clientX; p.y = e.clientY; const d1 = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d0 > 10) photoZoom(d1 / d0);
+      return;
+    }
+    const z = baseScale(); photo.cx -= (e.clientX - p.x) / z; photo.cy -= (e.clientY - p.y) / z; p.x = e.clientX; p.y = e.clientY;
+  });
+  const up = e => { delete photo.pts[e.pointerId]; };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  c.addEventListener('wheel', e => { e.preventDefault(); photoZoom(e.deltaY < 0 ? 1.08 : 1 / 1.08); }, { passive: false });
+  $('ph-x').onclick = () => photoExit();
+  $('ph-zi').onclick = () => photoZoom(1.15); $('ph-zo').onclick = () => photoZoom(1 / 1.15);
+  $('ph-fb').onclick = () => { photo.frame = !photo.frame; photoSync(); uiTone(photo.frame ? 640 : 420); };
+  $('ph-snap').onclick = () => photoCapture();
+  return ui;
+}
+function photoZoom(k) { photo.z = Math.max(PH_ZMIN, Math.min(PH_ZMAX, photo.z * k)); }
+function photoCaption() {
+  const who = typeof balladTitle === 'function' && balladTitle() ? balladTitle() : 'A hero of the line';
+  return `${who} · Wave ${wave} · ${biome && biome.name ? biome.name : ''}`;
+}
+function photoSync() {
+  const g = PH_GRADES[photo.g], cv = $('game');
+  if (cv && cv.style) cv.style.filter = photoOn ? phCss(g) : '';
+  const v = $('ph-vig'); if (v) v.style.opacity = photoOn ? String(g.vig || 0) : '0';
+  const fr = $('ph-frame'); if (fr) fr.style.display = photo.frame ? '' : 'none';
+  const fb = $('ph-fb'); if (fb && fb.classList && fb.classList.toggle) fb.classList.toggle('on', photo.frame);
+  const cap = $('ph-cap'); if (cap) cap.textContent = photoCaption();
+  const gr = $('ph-gr');
+  if (gr) { gr.innerHTML = PH_GRADES.map((q, i) => `<button class="ph-g${i === photo.g ? ' on' : ''}" data-i="${i}">${q.n}</button>`).join(''); gr.querySelectorAll('button').forEach(b => { b.onclick = () => { photo.g = +b.dataset.i; uiTone(480 + photo.g * 60); photoSync(); }; }); }
+}
+function photoEnter() {
+  if (state !== 'paused' || photoOn) return;
+  const ui = photoEnsure(); if (!ui) return;
+  photoOn = true; photo.cx = camCX(); photo.cy = camCY(); photo.z = camZ; photo.pts = {};
+  $('pause-modal').style.display = 'none';
+  if (document.body && document.body.classList) document.body.classList.add('photo');
+  ui.style.display = 'block'; photoSync(); sfx('block');
+}
+function photoExit() {
+  if (!photoOn) return;
+  photoOn = false;
+  if (document.body && document.body.classList) document.body.classList.remove('photo');
+  const ui = $('photo-ui'); if (ui) ui.style.display = 'none';
+  photoSync();
+  camZ = photo.z; // the Battle Camera eases back from where the photographer left it
+  if (state === 'paused') $('pause-modal').style.display = 'flex';
+  uiTone(400);
+}
+// the hand-held camera: called by updateCamera() while photoOn
+function photoCamera(dt) {
+  photo.cx = Math.max(-200, Math.min(WORLD_W + 200, photo.cx)); photo.cy = Math.max(-200, Math.min(WORLD_H + 200, photo.cy));
+  camZ += (photo.z - camZ) * (1 - Math.pow(0.001, dt));
+  cam.x = photo.cx - W / baseScale() / 2; cam.y = photo.cy - H / baseScale() / 2;
+}
+// compose the picture: the frame as graded, the vignette, and the gilded frame with its caption
+function photoCompose() {
+  const src = $('game'); if (!src || !src.width || typeof document === 'undefined') return null;
+  const k = Math.min(1, 2400 / src.width), w = Math.round(src.width * k), h = Math.round(src.height * k);
+  const out = document.createElement('canvas'); out.width = w; out.height = h; const c = out.getContext('2d'); if (!c) return null;
+  c.drawImage(src, 0, 0, w, h);
+  const g = PH_GRADES[photo.g];
+  if (g.f.length && c.getImageData) {
+    const M = phMatrix(g), img = c.getImageData(0, 0, w, h), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255;
+      d[i] = 255 * (M[0] * r + M[1] * gg + M[2] * b + M[3]); d[i + 1] = 255 * (M[4] * r + M[5] * gg + M[6] * b + M[7]); d[i + 2] = 255 * (M[8] * r + M[9] * gg + M[10] * b + M[11]);
+    }
+    c.putImageData(img, 0, 0);
+  }
+  if (g.vig) { const v = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) * 0.55); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${g.vig})`); c.fillStyle = v; c.fillRect(0, 0, w, h); }
+  if (photo.frame) {
+    const u = Math.max(2, Math.round(Math.min(w, h) / 200)), m = u * 6;
+    c.strokeStyle = '#d9a441'; c.lineWidth = u * 1.6; c.strokeRect(m, m, w - 2 * m, h - 2 * m);
+    c.strokeStyle = 'rgba(255,230,170,0.55)'; c.lineWidth = u * 0.6; c.strokeRect(m + u * 3, m + u * 3, w - 2 * m - u * 6, h - 2 * m - u * 6);
+    for (const [x, y] of [[m, m], [w - m, m], [m, h - m], [w - m, h - m]]) { c.fillStyle = '#ffd76a'; c.beginPath(); c.moveTo(x, y - u * 4); c.lineTo(x + u * 4, y); c.lineTo(x, y + u * 4); c.lineTo(x - u * 4, y); c.closePath(); c.fill(); }
+    const fs = Math.max(12, Math.round(h / 34)), cap = photoCaption();
+    c.font = `600 ${fs}px Georgia, serif`; const tw = Math.max(c.measureText(cap).width, fs * 9) + fs * 2.4, th = fs * 2.7, cx = w / 2, cy = h - m - th * 0.62;
+    const bg = c.createLinearGradient(0, cy - th / 2, 0, cy + th / 2); bg.addColorStop(0, 'rgba(30,14,8,0.92)'); bg.addColorStop(1, 'rgba(10,5,3,0.92)');
+    c.fillStyle = bg; c.fillRect(cx - tw / 2, cy - th / 2, tw, th); c.strokeStyle = '#d9a441'; c.lineWidth = u; c.strokeRect(cx - tw / 2, cy - th / 2, tw, th);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#ffd76a'; c.font = `700 ${Math.round(fs * 0.62)}px Georgia, serif`; c.fillText('S W O R D   &   D R A G O N', cx, cy - fs * 0.52);
+    c.fillStyle = '#f3e3c0'; c.font = `italic ${fs}px Georgia, serif`; c.fillText(cap, cx, cy + fs * 0.42);
+  }
+  return out;
+}
+function photoCapture() {
+  const fl = $('ph-flash'); if (fl && fl.classList) { fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); }
+  sfx('block'); uiTone(1200, 0.06, 0.05);
+  let out; try { out = photoCompose(); } catch (e) { out = null; }
+  if (!out || !out.toBlob) return;
+  out.toBlob(async blob => {
+    if (!blob) return;
+    const name = `sword-and-dragon-wave-${wave}.png`;
+    try {
+      if (typeof File === 'function' && navigator.canShare) {
+        const f = new File([blob], name, { type: 'image/png' });
+        if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Sword & Dragon', text: photoCaption() }); return; }
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }, 'image/png');
+}
+function camBtnSync() { const b = $('cam-btn'); if (b) b.textContent = camAuto() ? '🎥 CAMERA · AUTO' : '🎥 CAMERA · FIXED'; }
+(function photoBind() {
+  if (typeof document === 'undefined') return;
+  const pb = $('photo-btn'); if (pb) pb.onclick = () => { initAudio(); photoEnter(); };
+  const cb = $('cam-btn'); if (cb) cb.onclick = () => { meta.camAuto = !camAuto(); saveMeta(); camBtnSync(); uiTone(camAuto() ? 640 : 420); };
+  camBtnSync();
+})();
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('keydown', e => {
+  if (!photoOn) return;
+  if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); e.stopImmediatePropagation(); photoExit(); return; }
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); photoCapture(); }
+  else if (e.code === 'Equal' || e.code === 'NumpadAdd') photoZoom(1.15);
+  else if (e.code === 'Minus' || e.code === 'NumpadSubtract') photoZoom(1 / 1.15);
+  else if (/^Arrow/.test(e.code)) { const s = 60 / baseScale(); if (e.code === 'ArrowLeft') photo.cx -= s; if (e.code === 'ArrowRight') photo.cx += s; if (e.code === 'ArrowUp') photo.cy -= s; if (e.code === 'ArrowDown') photo.cy += s; }
+  e.stopImmediatePropagation();
+}, true);
+// leaving the pause any other way (resume, quit) always leaves photo mode
+togglePause = (function (orig) { return function () { if (photoOn) photoExit(); return orig.apply(this, arguments); }; })(togglePause);
+
+// ======================= LAST STAND REPLAY =======================
+// The game keeps a rolling flipbook of the last RP_SECS seconds of the hunt (RP_FPS small frames copied from #game,
+// with the banner canvas on top, into a reused pool: no per-frame allocation). It records through the Fall too, and
+// stops when the game over screen opens. THE FALL tab then opens with #go-replay: the final moments looping on
+// #rp-cv, the last RP_SLOW seconds in slow motion, a held last frame stamped with the killer, a tap to pause. SAVE CLIP
+// plays it once into a MediaRecorder (mp4 on Safari, webm elsewhere) and shares or downloads the video with a dare.
+// It all runs from the wrapped render(), so there is no second animation loop.
+const RP_FPS = 12, RP_SECS = 8, RP_W = 320, RP_SLOW = 1.6, RP_SLOWK = 0.35, RP_HOLD = 1.4;
+let rp = { pool: [], n: 0, head: 0, acc: 0, w: RP_W, h: 200, frozen: null, t: 0, paused: false, rec: null, recT: 0, last: 0, killer: '' };
+function rpReset() { rp.n = 0; rp.head = 0; rp.acc = 0; rp.frozen = null; rp.t = 0; rp.paused = false; const g = $('go-replay'); if (g) g.style.display = 'none'; }
+function rpRecording() { return state === 'play' || (state === 'gameover' && typeof fall !== 'undefined' && fall && !fall.shown); }
+function rpGrab(dt) {
+  if (!rpRecording() || (typeof photoOn !== 'undefined' && photoOn)) return;
+  rp.acc += dt; if (rp.acc < 1 / RP_FPS) return; rp.acc = Math.min(rp.acc - 1 / RP_FPS, 1 / RP_FPS);
+  const src = $('game'); if (!src || !src.width || typeof document === 'undefined' || !document.createElement) return;
+  const h = Math.max(120, Math.min(260, Math.round(RP_W * src.height / Math.max(1, src.width))));
+  if (h !== rp.h) { rp.h = h; rp.pool = []; rp.n = 0; rp.head = 0; }
+  const max = RP_FPS * RP_SECS;
+  let cv = rp.pool[rp.head];
+  if (!cv) { cv = document.createElement('canvas'); cv.width = RP_W; cv.height = h; rp.pool[rp.head] = cv; }
+  const c = cv.getContext && cv.getContext('2d'); if (!c) return;
+  try {
+    c.drawImage(src, 0, 0, RP_W, h);
+    const bn = $('banner-cv'); if (bn && bn.width && bannerT > 0) c.drawImage(bn, 0, 0, RP_W, h);
+  } catch (e) { return; }
+  rp.head = (rp.head + 1) % max; rp.n = Math.min(max, rp.n + 1);
+}
+// oldest first
+function rpFrames() { const max = RP_FPS * RP_SECS, out = []; for (let i = 0; i < rp.n; i++) out.push(rp.pool[(rp.head - rp.n + i + max * 2) % max]); return out; }
+// the playback timeline: real time for most of it, slow for the last RP_SLOW seconds, then a hold
+function rpLen(n) { const fast = Math.max(0, n - RP_SLOW * RP_FPS) / RP_FPS, slow = Math.min(n, RP_SLOW * RP_FPS) / RP_FPS / RP_SLOWK; return fast + slow + RP_HOLD; }
+function rpIndex(t, n) {
+  const fastN = Math.max(0, n - RP_SLOW * RP_FPS), fastT = fastN / RP_FPS;
+  if (t < fastT) return { i: Math.floor(t * RP_FPS), slow: false, hold: false };
+  const s = (t - fastT) * RP_SLOWK * RP_FPS + fastN;
+  if (s < n) return { i: Math.floor(s), slow: true, hold: false };
+  return { i: n - 1, slow: true, hold: true };
+}
+function rpEnsure() {
+  let el = $('go-replay'); if (el) return el;
+  const pane = $('go-pane-fall'); if (!pane || !pane.insertBefore || typeof document === 'undefined') return null;
+  el = document.createElement('figure'); el.id = 'go-replay';
+  el.innerHTML = `<div class="rp-k"><i></i>YOUR LAST STAND<span id="rp-tip">tap to pause</span></div><canvas id="rp-cv" width="640" height="400" aria-label="Replay of your last moments"></canvas>
+    <div class="rp-dock"><button class="go-sec" id="rp-save">🎬 SAVE CLIP</button><span id="rp-msg"></span></div>`;
+  pane.insertBefore(el, pane.firstChild);
+  const cv = $('rp-cv'); if (cv) cv.onclick = () => { if (rp.rec) return; rp.paused = !rp.paused; uiTone(rp.paused ? 400 : 600); const tp = $('rp-tip'); if (tp) tp.textContent = rp.paused ? 'paused · tap to play' : 'tap to pause'; };
+  const sv = $('rp-save'); if (sv) sv.onclick = () => rpRecord();
+  return el;
+}
+function rpShow() {
+  rp.frozen = rpFrames(); rp.t = 0; rp.paused = false;
+  const el = rpEnsure(); if (!el) return;
+  if (rp.frozen.length < RP_FPS * 1.5) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const L = typeof fall !== 'undefined' && fall && fall.last ? fall.last.n : '';
+  rp.killer = L || 'the hunt';
+  const cv = $('rp-cv'); if (cv) { cv.width = 640; cv.height = Math.round(640 * rp.h / RP_W); }
+  const sv = $('rp-save'); if (sv) sv.style.display = rpCanRecord() ? '' : 'none';
+  const m = $('rp-msg'); if (m) m.textContent = '';
+  rp.last = 0;
+}
+function rpDraw(dt) {
+  if (!rp.frozen || !rp.frozen.length || state !== 'gameover') return;
+  const cv = $('rp-cv'), c = cv && cv.getContext ? cv.getContext('2d') : null; if (!c) return;
+  const n = rp.frozen.length, len = rpLen(n);
+  if (!rp.paused) rp.t += dt;
+  if (rp.t >= len) { rp.t = 0; if (rp.rec) { rpStop(); } }
+  const p = rpIndex(rp.t, n), f = rp.frozen[Math.max(0, Math.min(n - 1, p.i))], w = cv.width, h = cv.height;
+  c.imageSmoothingEnabled = true; c.drawImage(f, 0, 0, w, h);
+  // grade: the slow-motion tail drains to blood and ash
+  if (p.slow) { const k = p.hold ? 1 : Math.min(1, (rp.t - (len - RP_HOLD - RP_SLOW / RP_SLOWK)) / (RP_SLOW / RP_SLOWK)); c.fillStyle = `rgba(60,0,0,${0.12 + k * 0.22})`; c.fillRect(0, 0, w, h); }
+  const v = c.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, w * 0.62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, p.hold ? 'rgba(30,0,0,0.8)' : 'rgba(0,0,0,0.55)'); c.fillStyle = v; c.fillRect(0, 0, w, h);
+  const bar = Math.round(h * 0.08); c.fillStyle = '#000'; c.fillRect(0, 0, w, bar); c.fillRect(0, h - bar, w, bar);
+  c.textBaseline = 'middle'; c.font = `700 ${Math.round(bar * 0.42)}px Georgia, serif`;
+  const blink = Math.floor(time * 2) % 2 === 0;
+  c.fillStyle = blink ? '#ff3b3b' : '#7a1010'; c.beginPath(); c.arc(bar * 0.6, bar / 2, bar * 0.16, 0, TAU); c.fill();
+  c.fillStyle = '#f3e3c0'; c.textAlign = 'left'; c.fillText(rp.rec ? 'REC  ·  LAST STAND' : 'REPLAY  ·  LAST STAND', bar * 0.95, bar / 2);
+  c.textAlign = 'right'; c.fillStyle = '#cbbfae';
+  const left = Math.max(0, (n - 1 - p.i) / RP_FPS);
+  c.fillText(p.hold ? 'THE FALL' : p.slow ? 'SLOW MOTION' : `−${left.toFixed(1)}s`, w - bar * 0.5, bar / 2);
+  c.textAlign = 'center'; c.fillStyle = '#ffd76a'; c.font = `italic ${Math.round(bar * 0.46)}px Georgia, serif`;
+  c.fillText(`Sword & Dragon · Wave ${wave}`, w / 2, h - bar / 2);
+  if (p.hold) {
+    c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(0, h * 0.36, w, h * 0.28);
+    c.fillStyle = '#ff6b6b'; c.font = `700 ${Math.round(h * 0.08)}px Georgia, serif`; c.fillText('F A L L E N', w / 2, h * 0.45);
+    c.fillStyle = '#f3e3c0'; c.font = `italic ${Math.round(h * 0.05)}px Georgia, serif`; c.fillText(`by ${rp.killer}`, w / 2, h * 0.56);
+  }
+  // progress
+  c.fillStyle = 'rgba(255,215,106,0.85)'; c.fillRect(0, h - 3, w * Math.min(1, rp.t / len), 3);
+  if (rp.rec) { const m = $('rp-msg'); if (m) m.textContent = `● recording… ${Math.max(0, Math.ceil(len - rp.t))}s`; }
+}
+function rpMime() {
+  if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
+  for (const t of ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) if (MediaRecorder.isTypeSupported(t)) return t;
+  return '';
+}
+function rpCanRecord() { const cv = $('rp-cv'); return !!(cv && cv.captureStream && rpMime()); }
+function rpRecord() {
+  if (rp.rec || !rpCanRecord()) return;
+  const cv = $('rp-cv'), mime = rpMime();
+  let rec; try { rec = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: 3e6 }); } catch (e) { const m = $('rp-msg'); if (m) m.textContent = 'This browser cannot record the clip.'; return; }
+  const parts = []; rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  rec.onstop = () => rpDeliver(new Blob(parts, { type: mime.split(';')[0] }), mime);
+  rp.rec = rec; rp.t = 0; rp.paused = false; rec.start(250); initAudio(); sfx('block');
+  const sv = $('rp-save'); if (sv) sv.disabled = true;
+}
+function rpStop() { const r = rp.rec; rp.rec = null; try { if (r && r.state !== 'inactive') r.stop(); } catch (e) {} const sv = $('rp-save'); if (sv) sv.disabled = false; }
+async function rpDeliver(blob, mime) {
+  const m = $('rp-msg'), ext = /mp4/.test(mime) ? 'mp4' : 'webm', name = `sword-and-dragon-last-stand-wave-${wave}.${ext}`;
+  const dare = `My last stand in Sword & Dragon: wave ${wave}, slain by ${rp.killer}. Can you go further?`;
+  const url = /^https?:/.test(location.protocol) ? location.origin + location.pathname : 'https://greenfrazer.github.io/sword-and-dragon/';
+  try {
+    if (typeof File === 'function' && navigator.canShare) {
+      const f = new File([blob], name, { type: blob.type });
+      if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Sword & Dragon', text: dare + ' ' + url }); if (m) m.textContent = '✔ Clip shared'; return; }
+    }
+  } catch (e) { if (e && e.name === 'AbortError') { if (m) m.textContent = ''; return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  if (m) m.textContent = '✔ Clip saved';
+}
+render = (function (orig) {
+  return function () {
+    const r = orig.apply(this, arguments);
+    const now = time, dt = Math.max(0, Math.min(0.1, now - (rp.last || now))); rp.last = now;
+    rpGrab(dt); rpDraw(dt);
+    return r;
+  };
+})(render);
+resetGame = (function (orig) { return function () { rpStop(); rpReset(); return orig.apply(this, arguments); }; })(resetGame);
+endFall = (function (orig) {
+  return function () {
+    const was = typeof fall !== 'undefined' && fall && !fall.shown;
+    const r = orig.apply(this, arguments);
+    if (was && state === 'gameover') { try { rpShow(); } catch (e) {} }
+    return r;
+  };
+})(endFall);
 // ======================= START =======================
 resetGame();
 showTitle();

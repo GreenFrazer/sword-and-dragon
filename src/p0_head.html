@@ -1035,7 +1035,7 @@
   #pause-modal.bk-page, #merchant-modal.bk-page { padding-bottom: 0; }
   .bk-bar { position: sticky; top: 0; z-index: 6; flex-shrink: 0; width: calc(100% + 28px); margin: 0 -14px 8px; padding: max(10px, env(safe-area-inset-top)) 14px 8px; display: flex; flex-direction: column; align-items: center; background: var(--bk-ink); box-shadow: 0 1px 0 rgba(255,215,106,0.12); transition: padding .2s; animation: bkDrop .35s cubic-bezier(.2,.9,.3,1) both; }
   .bk-bar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 16px; background: linear-gradient(180deg, var(--bk-ink), rgba(18,12,20,0)); pointer-events: none; }
-  .bk-bar.tight { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; } .bk-bar.tight .bk-kick, .bk-bar.tight #pz-where { display: none; } .bk-bar.tight h2, .bk-bar.tight #up-title { font-size: 14px; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } .bk-bar.tight .bk-rule { margin: 6px 0 5px; } .bk-bar.tight .bk-crest { transform: scale(.8); margin: -4px 0; }
+  .bk-bar.tight { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; } .bk-bar.tight .bk-kick, .bk-bar.tight #pz-where { display: none; } .bk-bar.tight h2, .bk-bar.tight #up-title { font-size: 13px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } .bk-bar.tight .bk-rule { margin: 6px 0 5px; } .bk-bar.tight .bk-crest { transform: scale(.8); margin: -4px 0; }
   .bk-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; width: min(520px, 100%); }
   .bk-crest { justify-self: start; position: relative; width: 42px; height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 6px; background: linear-gradient(180deg, #ffd76a, #9a5a1c); clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); font-family: var(--serif); }
   .bk-crest::before { content: ''; position: absolute; inset: 2px; background: linear-gradient(180deg, #3a2618, #160e10); clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); }
@@ -1104,6 +1104,25 @@
   .mv b { font-family: var(--serif); font-weight: 800; letter-spacing: .04em; }
   .mv .mk { font-family: var(--serif); font-size: 9.5px; letter-spacing: .14em; }
   .mv em { margin-top: 3px; font-size: 12.5px; color: #b5a995; }
+  /* ---------- One Choice a Page (p8v_clean.js): the decision first ---------- */
+  #upgrade-modal .bk-bar { order: 0; } #up-sub { order: 1; } #recruit-box { order: 2; } #card-container { order: 3; } #up-stage { order: 4; } #bard-verse { order: 5; } #up-build { order: 6; } #up-menu { order: 7; } #upgrade-modal::after { order: 9; } #upgrade-modal.cl-recruit .cl-chip.ask { display: none; }
+  #up-stage { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 12px; } #up-stage .wr-road { order: 2; } #up-stage:empty { display: none; }
+  #up-sub.cl-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 2px 0 12px; font-style: normal; }
+  .cl-chip { padding: 4px 10px; border: 1px solid var(--bk-bd); border-radius: 999px; background: rgba(0,0,0,0.35); font: 700 10.5px var(--serif); letter-spacing: .12em; text-transform: uppercase; color: #cbbfae; }
+  .cl-chip.ok { color: #8ce99a; border-color: rgba(105,219,124,0.45); } .cl-chip.gold { color: var(--gold); border-color: rgba(255,215,106,0.45); } .cl-chip.cost { color: #ff9d8a; border-color: rgba(255,120,100,0.4); } .cl-chip.bad { color: #ff8a5c; border-color: rgba(255,120,60,0.45); }
+  .cl-chip.ask { color: var(--bone); border-color: transparent; background: none; letter-spacing: .2em; }
+  #upgrade-modal.cl-recruit #card-container, #upgrade-modal.cl-recruit #up-stage, #upgrade-modal.cl-recruit #bard-verse { display: none; }
+  #recruit-box h3 small { display: block; margin-top: 3px; font: italic 400 12px Georgia, serif; letter-spacing: 0; text-transform: none; color: #a8c9ad; }
+  #recruit-box .cl-alone { margin: 10px auto 0; }
+  .cl-tabs { position: sticky; top: var(--cl-top, 96px); z-index: 4; display: flex; gap: 4px; margin: 12px 0 4px; padding: 4px; border: 1px solid var(--bk-bd); border-radius: 10px; background: rgba(12,8,14,0.96); box-shadow: 0 8px 18px rgba(0,0,0,0.5); }
+  .cl-tab { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 4px 6px; border: 0; border-radius: 7px; background: none; color: #9a8d78; font: 800 11px var(--serif); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .cl-tab i { font-style: normal; font-size: 14px; } .cl-tab b { min-width: 18px; padding: 1px 5px; border-radius: 999px; background: rgba(255,255,255,0.08); font-size: 10px; color: #cbbfae; }
+  .cl-tab.on { color: #2a0c04; background: linear-gradient(180deg, #ffd76a, #ff9a3c 60%, #d9602a); box-shadow: inset 0 1px 0 rgba(255,255,255,0.5); } .cl-tab.on b { background: rgba(42,12,4,0.25); color: #2a0c04; }
+  #shop-box[data-tab] > .shop-sec { margin-top: 8px; justify-content: flex-end; border-bottom: 0; padding-bottom: 0; } #shop-box[data-tab] > .shop-sec > span { display: none; }
+  #shop-box[data-tab="0"] > [data-tab]:not([data-tab="0"]), #shop-box[data-tab="1"] > [data-tab]:not([data-tab="1"]), #shop-box[data-tab="2"] > [data-tab]:not([data-tab="2"]), #shop-box[data-tab="3"] > [data-tab]:not([data-tab="3"]), #shop-box[data-tab="4"] > [data-tab]:not([data-tab="4"]), #shop-box[data-tab="5"] > [data-tab]:not([data-tab="5"]) { display: none !important; }
+  /* the waystone: one slim card */
+  #waystone .ws-card { padding: 6px 12px; } #waystone .ws-stone { width: 26px; height: 36px; } #waystone .ws-t span { display: none; } #waystone .ws-t b { font-size: 12px; }
+  #waystone .ws-row { margin-top: 6px; } #waystone .ws-b { min-height: 40px; font-size: 10.5px; }
   /* overlays that belong to play stay out of the way of a page */
   body:not(.st-play) #feat-toast { opacity: 0; }
   #feat-toast { transition: top .5s cubic-bezier(.2,1.4,.4,1), opacity .2s; }

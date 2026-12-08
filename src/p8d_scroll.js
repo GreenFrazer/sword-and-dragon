@@ -115,10 +115,10 @@ function scrollPanelHtml() {
     ? `✔ Progress saves itself in this browser${scrollSafe ? ', protected from clean-up' : ''}. A save scroll is your backup and carries everything to another device.`
     : '⚠ This viewer can\'t keep saves. Save a scroll before you close it, then load it next time.';
   return `<div class="tm-ph">SAVE &amp; LOAD</div><div class="tm-pd">${status}</div>
-    <div class="tm-brief"><div class="tm-stat"><b>${meta.embers}</b><span>EMBERS</span></div><div class="tm-stat"><b>${bestWave > 1 ? 'WAVE ' + bestWave : '—'}</b><span>BEST RUN</span></div><div class="tm-stat"><b>${s ? 'WAVE ' + s.w : '—'}</b><span>SAGA WAITING</span></div><div class="tm-stat"><b>${last ? agoText(last) : 'never'}</b><span>LAST SCROLL</span></div></div>
+    <div class="tm-brief"><div class="tm-stat"><b>${s ? 'WAVE ' + s.w : '—'}</b><span>SAGA WAITING</span></div><div class="tm-stat"><b>${last ? agoText(last) : 'never'}</b><span>LAST SCROLL</span></div></div>
     <div class="tm-xfer" style="margin-top:14px"><button class="tm-buy saga-go" id="scr-save">💾 SAVE TO FILES</button><button class="tm-buy saga-go" id="scr-load">📂 LOAD SAVE FILE</button><input type="file" id="scr-fin" accept=".json,.txt,application/json,text/plain" style="display:none"></div>
     <span id="scr-msg" class="saga-msg"></span>
-    <div class="tm-pd" style="margin-top:10px">${scrollTouch() ? 'On iPhone, pick <b>Save to Files</b> and choose iCloud Drive: the scroll is then on all your devices. To load, tap Load and pick it.' : 'The scroll downloads as a small .json file. To load, pick it, or drop it onto this window.'}</div>
+    <div class="tm-pd" style="margin-top:10px">${scrollTouch() ? 'Tip: save to iCloud Drive and the file follows you to every device.' : 'To load, pick the file or drop it onto this window.'}</div>
     <details style="margin-top:10px"><summary class="tm-pd" style="cursor:pointer">Other ways: code or link</summary>
       <div class="tm-xfer" style="margin-top:8px"><button class="tm-buy" id="scr-copy">📋 COPY SAVE CODE</button><button class="tm-buy" id="scr-link">🔗 SHARE AS LINK</button></div>
       <textarea id="scr-paste" rows="2" spellcheck="false" placeholder="Paste a save code or link here" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.4);color:#cbbfae;border:1px solid #4a3d3a;font-family:monospace;font-size:11px;padding:6px;touch-action:pan-y"></textarea>

@@ -98,7 +98,7 @@ function wrDraw(cv, cur, p, opts) {
     c.globalAlpha = 1;
     if (w % 3 === 1) {
       c.font = 'italic 10px Georgia, serif'; c.fillStyle = WR_INK[b]; c.textAlign = 'left';
-      c.fillText(BIOMES[b] ? BIOMES[b].name : '', sx(w) - 30, 12);
+      const bn = BIOMES[b] ? BIOMES[b].name : '', bw = c.measureText ? (c.measureText(bn).width || 0) : 0; c.fillText(bn, Math.max(6, Math.min(sx(w) - 30, cw - bw - 6)), 12);
     }
   }
   // the road: ink where you have walked, dashes ahead
@@ -115,7 +115,7 @@ function wrDraw(cv, cur, p, opts) {
   for (let xw = Math.floor(p * 6) / 6 - 1 / 6, i = 0; xw > p - 1.3 && xw > 1; xw -= 1 / 6, i++) {
     const x = sx(xw), y = wrY(xw, h) + (i % 2 ? 4 : -4); c.beginPath(); c.ellipse(x, y, 1.6, 1.1, 0, 0, Math.PI * 2); c.fill();
   }
-  if (sx(1) > -20) { c.fillStyle = '#3b2414'; c.font = 'bold 8px Georgia, serif'; c.textAlign = 'center'; c.fillText('SET OUT', sx(1) - S * 0.5, wrY(0.5, h) - 12); }
+  if (sx(1) > -20) { c.fillStyle = '#3b2414'; c.font = 'bold 8px Georgia, serif'; c.textAlign = 'center'; c.fillText('SET OUT', Math.max(20, sx(1) - S * 0.5), wrY(0.5, h) - 12); }
   // the seals
   const nw = wrNem(), gw = wrGrave();
   for (let w = w0; w <= w1; w++) {
@@ -139,7 +139,7 @@ function wrDraw(cv, cur, p, opts) {
     if (w === bestWave && bestWave > 1) { // your best: a pennant
       const fx = x + (boss ? 3 : 2), fy = y - R - 2; c.strokeStyle = '#3b2414'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx, fy - 20); c.stroke();
       const wv = Math.sin(t * 3) * 1.5; c.fillStyle = '#b3261e'; c.beginPath(); c.moveTo(fx, fy - 20); c.quadraticCurveTo(fx + 8, fy - 18 + wv, fx + 15, fy - 16); c.lineTo(fx, fy - 12); c.closePath(); c.fill();
-      c.fillStyle = '#3b2414'; c.font = 'bold 7px Georgia, serif'; c.textAlign = 'left'; c.fillText('BEST', fx + 3, fy - 22);
+      c.fillStyle = '#3b2414'; c.font = 'bold 7px Georgia, serif'; c.textAlign = 'left'; c.fillText('BEST', Math.min(fx + 3, cw - 22), fy - 22);
     }
   }
   // fog over the lands you have never reached
@@ -148,7 +148,7 @@ function wrDraw(cv, cur, p, opts) {
     const g = c.createLinearGradient(fx - 10, 0, fx + 70, 0); g.addColorStop(0, 'rgba(46,26,12,0)'); g.addColorStop(1, 'rgba(46,26,12,0.62)');
     c.fillStyle = g; c.fillRect(fx - 10, 0, cw - fx + 10, h);
     if (fx + 70 < cw - 60) {
-      c.save(); c.translate(fx + 70 + Math.min(120, (cw - fx - 70) * 0.5), h - 7); c.rotate(-0.04);
+      c.save(); c.translate(Math.min(cw - 52, fx + 70 + Math.min(120, (cw - fx - 70) * 0.5)), h - 7); c.rotate(-0.04);
       c.font = 'italic 13px Georgia, serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(243,226,184,0.82)'; c.fillText('Here be dragons', 0, 0); c.restore();
     }
   }

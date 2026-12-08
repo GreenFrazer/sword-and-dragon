@@ -221,7 +221,7 @@ function openUpgradeModal() {
     card.style.animationDelay = (ci * 0.12) + 's';
     let lvl;
     if (u.evo) lvl = '<div class="bc-rank">★ EVOLUTION ★</div>';
-    else if (u.max < 99) { lvl = '<div class="bc-pips">'; for (let i = 0; i < u.max; i++) lvl += `<i class="${i < taken ? 'on' : i === taken ? 'next' : ''}"></i>`; lvl += '</div>'; }
+    else if (u.max < 99 || (typeof masteryRank === 'function' && MASTERY[u.id] && taken < masteryRank(u.id))) { const cap = u.max < 99 ? u.max : masteryRank(u.id); lvl = '<div class="bc-pips">'; for (let i = 0; i < cap; i++) lvl += `<i class="${i < taken ? 'on' : i === taken ? 'next' : ''}"></i>`; lvl += '</div>'; }
     else lvl = `<div class="bc-rank">RANK ${taken + 1}</div>`;
     card.innerHTML = `<span class="bc-key">${ci + 1}</span><span class="bc-cat">${cat.n}</span><div class="bc-sig">${u.icon}</div><div class="card-title">${u.title}</div><div class="card-desc">${u.desc}</div>${u.evo ? '' : masteryCardHtml(u)}${lvl}`;
     card.onclick = () => {

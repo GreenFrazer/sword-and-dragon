@@ -318,14 +318,6 @@ renderMenu = (function (orig) {
       const g = $('pit-go'); if (g) g.onclick = () => { initAudio(); enterPit(); };
       const s = $('pit-share'); if (s) s.onclick = () => { uiTone(660); sharePit(); };
       const bk = $('tm-back'); if (bk) bk.onclick = () => { panelFocus = false; menuIdx = 0; uiTone(400); renderMenu(); };
-    } else if (it.id === 'play') {
-      try {
-        const om = p.querySelector('.omen'), b = pitBestToday();
-        if (om && om.insertAdjacentHTML) {
-          om.insertAdjacentHTML('afterend', `<div class="omen dly"><div class="omen-h"><span>THE PIT</span><em>${b ? 'BEST TODAY · WAVE ' + b.w : 'NOT YET ENTERED'}${streakNow() ? ' · 🔥 ' + streakNow() : ''}</em></div><div class="omen-b"><div><small>Today's descent: one arena, wave on wave, how long can you last?</small></div><button id="pit-tease" class="hire-n">ENTER ▸</button></div></div>`);
-          const t = $('pit-tease'); if (t) t.onclick = () => { menuIdx = MENU.findIndex(m => m.id === 'pit'); panelFocus = true; uiTone(660); renderMenu(); };
-        }
-      } catch (e) {}
     }
   };
 })(renderMenu);

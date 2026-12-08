@@ -282,7 +282,7 @@ function pzQuitText() {
 function pzCampHtml() {
   const foes = enemies.filter(e => !e.dead).length + waveQueue.length, nd = wave % 3 === 0 ? 0 : Math.ceil(wave / 3) * 3 - wave;
   return counterHtml('pz-cv', 0) + `<div class="us" id="pz-sheet"><div class="us-r"><div class="us-sheet">${usSheet(null)}</div></div></div>`
-    + `<div class="pz-chips"><span class="${foes ? 'hot' : ''}"><b>${foes}</b><small>FOES LEFT</small></span><span><b>${kills}</b><small>SLAIN</small></span><span><b>${Math.floor(gold)}</b><small>GOLD</small></span><span class="${nd === 0 && !pitRun ? 'hot' : ''}"><b>${pitRun ? '—' : nd === 0 ? 'NOW' : nd}</b><small>${pitRun ? 'NO DRAGON' : nd === 0 ? 'DRAGON WAVE' : 'TO DRAGON'}</small></span></div>`;
+    + `<div class="pz-chips"><span class="${foes ? 'hot' : ''}"><b>${foes}</b><small>FOES LEFT</small></span><span><b>${kills}</b><small>SLAIN</small></span><span class="${nd === 0 && !pitRun ? 'hot' : ''}"><b>${pitRun ? '—' : nd === 0 ? 'NOW' : nd}</b><small>${pitRun ? 'NO DRAGON' : nd === 0 ? 'DRAGON WAVE' : 'TO DRAGON'}</small></span></div>`;
 }
 togglePause = (function (orig) {
   return function () {
@@ -348,7 +348,7 @@ function forgeHtml() {
     const ladder = pips(l, f.max).replace(/<\/i>$/, '') + '</i>';
     return `<div class="tm-f fg-r${panelFocus && subIdx === i ? ' hi' : ''}${mx ? ' mx' : ''}${i === pick ? ' rec' : ''}" data-f="${i}">${i === pick ? `<span class="fg-rec">⚒ ${can ? "SMITH'S PICK" : 'SAVE FOR THIS'}</span>` : ''}${SVGF[f.id]}<div><div class="fn">${f.name.toUpperCase()}</div>${fgDelta(f, l)}
       <div class="fp fg-lad">${ladder}<b class="fg-star${mx ? ' on' : ''}">★</b></div>
-      <div class="fmw${mx ? ' on' : ''}">${mx ? '★ ' + f.mw : `<u>${f.mw.split(':')[0]}</u> in ${left} temper${left > 1 ? 's' : ''} · ${fgToGo(f)} embers:${f.mw.slice(f.mw.indexOf(':') + 1)}`}</div></div>
+      <div class="fmw${mx ? ' on' : ''}">${mx ? '★ ' + f.mw : `<u>${f.mw.split(':')[0]}</u> in ${left} temper${left > 1 ? 's' : ''} · ${fgToGo(f)} embers<span class="fmw-d">:${f.mw.slice(f.mw.indexOf(':') + 1)}</span>`}</div></div>
       <button class="tm-buy fg-hold" ${can ? '' : 'disabled'}>${mx ? 'MASTERED' : `<span class="fg-hl">${can ? 'HOLD TO TEMPER' : 'NEED'}</span><span class="fg-c">${cost}${SVG_EMBER}</span>`}</button></div>`;
   }).join('');
   const provs = PROVS.map((v, j) => {
@@ -358,11 +358,10 @@ function forgeHtml() {
   const packed = PROVS.filter(v => meta.prov && meta.prov[v.id]);
   return `<div class="tm-ph">THE FORGE <span class="tm-bal" style="margin-left:auto">${SVG_EMBER}${meta.embers}</span></div>
     <div class="fg-anvil"><canvas id="fg-cv" width="150" height="160" aria-label="Your hero at the anvil"></canvas><div class="us-r"><div class="fg-k">YOUR NEXT HUNT STARTS WITH</div><div class="us-sheet fg-sheet" id="fg-sheet">${fgSheet(sel)}</div><div class="fg-purse">${purse}</div></div></div>
-    <div class="tm-pd fg-pd">Embers come from every hunt, won or lost. A temper is forever.</div>
     <div class="tm-forge">${rows}</div>
     <div class="tm-ph" style="margin-top:18px;font-size:15px">PACK FOR THE NEXT HUNT</div><div class="tm-pd">Provisions ride out with your next new hunt only, then they're spent.${packed.length ? ` <b style="color:var(--gold)">Packed: ${packed.map(v => v.icon).join(' ')}</b>` : ''}</div>
     <div class="tm-forge">${provs}</div>
-    <div class="tm-pd" style="margin:16px 0 6px">${storageOK ? '✔ Tempers save in this browser.' : '⚠ This viewer blocks saving.'} Keep a copy safe or move it to another device:</div><div class="tm-xfer"><button class="tm-buy" id="tm-saves">💾 SAVE &amp; LOAD</button></div>
+    <div class="tm-pd" style="margin:16px 0 6px">${storageOK ? '✔ Tempers save in this browser.' : '⚠ This viewer blocks saving.'} </div><div class="tm-xfer"><button class="tm-buy" id="tm-saves">💾 SAVE &amp; LOAD</button></div>
     <button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>`;
 }
 function fgPreview(i) { fgPv = i; const sh = $('fg-sheet'); if (sh) sh.innerHTML = fgSheet(i); }

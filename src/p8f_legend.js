@@ -226,7 +226,7 @@ function legendPaint() {
     const rank = lcRank(), beat = typeof rival !== 'undefined' && rival && wave > rival.w;
     runCardText = beat ? `I beat your Wave ${rival.w}: ${first} ${epi} reached Wave ${wave} (${rank}) in Sword & Dragon with ${kills} foes slain, until ${killer} ended it. Your move.`
       : `The Ballad of ${first} ${epi}: Wave ${wave} (${rank}) in Sword & Dragon, ${kills} foes slain, slain by ${killer}. Can you outlast them?`;
-    const sb = $('go-share'); if (sb) sb.textContent = beat ? '⚔ SEND IT BACK' : '⚔ CHALLENGE A FRIEND';
+    const sb = $('go-share'); if (sb) sb.textContent = beat ? '⚔ SEND IT BACK' : '⚔ CHALLENGE';
   } catch (e) {}
 }
 // the card itself is a share button

@@ -41,8 +41,8 @@ function rpEnsure() {
   let el = $('go-replay'); if (el) return el;
   const pane = $('go-pane-fall'); if (!pane || !pane.insertBefore || typeof document === 'undefined') return null;
   el = document.createElement('figure'); el.id = 'go-replay';
-  el.innerHTML = `<div class="rp-k"><i></i>YOUR LAST STAND<span id="rp-tip">tap to pause</span></div><canvas id="rp-cv" width="640" height="400" aria-label="Replay of your last moments"></canvas>
-    <div class="rp-dock"><button class="go-sec" id="rp-save">🎬 SAVE CLIP</button><span id="rp-msg"></span></div>`;
+  el.innerHTML = `<div class="rp-k"><i></i>YOUR LAST STAND<span id="rp-tip">tap to pause</span><button class="rp-save" id="rp-save">🎬 SAVE CLIP</button></div><canvas id="rp-cv" width="640" height="400" aria-label="Replay of your last moments"></canvas>
+    <div class="rp-dock"><span id="rp-msg"></span></div>`;
   pane.insertBefore(el, pane.firstChild);
   const cv = $('rp-cv'); if (cv) cv.onclick = () => { if (rp.rec) return; rp.paused = !rp.paused; uiTone(rp.paused ? 400 : 600); const tp = $('rp-tip'); if (tp) tp.textContent = rp.paused ? 'paused · tap to play' : 'tap to pause'; };
   const sv = $('rp-save'); if (sv) sv.onclick = () => rpRecord();

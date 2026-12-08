@@ -35,7 +35,7 @@ function musterStep(d) {
 function musterHtml() {
   const k = musterKey(), w = WEAPONS[k], un = !!meta.unlocked[k], ks = Object.keys(WEAPONS), rdy = wepReady(k), can = rdy && meta.embers >= w.cost;
   const dots = ks.map(q => `<i class="${q === k ? 'on' : ''}${meta.unlocked[q] ? '' : ' lk'}" style="--wc:${WCOL[q]}"></i>`).join('');
-  const lock = un ? `<div class="ms-tag">⚔ YOU RIDE OUT WITH THIS</div>`
+  const lock = un ? `<div class="ms-tag">⚔ CARRIED</div>`
     : `<button class="ms-unlock${can ? ' can' : ''}" id="ms-unlock" ${can ? '' : 'disabled'}>${SVG_LOCK}<span>${!rdy ? 'REACH WAVE ' + w.reqWave : can ? 'FORGE IT · ' + w.cost : 'NEED ' + w.cost}</span>${rdy ? `<span class="tm-bal" style="display:inline-flex">${SVG_EMBER}</span>` : ''}</button><div class="ms-hint">${!rdy ? 'then ' + w.cost + ' embers to forge it. ' : ''}You hunt with the ${WEAPONS[selectedWeapon].name} until then.</div>`;
   return `<div class="muster${un ? '' : ' locked'}${musterSlide ? ' sl' + (musterSlide > 0 ? 'r' : 'l') : ''}" style="--wc:${WCOL[k]}">
     <div class="ms-stage"><canvas id="muster-cv" width="300" height="290" aria-label="Your hero"></canvas>${un ? '' : '<div class="ms-chain">' + SVG_LOCK + '</div>'}
@@ -117,12 +117,10 @@ function renderMenu() {
   let h = '';
   if (id === 'play') {
     const w = WEAPONS[selectedWeapon];
-    h = `<div class="tm-ph">HUNT BRIEFING</div><div class="tm-pd">The Wyrm's ash blots out the sun. Villages burn, and something vast circles above them. Hold the line as long as you can.</div>
+    h = `<div class="tm-ph">HUNT BRIEFING</div>
       ${musterHtml()}
-      <div class="tm-brief b3"><div class="tm-stat"><b>${bestWave > 1 ? 'WAVE ' + bestWave : '—'}</b><span>BEST RUN</span></div><div class="tm-stat"><b>${meta.embers}</b><span>EMBERS</span></div><div class="tm-stat"><b>${meta.pactBest ? 'PACT ' + ROMAN[meta.pactBest] : '—'}</b><span>PACT SEALED</span></div></div>
       ${omenCard()}
-      ${pactCard()}
-      <div class="tm-pd" style="margin:16px 0 0">${TIPS[Math.floor(time * 0.1 + menuIdx) % TIPS.length].replace(/<\/?b>/g, '')}</div>`;
+      ${pactCard()}`;
   } else if (id === 'cont') {
     h = sagaPanelHtml();
   } else if (id === 'forge') {
@@ -277,7 +275,7 @@ function drawRunCard(earned) {
     g.fillStyle = '#ffd98a'; g.font = '600 15px Georgia,serif'; g.fillText('Can you beat me? greenfrazer.github.io/sword-and-dragon', 26, 316);
     const beat = rival && wave > rival.w;
     runCardText = beat ? `I beat your Wave ${rival.w} — reached Wave ${wave} (${rank}) in Sword & Dragon with ${kills} foes slain. Your move.` : `I reached Wave ${wave} (${rank}) in Sword & Dragon — ${kills} foes slain, combo ×${bestCombo}. Tap to take me on:`;
-    $('go-share').textContent = beat ? '⚔ SEND IT BACK' : '⚔ CHALLENGE A FRIEND';
+    $('go-share').textContent = beat ? '⚔ SEND IT BACK' : '⚔ CHALLENGE';
   } catch (e) {}
 }
 (function () {
@@ -322,12 +320,12 @@ function stepFeats(dt) {
     for (const f of FEATS) if (!meta.feats[f.id]) { let ok = false; try { ok = f.t(); } catch (e) {} if (ok) { meta.feats[f.id] = true; meta.embers += f.e; saveMeta(); featQ.push(f); } }
   }
   if (state === 'gameover') { featQ.length = 0; if (featShow > 0) featShow = 0.001; }
-  { const t = $('feat-toast'); if (t && featShow > 0) t.style.top = state === 'play' ? '64px' : '-120px'; }
+  { const t = $('feat-toast'); if (t && featShow > 0) t.style.top = state === 'play' ? featTop() + 'px' : '-120px'; }
   if (featShow > 0 && state !== 'play' && state !== 'gameover') return;
   if (featShow > 0) { featShow -= dt; if (featShow <= 0) { const t = $('feat-toast'); if (t) t.style.top = '-120px'; } }
   else if (featQ.length) {
     const f = featQ.shift(), t = $('feat-toast'); featShow = 3.2;
-    if (t) { t.innerHTML = `<div style="font-size:10px;letter-spacing:.3em;color:#ffb347">${f.kick || 'DEED ACHIEVED · ' + featsDone() + '/' + FEATS.length}</div><div style="font-size:18px;font-weight:700">${f.name}</div><div style="font-size:12px;color:#c9b79c">${f.desc} — <b style="color:#ffd76a">${f.pay || '+' + f.e + ' embers'}</b></div>`; t.style.top = '64px'; }
+    if (t) { t.innerHTML = `<div style="font-size:10px;letter-spacing:.3em;color:#ffb347">${f.kick || 'DEED ACHIEVED · ' + featsDone() + '/' + FEATS.length}</div><div style="font-size:18px;font-weight:700">${f.name}</div><div style="font-size:12px;color:#c9b79c">${f.desc} — <b style="color:#ffd76a">${f.pay || '+' + f.e + ' embers'}</b></div>`; t.style.top = featTop() + 'px'; }
     try { sfx('legend'); } catch (e) {}
   }
 }
@@ -338,6 +336,13 @@ function featsHtml() {
 
 // ---------- game over: a reason to go again, and the Forge right where you fell ----------
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+// the deed toast sits under whatever is pinned to the top (HUD, gear row, boss/rare nameplate, quest tracker), never over it
+function featTop() {
+  let y = 64;
+  if (typeof document === 'undefined' || !document.getElementById) return y;
+  ['hud', 'gear-hud', 'pausebtn', 'boss-hud', 'quest-hud', 'fav-chip'].forEach(id => { const e = document.getElementById(id); if (!e || !e.getBoundingClientRect) return; const r = e.getBoundingClientRect(); if (r.height && r.width && r.top < 260) y = Math.max(y, r.bottom + 8); });
+  return Math.round(y);
+}
 function renderGameOver(earned, prevBest) {
   coachHide();
   const rec = wave > prevBest && prevBest > 0, toBeat = prevBest + 1 - wave, nextDragon = Math.ceil(wave / 3) * 3;
@@ -357,10 +362,10 @@ function setClassOn(el, c, on) { if (el && el.classList) el.classList[on ? 'add'
 function renderGoOffer(earned, bought) {
   const box = $('go-offer'); if (!box) return;
   const opts = FORGE.map((f, i) => ({ i, f, lvl: meta[f.id] || 0 })).filter(o => o.lvl < o.f.max).map(o => Object.assign(o, { cost: o.f.cost(o.lvl) })).sort((a, b) => a.cost - b.cost);
-  const can = opts.filter(o => meta.embers >= o.cost).slice(0, 2);
+  const can = opts.filter(o => meta.embers >= o.cost).slice(0, 1);
   let h = `<div class="go-emb">${earned ? `<span class="go-plus">+${earned}</span>` : ''}${SVG_EMBER}<b>${meta.embers}</b><i>EMBERS</i></div>`;
   if (bought) h += `<div class="go-done">✔ ${bought.toUpperCase()} TEMPERED · IT RIDES WITH YOU NEXT RUN</div>`;
-  if (can.length) h += `<div class="go-tp">Temper your hero for the next hunt:</div><div class="go-fx">` + can.map(o => `<button class="go-f" data-f="${o.i}">${SVGF[o.f.id] || ''}<span><b>${o.f.name.toUpperCase()} ${ROMAN[o.lvl + 1] || ''}</b><em>${o.f.desc}</em></span><u>${o.cost}${SVG_EMBER}</u></button>`).join('') + '</div>';
+  if (can.length) h += `<div class="go-fx">` + can.map(o => `<button class="go-f" data-f="${o.i}">${SVGF[o.f.id] || ''}<span><b>${o.f.name.toUpperCase()} ${ROMAN[o.lvl + 1] || ''}</b><em>${o.f.desc}</em></span><u>${o.cost}${SVG_EMBER}</u></button>`).join('') + '</div>';
   else if (!opts.length) { const left = PROVS.filter(v => !(meta.prov && meta.prov[v.id])); if (left.length) h += `<div class="go-tp">The Forge is mastered. Pack <b>provisions</b> for the next hunt at the Forge (from ${Math.min(...left.map(v => v.cost))} embers).</div>`; }
   else if (opts.length) { const o = opts[0], pct = Math.min(100, Math.round(meta.embers / o.cost * 100)); h += `<div class="go-prog">${o.cost - meta.embers} more embers to temper ${o.f.name} ${ROMAN[o.lvl + 1] || ''}.</div><div class="go-bar"><i style="width:${pct}%"></i></div>`; }
   else h += '<div class="go-done">THE FORGE HAS NOTHING LEFT TO TEACH YOU</div>';

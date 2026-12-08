@@ -157,7 +157,7 @@ function sealCardHtml() {
   const nm = sealInfo.name || SEAL_NAME;
   let body, btns;
   if (!sealCan()) {
-    body = `Every save is called <b>${SEAL_NAME}</b>. ${scrollTouch() ? 'In Save to Files pick the same folder each time and tap <b>Replace</b>: one file, always the latest.' : 'This browser can\'t remember a folder, so repeated downloads may be numbered; Chrome or Edge on a computer can bind one file and save to it after every wave.'}`;
+    body = `Every save is called <b>${SEAL_NAME}</b>. ${scrollTouch() ? 'Save to the same folder and tap <b>Replace</b>: one file, always the latest.' : 'This browser can\'t remember a folder, so repeated downloads may be numbered; Chrome or Edge on a computer can bind one file and save to it after every wave.'}`;
     btns = '';
   } else if (!sealH) {
     body = `Choose where your save lives, once. Every save after that overwrites <b>${SEAL_NAME}</b> there without asking, and the game seals it after every wave.`;

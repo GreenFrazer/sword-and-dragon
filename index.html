@@ -220,7 +220,7 @@
   .seal-card:not(.bound) .ss-wax { filter: grayscale(0.6) brightness(0.8); }
   .sc-t { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .sc-t b { font-family: var(--serif); font-size: 13px; letter-spacing: 0.16em; color: #ffc9bd; }
-  .sc-t span { font-family: Georgia, serif; font-size: 12.5px; color: #e0d4c8; line-height: 1.4; }
+  .sc-t span { font-family: Georgia, serif; font-size: 12.5px; color: #e0d4c8; line-height: 1.4; } .sc-t span b { font-family: Georgia, serif; font-size: inherit; letter-spacing: 0; color: var(--gold); word-break: break-all; }
   .sc-b { margin-top: 4px; flex-wrap: wrap; }
   #seal-stamp { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 8px); right: calc(max(12px, env(safe-area-inset-right)) + 8px); z-index: 40; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 40px; background: linear-gradient(90deg, rgba(40,10,12,0.94), rgba(20,10,12,0.88)); border: 1px solid rgba(255,157,138,0.55); box-shadow: 0 6px 20px rgba(0,0,0,0.55); pointer-events: none; opacity: 0; transform: translateY(-8px); }
   #seal-stamp .ss-wax { width: 48px; height: 48px; flex: none; }
@@ -238,7 +238,7 @@
   .saga-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .saga-row .ub { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,215,106,0.25); border-radius: 4px; font-size: 14px; } .saga-row .ub b { font-size: 11px; color: var(--gold); }
   .saga-g { padding: 3px 9px; border: 1px solid var(--rc); border-left-width: 3px; border-radius: 4px; background: rgba(0,0,0,0.35); color: var(--rc); font-family: Georgia, serif; font-size: 12px; }
-  .tm-buy.saga-go { flex: 1 1 100%; font-size: 15px; padding: 12px 14px; background: linear-gradient(180deg, rgba(127,224,255,0.3), rgba(127,224,255,0.1)); border-color: #7fe0ff; color: #e6fbff; }
+  .tm-buy.saga-go { flex: 1 1 100%; font-size: 14px; letter-spacing: .14em; padding: 12px 14px; background: linear-gradient(180deg, rgba(255,179,71,0.24), rgba(255,122,26,0.08)); border-color: var(--ember2); color: #fff3d6; }
   .saga-msg { font-size: 11px; color: #8ce99a; }
   .rd-wrap { width: min(560px, 100%); display: flex; flex-direction: column; gap: 7px; }
   .rd-cap { font-family: var(--serif); font-size: 10px; letter-spacing: .32em; color: #c9a227; text-align: center; }
@@ -334,7 +334,7 @@
   .tm-brief { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
   .tm-brief.b3 { grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; } .tm-brief.b3 .tm-stat { padding: 8px 10px; } .tm-brief.b3 .tm-stat b { font-size: 17px; } .tm-brief.b3 .tm-stat span { font-size: 9px; letter-spacing: 0.18em; }
   /* the Muster: the hero on a plinth with the steel they carry, right above BEGIN */
-  .muster { display: grid; grid-template-columns: minmax(130px, 42%) 1fr; gap: 6px 14px; align-items: center; padding: 6px 12px 12px 4px; background: radial-gradient(120% 90% at 22% 100%, color-mix(in srgb, var(--wc) 16%, transparent), transparent 60%), rgba(0,0,0,0.28); border: 1px solid color-mix(in srgb, var(--wc) 40%, #3a2e2a); box-shadow: inset 0 0 30px color-mix(in srgb, var(--wc) 10%, transparent); transition: border-color 0.25s; }
+  .muster { display: grid; grid-template-columns: minmax(130px, 42%) minmax(0, 1fr); gap: 6px 14px; align-items: center; padding: 6px 12px 12px 4px; background: radial-gradient(120% 90% at 22% 100%, color-mix(in srgb, var(--wc) 16%, transparent), transparent 60%), rgba(0,0,0,0.28); border: 1px solid color-mix(in srgb, var(--wc) 40%, #3a2e2a); box-shadow: inset 0 0 30px color-mix(in srgb, var(--wc) 10%, transparent); transition: border-color 0.25s; }
   .ms-stage { position: relative; align-self: stretch; min-height: 200px; padding-bottom: 32px; touch-action: pan-y; }
   #muster-cv { display: block; width: 100%; height: 100%; max-height: 230px; object-fit: contain; cursor: grab; }
   .muster.slr #muster-cv { animation: msInR 0.28s ease-out; } .muster.sll #muster-cv { animation: msInL 0.28s ease-out; }
@@ -387,7 +387,7 @@
   .cx-tabs button { flex: 1; padding: 10px 8px 9px; font: inherit; font-size: 12px; font-weight: 800; letter-spacing: 0.22em; color: #8d8272; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
   .cx-tabs button.on { color: var(--gold); border-bottom-color: var(--ember2); text-shadow: 0 0 10px rgba(255,140,40,0.5); }
   .cx-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .cx-m { padding: 9px 11px; background: rgba(0,0,0,0.3); border-left: 2px solid var(--ember); } .cx-m b { font-size: 13px; letter-spacing: 0.14em; color: var(--bone); margin-right: 6px; } .cx-m .tm-cap { margin: 0 4px 0 0; font-size: 10px; }
+  .cx-m { padding: 9px 11px; background: rgba(0,0,0,0.3); border-left: 2px solid var(--ember); } .cx-m b { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bone); margin-right: 6px; } .cx-m .tm-cap { margin: 0 4px 0 0; font-size: 10px; }
   .cx-m em { display: block; margin-top: 4px; font-family: Georgia, serif; font-size: 12px; line-height: 1.35; color: #a89c88; }
   .cx-sub { margin-top: 18px; font-size: 14px; }
   @media (max-width: 520px) { .cx-moves { grid-template-columns: 1fr 1fr; gap: 6px; } .cx-m { padding: 8px 9px; } .cx-m em { font-size: 11px; } .cx-tabs button { letter-spacing: 0.14em; font-size: 11px; } }
@@ -449,9 +449,9 @@
   #pz-where { font-size: 10px; letter-spacing: .3em; color: #c9a87a; margin: 4px 0 10px; }
   #pz-camp { width: min(460px, 100%); display: flex; flex-direction: column; gap: 6px; } #pz-camp:empty { display: none; }
   #pz-camp .counter { width: 100%; } #pz-camp .us { border-top-color: #6b5a3c; }
-  .pz-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .pz-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   .pz-chips span { padding: 6px 4px; background: rgba(0,0,0,0.32); border: 1px solid #3a2e2a; text-align: center; } .pz-chips b { display: block; font-size: 15px; color: var(--gold); } .pz-chips small { font-size: 8.5px; letter-spacing: .16em; color: #8d8272; }
-  .pz-chips span.hot b { color: #ff8a5c; }
+  .pz-chips span.hot b { color: #ff8a5c; } .pz-chips { margin-bottom: 10px; }
   #pause-note { margin: 10px 0 8px; font-size: 13px; max-width: 460px; }
   .pz-dock { position: sticky; bottom: 0; z-index: 4; width: calc(100% + 40px); margin: auto -20px 0; padding: 14px 16px max(10px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; background: linear-gradient(0deg, #0b070d 80%, rgba(11,7,13,0)); }
   .pz-dock #resume-btn { width: min(460px, 100%); margin: 0; }
@@ -489,7 +489,7 @@
   #ws-cv { width: 76px; height: 84px; flex: none; } .ws-r { flex: 1; min-width: 0; }
   .ws-next { font-size: 12.5px; font-weight: 800; letter-spacing: .06em; color: var(--bone); margin-bottom: 6px; } .ws-hp { width: 100%; }
   @media (pointer: coarse) { .rl-key { display: none; } } body.inp-touch .rl-key { display: none; }
-  @media (max-width: 520px) { .muster { grid-template-columns: 44% 1fr; gap: 4px 8px; padding-right: 8px; } .ms-nm { font-size: 16px; } .ms-ds { font-size: 11px; } .tm-st { grid-template-columns: 44px 1fr; } .ms-arr { width: 28px; } }
+  @media (max-width: 520px) { .muster { grid-template-columns: 42% minmax(0, 1fr); gap: 4px 8px; padding-right: 8px; } .ms-nm { font-size: 16px; } .ms-ds { font-size: 11px; } .tm-st { grid-template-columns: 44px 1fr; } .ms-arr { width: 28px; } }
   .tm-stat { padding: 10px 12px; background: rgba(0,0,0,0.3); border-left: 2px solid var(--ember); } .tm-stat b { display: block; font-size: 20px; color: var(--gold); letter-spacing: 0.05em; } .tm-stat span { font-size: 10px; letter-spacing: 0.25em; color: #8d8272; }
   .tm-foot { margin-top: auto; padding-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11px; letter-spacing: 0.2em; color: #8d8272; }
   .tm-foot b { color: var(--gold); }
@@ -506,6 +506,7 @@
   /* ======================= MOBILE / TOUCH ======================= */
   .modal, .tm-wrap { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
   button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button, input, select, textarea { font-family: var(--serif); }
   #pausebtn { position: absolute; top: 132px; right: 14px; z-index: 12; width: 38px; height: 38px; border-radius: 50%; border: 2px solid #8a7346; background: rgba(18,22,16,0.8); color: #fff; font-size: 14px; cursor: pointer; display: none; }
   #tm-go { display: none; position: sticky; bottom: 0; margin-top: 14px; width: 100%; padding: 16px; font-size: 18px; z-index: 6; }
   .tm-back { display: none; margin-top: 14px; width: 100%; font-family: var(--serif); letter-spacing: 0.2em; padding: 11px; background: rgba(255,120,30,0.15); color: var(--gold); border: 1px solid var(--ember2); cursor: pointer; font-size: 12px; font-weight: 800; }
@@ -663,7 +664,7 @@
   .gf-nemline b { color: #ffd98a; } .gf-nemline .gf-nem { color: #ff6b6b; }
   .gf-tip { margin-top: 9px; padding-top: 8px; border-top: 1px dashed rgba(255,120,90,.25); font-size: 13px; color: #e8d9c4; line-height: 1.4; }
   .gf-tip em { margin-bottom: 2px; color: #ffb347; } .gf-tip b { color: #ffd98a; }
-  .go-kick { font-family: var(--serif); font-size: 10px; letter-spacing: .35em; color: #c9583a; margin-bottom: 6px; }
+  .go-kick { font-family: var(--serif); font-size: 10px; letter-spacing: .35em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #c9583a; margin-bottom: 6px; }
   #go-title { font-size: clamp(21px, 6.4vw, 40px); white-space: nowrap; margin-bottom: 4px; }
   #go-title.rec { filter: drop-shadow(0 3px 0 #2a0c04) drop-shadow(0 0 26px rgba(255,200,80,.8)); }
   #go-hook { margin: 0 0 14px; font-size: 15px; color: #e8dcc6; max-width: 440px; }
@@ -692,6 +693,7 @@
   .go-bar { height: 6px; margin-top: 6px; background: rgba(0,0,0,.5); border: 1px solid #4a3d3a; overflow: hidden; }
   .go-bar i { display: block; height: 100%; background: linear-gradient(90deg, #c2410c, #ffd76a); box-shadow: 0 0 8px #ff9a3c; }
   #again-btn { width: min(440px, 100%); padding: 18px 20px; font-size: 20px; letter-spacing: .3em; animation: goGlow 1.4s ease-in-out infinite alternate; }
+  #again-btn small { display: block; margin-top: 2px; font-size: 11px; letter-spacing: .22em; opacity: .75; }
   #again-btn .kb { display: block; margin-top: 3px; font-size: 9px; letter-spacing: .3em; opacity: .55; }
   @keyframes goGlow { from { box-shadow: inset 0 2px 0 rgba(255,255,255,.5); filter: brightness(1); } to { box-shadow: inset 0 2px 0 rgba(255,255,255,.5); filter: brightness(1.15) drop-shadow(0 0 14px rgba(255,140,40,.7)); } }
   @media (pointer: coarse) { #again-btn .kb { display: none; } }
@@ -1132,7 +1134,8 @@
   @media (min-width: 900px) { .bk-bar h2, .bk-bar #up-title { font-size: 30px; } }
 
   /* ===== House Heraldry (p9b_arms.js) ===== */
-  .ms-arms { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 12px 4px 4px; white-space: nowrap; max-width: 100%; text-align: left; border-radius: 8px; border: 1px solid rgba(217,164,65,.55); background: linear-gradient(180deg, rgba(60,32,18,.85), rgba(26,14,8,.9)); color: #ffd76a; font: 700 10px/1 var(--serif, Georgia, serif); letter-spacing: .14em; cursor: pointer; }
+  .ms-arms { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 12px 4px 4px; white-space: nowrap; max-width: 100%; min-width: 0; overflow: hidden; box-sizing: border-box; text-align: left; border-radius: 8px; border: 1px solid rgba(217,164,65,.55); background: linear-gradient(180deg, rgba(60,32,18,.85), rgba(26,14,8,.9)); color: #ffd76a; font: 700 10px/1 var(--serif, Georgia, serif); letter-spacing: .14em; cursor: pointer; }
+  @media (max-width: 520px) { .ms-arms small { display: none; } .ms-arms { align-self: flex-start; } }
   .ms-arms canvas { width: 22px; height: 24px; flex: none; }
   .ms-arms small { font: italic 10px Georgia, serif; letter-spacing: 0; color: #9d8f7c; overflow: hidden; text-overflow: ellipsis; }
   .ms-arms:hover { border-color: #ffd76a; box-shadow: 0 0 12px rgba(255,170,60,.35); }
@@ -1207,6 +1210,14 @@
   .rp-k i { width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; animation: rpBlink 1s steps(2) infinite; }
   .rp-k span { margin-left: auto; font: italic 10px Georgia, serif; letter-spacing: 0; color: #8d8070; }
   #rp-cv { display: block; width: 100%; height: auto; border-radius: 8px; border: 2px solid rgba(217,164,65,.6); box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 24px rgba(160,20,20,.25); cursor: pointer; background: #000; }
+  .rp-save { flex: none; padding: 5px 9px; border: 1px solid rgba(255,179,71,.45); border-radius: 4px; background: rgba(0,0,0,.35); color: var(--ember2); font: 700 9px/1 var(--serif); letter-spacing: .16em; cursor: pointer; } .rp-save:disabled { opacity: .45; } .rp-k span + .rp-save { margin-left: 8px; }
+  .rp-dock:empty, .rp-dock:has(#rp-msg:empty) { display: none; }
+  @media (max-width: 720px) { .fg-r:not(.hi) .fmw:not(.on) .fmw-d { display: none; } }
+  @media (max-width: 520px) {
+    .pit-lad .pl-h em, .pit-floor .pl-h em, .pit-floor li span { display: none; }
+    .pit-lad li { grid-template-columns: 30px auto 1fr; padding: 5px 0; } .pit-lad li span { grid-column: auto; margin: 0; text-align: right; font-size: 11px; line-height: 1.2; }
+    .pit-floor li { padding: 5px 0; }
+  }
   .rp-dock { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; }
   #rp-msg { font: italic 12px Georgia, serif; color: #cbbfae; }
   @keyframes rpBlink { 50% { opacity: .2; } }
@@ -1337,7 +1348,7 @@
 
 <div class="modal" id="gameover-modal">
   <div class="go-head"><canvas id="go-cv" width="168" height="120" aria-label="Your fallen hero"></canvas><div class="go-hd">
-    <div class="go-kick">THE WYRM CLAIMS ANOTHER HERO</div>
+    <div class="go-kick">THE WYRM CLAIMS A HERO</div>
     <h2 id="go-title">YOU FELL IN BATTLE</h2>
     <div id="go-epi"></div></div></div>
   <div class="go-tabs" id="go-tabs" role="tablist"><button class="on" data-t="fall" role="tab">THE FALL</button><button data-t="legend" role="tab">YOUR LEGEND <i>✦</i></button></div>
@@ -1376,7 +1387,7 @@
   <h2>PAUSED</h2>
   <div id="pz-where"></div>
   <div id="pz-camp"></div>
-  <p id="pause-note">Tap Resume to continue</p>
+  <p id="pause-note" hidden>Tap Resume to continue</p>
   <div id="pause-moves" style="max-width:min(460px,92vw);margin:0 0 12px"></div>
   <div class="pz-dock">
     <button class="btn-restart" id="resume-btn">RESUME</button>
@@ -1993,8 +2004,8 @@ function riseAgain() {
 }
 function renderRiseBtn() {
   const b = $('again-btn'); if (!b) return;
-  b.innerHTML = canPayRise() ? `RISE AGAIN · ${riseCost()} GOLD<span class="kb">ENTER</span>` : `RISE AGAIN · WEAKENED<span class="kb">ENTER</span>`;
-  const n = $('go-rise-note'); if (n) n.textContent = canPayRise() ? `Rise where you fell, mid-wave, at half health. You have ${gold} gold.` : `Not enough gold (${riseCost()} needed). Rise anyway with no gold and -15% damage and max HP for the rest of this run.`;
+  b.innerHTML = canPayRise() ? `RISE AGAIN<small>${riseCost()} GOLD</small><span class="kb">ENTER</span>` : `RISE AGAIN<small>WEAKENED</small><span class="kb">ENTER</span>`;
+  const n = $('go-rise-note'); if (n) n.textContent = canPayRise() ? `Back where you fell, at half health.` : `Not enough gold (${riseCost()} needed). Rise anyway with no gold and -15% damage and max HP for the rest of this run.`;
 }
 
 function generateEnvironment() {
@@ -4666,7 +4677,7 @@ function openUpgradeModal() {
     card.style.animationDelay = (ci * 0.12) + 's';
     let lvl;
     if (u.evo) lvl = '<div class="bc-rank">★ EVOLUTION ★</div>';
-    else if (u.max < 99) { lvl = '<div class="bc-pips">'; for (let i = 0; i < u.max; i++) lvl += `<i class="${i < taken ? 'on' : i === taken ? 'next' : ''}"></i>`; lvl += '</div>'; }
+    else if (u.max < 99 || (typeof masteryRank === 'function' && MASTERY[u.id] && taken < masteryRank(u.id))) { const cap = u.max < 99 ? u.max : masteryRank(u.id); lvl = '<div class="bc-pips">'; for (let i = 0; i < cap; i++) lvl += `<i class="${i < taken ? 'on' : i === taken ? 'next' : ''}"></i>`; lvl += '</div>'; }
     else lvl = `<div class="bc-rank">RANK ${taken + 1}</div>`;
     card.innerHTML = `<span class="bc-key">${ci + 1}</span><span class="bc-cat">${cat.n}</span><div class="bc-sig">${u.icon}</div><div class="card-title">${u.title}</div><div class="card-desc">${u.desc}</div>${u.evo ? '' : masteryCardHtml(u)}${lvl}`;
     card.onclick = () => {
@@ -10653,7 +10664,7 @@ function musterStep(d) {
 function musterHtml() {
   const k = musterKey(), w = WEAPONS[k], un = !!meta.unlocked[k], ks = Object.keys(WEAPONS), rdy = wepReady(k), can = rdy && meta.embers >= w.cost;
   const dots = ks.map(q => `<i class="${q === k ? 'on' : ''}${meta.unlocked[q] ? '' : ' lk'}" style="--wc:${WCOL[q]}"></i>`).join('');
-  const lock = un ? `<div class="ms-tag">⚔ YOU RIDE OUT WITH THIS</div>`
+  const lock = un ? `<div class="ms-tag">⚔ CARRIED</div>`
     : `<button class="ms-unlock${can ? ' can' : ''}" id="ms-unlock" ${can ? '' : 'disabled'}>${SVG_LOCK}<span>${!rdy ? 'REACH WAVE ' + w.reqWave : can ? 'FORGE IT · ' + w.cost : 'NEED ' + w.cost}</span>${rdy ? `<span class="tm-bal" style="display:inline-flex">${SVG_EMBER}</span>` : ''}</button><div class="ms-hint">${!rdy ? 'then ' + w.cost + ' embers to forge it. ' : ''}You hunt with the ${WEAPONS[selectedWeapon].name} until then.</div>`;
   return `<div class="muster${un ? '' : ' locked'}${musterSlide ? ' sl' + (musterSlide > 0 ? 'r' : 'l') : ''}" style="--wc:${WCOL[k]}">
     <div class="ms-stage"><canvas id="muster-cv" width="300" height="290" aria-label="Your hero"></canvas>${un ? '' : '<div class="ms-chain">' + SVG_LOCK + '</div>'}
@@ -10735,12 +10746,10 @@ function renderMenu() {
   let h = '';
   if (id === 'play') {
     const w = WEAPONS[selectedWeapon];
-    h = `<div class="tm-ph">HUNT BRIEFING</div><div class="tm-pd">The Wyrm's ash blots out the sun. Villages burn, and something vast circles above them. Hold the line as long as you can.</div>
+    h = `<div class="tm-ph">HUNT BRIEFING</div>
       ${musterHtml()}
-      <div class="tm-brief b3"><div class="tm-stat"><b>${bestWave > 1 ? 'WAVE ' + bestWave : '—'}</b><span>BEST RUN</span></div><div class="tm-stat"><b>${meta.embers}</b><span>EMBERS</span></div><div class="tm-stat"><b>${meta.pactBest ? 'PACT ' + ROMAN[meta.pactBest] : '—'}</b><span>PACT SEALED</span></div></div>
       ${omenCard()}
-      ${pactCard()}
-      <div class="tm-pd" style="margin:16px 0 0">${TIPS[Math.floor(time * 0.1 + menuIdx) % TIPS.length].replace(/<\/?b>/g, '')}</div>`;
+      ${pactCard()}`;
   } else if (id === 'cont') {
     h = sagaPanelHtml();
   } else if (id === 'forge') {
@@ -10895,7 +10904,7 @@ function drawRunCard(earned) {
     g.fillStyle = '#ffd98a'; g.font = '600 15px Georgia,serif'; g.fillText('Can you beat me? greenfrazer.github.io/sword-and-dragon', 26, 316);
     const beat = rival && wave > rival.w;
     runCardText = beat ? `I beat your Wave ${rival.w} — reached Wave ${wave} (${rank}) in Sword & Dragon with ${kills} foes slain. Your move.` : `I reached Wave ${wave} (${rank}) in Sword & Dragon — ${kills} foes slain, combo ×${bestCombo}. Tap to take me on:`;
-    $('go-share').textContent = beat ? '⚔ SEND IT BACK' : '⚔ CHALLENGE A FRIEND';
+    $('go-share').textContent = beat ? '⚔ SEND IT BACK' : '⚔ CHALLENGE';
   } catch (e) {}
 }
 (function () {
@@ -10940,12 +10949,12 @@ function stepFeats(dt) {
     for (const f of FEATS) if (!meta.feats[f.id]) { let ok = false; try { ok = f.t(); } catch (e) {} if (ok) { meta.feats[f.id] = true; meta.embers += f.e; saveMeta(); featQ.push(f); } }
   }
   if (state === 'gameover') { featQ.length = 0; if (featShow > 0) featShow = 0.001; }
-  { const t = $('feat-toast'); if (t && featShow > 0) t.style.top = state === 'play' ? '64px' : '-120px'; }
+  { const t = $('feat-toast'); if (t && featShow > 0) t.style.top = state === 'play' ? featTop() + 'px' : '-120px'; }
   if (featShow > 0 && state !== 'play' && state !== 'gameover') return;
   if (featShow > 0) { featShow -= dt; if (featShow <= 0) { const t = $('feat-toast'); if (t) t.style.top = '-120px'; } }
   else if (featQ.length) {
     const f = featQ.shift(), t = $('feat-toast'); featShow = 3.2;
-    if (t) { t.innerHTML = `<div style="font-size:10px;letter-spacing:.3em;color:#ffb347">${f.kick || 'DEED ACHIEVED · ' + featsDone() + '/' + FEATS.length}</div><div style="font-size:18px;font-weight:700">${f.name}</div><div style="font-size:12px;color:#c9b79c">${f.desc} — <b style="color:#ffd76a">${f.pay || '+' + f.e + ' embers'}</b></div>`; t.style.top = '64px'; }
+    if (t) { t.innerHTML = `<div style="font-size:10px;letter-spacing:.3em;color:#ffb347">${f.kick || 'DEED ACHIEVED · ' + featsDone() + '/' + FEATS.length}</div><div style="font-size:18px;font-weight:700">${f.name}</div><div style="font-size:12px;color:#c9b79c">${f.desc} — <b style="color:#ffd76a">${f.pay || '+' + f.e + ' embers'}</b></div>`; t.style.top = featTop() + 'px'; }
     try { sfx('legend'); } catch (e) {}
   }
 }
@@ -10956,6 +10965,13 @@ function featsHtml() {
 
 // ---------- game over: a reason to go again, and the Forge right where you fell ----------
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+// the deed toast sits under whatever is pinned to the top (HUD, gear row, boss/rare nameplate, quest tracker), never over it
+function featTop() {
+  let y = 64;
+  if (typeof document === 'undefined' || !document.getElementById) return y;
+  ['hud', 'gear-hud', 'pausebtn', 'boss-hud', 'quest-hud', 'fav-chip'].forEach(id => { const e = document.getElementById(id); if (!e || !e.getBoundingClientRect) return; const r = e.getBoundingClientRect(); if (r.height && r.width && r.top < 260) y = Math.max(y, r.bottom + 8); });
+  return Math.round(y);
+}
 function renderGameOver(earned, prevBest) {
   coachHide();
   const rec = wave > prevBest && prevBest > 0, toBeat = prevBest + 1 - wave, nextDragon = Math.ceil(wave / 3) * 3;
@@ -10975,10 +10991,10 @@ function setClassOn(el, c, on) { if (el && el.classList) el.classList[on ? 'add'
 function renderGoOffer(earned, bought) {
   const box = $('go-offer'); if (!box) return;
   const opts = FORGE.map((f, i) => ({ i, f, lvl: meta[f.id] || 0 })).filter(o => o.lvl < o.f.max).map(o => Object.assign(o, { cost: o.f.cost(o.lvl) })).sort((a, b) => a.cost - b.cost);
-  const can = opts.filter(o => meta.embers >= o.cost).slice(0, 2);
+  const can = opts.filter(o => meta.embers >= o.cost).slice(0, 1);
   let h = `<div class="go-emb">${earned ? `<span class="go-plus">+${earned}</span>` : ''}${SVG_EMBER}<b>${meta.embers}</b><i>EMBERS</i></div>`;
   if (bought) h += `<div class="go-done">✔ ${bought.toUpperCase()} TEMPERED · IT RIDES WITH YOU NEXT RUN</div>`;
-  if (can.length) h += `<div class="go-tp">Temper your hero for the next hunt:</div><div class="go-fx">` + can.map(o => `<button class="go-f" data-f="${o.i}">${SVGF[o.f.id] || ''}<span><b>${o.f.name.toUpperCase()} ${ROMAN[o.lvl + 1] || ''}</b><em>${o.f.desc}</em></span><u>${o.cost}${SVG_EMBER}</u></button>`).join('') + '</div>';
+  if (can.length) h += `<div class="go-fx">` + can.map(o => `<button class="go-f" data-f="${o.i}">${SVGF[o.f.id] || ''}<span><b>${o.f.name.toUpperCase()} ${ROMAN[o.lvl + 1] || ''}</b><em>${o.f.desc}</em></span><u>${o.cost}${SVG_EMBER}</u></button>`).join('') + '</div>';
   else if (!opts.length) { const left = PROVS.filter(v => !(meta.prov && meta.prov[v.id])); if (left.length) h += `<div class="go-tp">The Forge is mastered. Pack <b>provisions</b> for the next hunt at the Forge (from ${Math.min(...left.map(v => v.cost))} embers).</div>`; }
   else if (opts.length) { const o = opts[0], pct = Math.min(100, Math.round(meta.embers / o.cost * 100)); h += `<div class="go-prog">${o.cost - meta.embers} more embers to temper ${o.f.name} ${ROMAN[o.lvl + 1] || ''}.</div><div class="go-bar"><i style="width:${pct}%"></i></div>`; }
   else h += '<div class="go-done">THE FORGE HAS NOTHING LEFT TO TEACH YOU</div>';
@@ -11379,10 +11395,10 @@ function scrollPanelHtml() {
     ? `✔ Progress saves itself in this browser${scrollSafe ? ', protected from clean-up' : ''}. A save scroll is your backup and carries everything to another device.`
     : '⚠ This viewer can\'t keep saves. Save a scroll before you close it, then load it next time.';
   return `<div class="tm-ph">SAVE &amp; LOAD</div><div class="tm-pd">${status}</div>
-    <div class="tm-brief"><div class="tm-stat"><b>${meta.embers}</b><span>EMBERS</span></div><div class="tm-stat"><b>${bestWave > 1 ? 'WAVE ' + bestWave : '—'}</b><span>BEST RUN</span></div><div class="tm-stat"><b>${s ? 'WAVE ' + s.w : '—'}</b><span>SAGA WAITING</span></div><div class="tm-stat"><b>${last ? agoText(last) : 'never'}</b><span>LAST SCROLL</span></div></div>
+    <div class="tm-brief"><div class="tm-stat"><b>${s ? 'WAVE ' + s.w : '—'}</b><span>SAGA WAITING</span></div><div class="tm-stat"><b>${last ? agoText(last) : 'never'}</b><span>LAST SCROLL</span></div></div>
     <div class="tm-xfer" style="margin-top:14px"><button class="tm-buy saga-go" id="scr-save">💾 SAVE TO FILES</button><button class="tm-buy saga-go" id="scr-load">📂 LOAD SAVE FILE</button><input type="file" id="scr-fin" accept=".json,.txt,application/json,text/plain" style="display:none"></div>
     <span id="scr-msg" class="saga-msg"></span>
-    <div class="tm-pd" style="margin-top:10px">${scrollTouch() ? 'On iPhone, pick <b>Save to Files</b> and choose iCloud Drive: the scroll is then on all your devices. To load, tap Load and pick it.' : 'The scroll downloads as a small .json file. To load, pick it, or drop it onto this window.'}</div>
+    <div class="tm-pd" style="margin-top:10px">${scrollTouch() ? 'Tip: save to iCloud Drive and the file follows you to every device.' : 'To load, pick the file or drop it onto this window.'}</div>
     <details style="margin-top:10px"><summary class="tm-pd" style="cursor:pointer">Other ways: code or link</summary>
       <div class="tm-xfer" style="margin-top:8px"><button class="tm-buy" id="scr-copy">📋 COPY SAVE CODE</button><button class="tm-buy" id="scr-link">🔗 SHARE AS LINK</button></div>
       <textarea id="scr-paste" rows="2" spellcheck="false" placeholder="Paste a save code or link here" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.4);color:#cbbfae;border:1px solid #4a3d3a;font-family:monospace;font-size:11px;padding:6px;touch-action:pan-y"></textarea>
@@ -11762,7 +11778,7 @@ function legendPaint() {
     const rank = lcRank(), beat = typeof rival !== 'undefined' && rival && wave > rival.w;
     runCardText = beat ? `I beat your Wave ${rival.w}: ${first} ${epi} reached Wave ${wave} (${rank}) in Sword & Dragon with ${kills} foes slain, until ${killer} ended it. Your move.`
       : `The Ballad of ${first} ${epi}: Wave ${wave} (${rank}) in Sword & Dragon, ${kills} foes slain, slain by ${killer}. Can you outlast them?`;
-    const sb = $('go-share'); if (sb) sb.textContent = beat ? '⚔ SEND IT BACK' : '⚔ CHALLENGE A FRIEND';
+    const sb = $('go-share'); if (sb) sb.textContent = beat ? '⚔ SEND IT BACK' : '⚔ CHALLENGE';
   } catch (e) {}
 }
 // the card itself is a share button
@@ -11929,7 +11945,7 @@ function sealCardHtml() {
   const nm = sealInfo.name || SEAL_NAME;
   let body, btns;
   if (!sealCan()) {
-    body = `Every save is called <b>${SEAL_NAME}</b>. ${scrollTouch() ? 'In Save to Files pick the same folder each time and tap <b>Replace</b>: one file, always the latest.' : 'This browser can\'t remember a folder, so repeated downloads may be numbered; Chrome or Edge on a computer can bind one file and save to it after every wave.'}`;
+    body = `Every save is called <b>${SEAL_NAME}</b>. ${scrollTouch() ? 'Save to the same folder and tap <b>Replace</b>: one file, always the latest.' : 'This browser can\'t remember a folder, so repeated downloads may be numbered; Chrome or Edge on a computer can bind one file and save to it after every wave.'}`;
     btns = '';
   } else if (!sealH) {
     body = `Choose where your save lives, once. Every save after that overwrites <b>${SEAL_NAME}</b> there without asking, and the game seals it after every wave.`;
@@ -13203,14 +13219,6 @@ renderMenu = (function (orig) {
       const g = $('pit-go'); if (g) g.onclick = () => { initAudio(); enterPit(); };
       const s = $('pit-share'); if (s) s.onclick = () => { uiTone(660); sharePit(); };
       const bk = $('tm-back'); if (bk) bk.onclick = () => { panelFocus = false; menuIdx = 0; uiTone(400); renderMenu(); };
-    } else if (it.id === 'play') {
-      try {
-        const om = p.querySelector('.omen'), b = pitBestToday();
-        if (om && om.insertAdjacentHTML) {
-          om.insertAdjacentHTML('afterend', `<div class="omen dly"><div class="omen-h"><span>THE PIT</span><em>${b ? 'BEST TODAY · WAVE ' + b.w : 'NOT YET ENTERED'}${streakNow() ? ' · 🔥 ' + streakNow() : ''}</em></div><div class="omen-b"><div><small>Today's descent: one arena, wave on wave, how long can you last?</small></div><button id="pit-tease" class="hire-n">ENTER ▸</button></div></div>`);
-          const t = $('pit-tease'); if (t) t.onclick = () => { menuIdx = MENU.findIndex(m => m.id === 'pit'); panelFocus = true; uiTone(660); renderMenu(); };
-        }
-      } catch (e) {}
     }
   };
 })(renderMenu);
@@ -14188,7 +14196,7 @@ function pzQuitText() {
 function pzCampHtml() {
   const foes = enemies.filter(e => !e.dead).length + waveQueue.length, nd = wave % 3 === 0 ? 0 : Math.ceil(wave / 3) * 3 - wave;
   return counterHtml('pz-cv', 0) + `<div class="us" id="pz-sheet"><div class="us-r"><div class="us-sheet">${usSheet(null)}</div></div></div>`
-    + `<div class="pz-chips"><span class="${foes ? 'hot' : ''}"><b>${foes}</b><small>FOES LEFT</small></span><span><b>${kills}</b><small>SLAIN</small></span><span><b>${Math.floor(gold)}</b><small>GOLD</small></span><span class="${nd === 0 && !pitRun ? 'hot' : ''}"><b>${pitRun ? '—' : nd === 0 ? 'NOW' : nd}</b><small>${pitRun ? 'NO DRAGON' : nd === 0 ? 'DRAGON WAVE' : 'TO DRAGON'}</small></span></div>`;
+    + `<div class="pz-chips"><span class="${foes ? 'hot' : ''}"><b>${foes}</b><small>FOES LEFT</small></span><span><b>${kills}</b><small>SLAIN</small></span><span class="${nd === 0 && !pitRun ? 'hot' : ''}"><b>${pitRun ? '—' : nd === 0 ? 'NOW' : nd}</b><small>${pitRun ? 'NO DRAGON' : nd === 0 ? 'DRAGON WAVE' : 'TO DRAGON'}</small></span></div>`;
 }
 togglePause = (function (orig) {
   return function () {
@@ -14254,7 +14262,7 @@ function forgeHtml() {
     const ladder = pips(l, f.max).replace(/<\/i>$/, '') + '</i>';
     return `<div class="tm-f fg-r${panelFocus && subIdx === i ? ' hi' : ''}${mx ? ' mx' : ''}${i === pick ? ' rec' : ''}" data-f="${i}">${i === pick ? `<span class="fg-rec">⚒ ${can ? "SMITH'S PICK" : 'SAVE FOR THIS'}</span>` : ''}${SVGF[f.id]}<div><div class="fn">${f.name.toUpperCase()}</div>${fgDelta(f, l)}
       <div class="fp fg-lad">${ladder}<b class="fg-star${mx ? ' on' : ''}">★</b></div>
-      <div class="fmw${mx ? ' on' : ''}">${mx ? '★ ' + f.mw : `<u>${f.mw.split(':')[0]}</u> in ${left} temper${left > 1 ? 's' : ''} · ${fgToGo(f)} embers:${f.mw.slice(f.mw.indexOf(':') + 1)}`}</div></div>
+      <div class="fmw${mx ? ' on' : ''}">${mx ? '★ ' + f.mw : `<u>${f.mw.split(':')[0]}</u> in ${left} temper${left > 1 ? 's' : ''} · ${fgToGo(f)} embers<span class="fmw-d">:${f.mw.slice(f.mw.indexOf(':') + 1)}</span>`}</div></div>
       <button class="tm-buy fg-hold" ${can ? '' : 'disabled'}>${mx ? 'MASTERED' : `<span class="fg-hl">${can ? 'HOLD TO TEMPER' : 'NEED'}</span><span class="fg-c">${cost}${SVG_EMBER}</span>`}</button></div>`;
   }).join('');
   const provs = PROVS.map((v, j) => {
@@ -14264,11 +14272,10 @@ function forgeHtml() {
   const packed = PROVS.filter(v => meta.prov && meta.prov[v.id]);
   return `<div class="tm-ph">THE FORGE <span class="tm-bal" style="margin-left:auto">${SVG_EMBER}${meta.embers}</span></div>
     <div class="fg-anvil"><canvas id="fg-cv" width="150" height="160" aria-label="Your hero at the anvil"></canvas><div class="us-r"><div class="fg-k">YOUR NEXT HUNT STARTS WITH</div><div class="us-sheet fg-sheet" id="fg-sheet">${fgSheet(sel)}</div><div class="fg-purse">${purse}</div></div></div>
-    <div class="tm-pd fg-pd">Embers come from every hunt, won or lost. A temper is forever.</div>
     <div class="tm-forge">${rows}</div>
     <div class="tm-ph" style="margin-top:18px;font-size:15px">PACK FOR THE NEXT HUNT</div><div class="tm-pd">Provisions ride out with your next new hunt only, then they're spent.${packed.length ? ` <b style="color:var(--gold)">Packed: ${packed.map(v => v.icon).join(' ')}</b>` : ''}</div>
     <div class="tm-forge">${provs}</div>
-    <div class="tm-pd" style="margin:16px 0 6px">${storageOK ? '✔ Tempers save in this browser.' : '⚠ This viewer blocks saving.'} Keep a copy safe or move it to another device:</div><div class="tm-xfer"><button class="tm-buy" id="tm-saves">💾 SAVE &amp; LOAD</button></div>
+    <div class="tm-pd" style="margin:16px 0 6px">${storageOK ? '✔ Tempers save in this browser.' : '⚠ This viewer blocks saving.'} </div><div class="tm-xfer"><button class="tm-buy" id="tm-saves">💾 SAVE &amp; LOAD</button></div>
     <button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>`;
 }
 function fgPreview(i) { fgPv = i; const sh = $('fg-sheet'); if (sh) sh.innerHTML = fgSheet(i); }
@@ -15125,7 +15132,7 @@ function wrDraw(cv, cur, p, opts) {
     c.globalAlpha = 1;
     if (w % 3 === 1) {
       c.font = 'italic 10px Georgia, serif'; c.fillStyle = WR_INK[b]; c.textAlign = 'left';
-      c.fillText(BIOMES[b] ? BIOMES[b].name : '', sx(w) - 30, 12);
+      const bn = BIOMES[b] ? BIOMES[b].name : '', bw = c.measureText ? (c.measureText(bn).width || 0) : 0; c.fillText(bn, Math.max(6, Math.min(sx(w) - 30, cw - bw - 6)), 12);
     }
   }
   // the road: ink where you have walked, dashes ahead
@@ -15142,7 +15149,7 @@ function wrDraw(cv, cur, p, opts) {
   for (let xw = Math.floor(p * 6) / 6 - 1 / 6, i = 0; xw > p - 1.3 && xw > 1; xw -= 1 / 6, i++) {
     const x = sx(xw), y = wrY(xw, h) + (i % 2 ? 4 : -4); c.beginPath(); c.ellipse(x, y, 1.6, 1.1, 0, 0, Math.PI * 2); c.fill();
   }
-  if (sx(1) > -20) { c.fillStyle = '#3b2414'; c.font = 'bold 8px Georgia, serif'; c.textAlign = 'center'; c.fillText('SET OUT', sx(1) - S * 0.5, wrY(0.5, h) - 12); }
+  if (sx(1) > -20) { c.fillStyle = '#3b2414'; c.font = 'bold 8px Georgia, serif'; c.textAlign = 'center'; c.fillText('SET OUT', Math.max(20, sx(1) - S * 0.5), wrY(0.5, h) - 12); }
   // the seals
   const nw = wrNem(), gw = wrGrave();
   for (let w = w0; w <= w1; w++) {
@@ -15166,7 +15173,7 @@ function wrDraw(cv, cur, p, opts) {
     if (w === bestWave && bestWave > 1) { // your best: a pennant
       const fx = x + (boss ? 3 : 2), fy = y - R - 2; c.strokeStyle = '#3b2414'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx, fy - 20); c.stroke();
       const wv = Math.sin(t * 3) * 1.5; c.fillStyle = '#b3261e'; c.beginPath(); c.moveTo(fx, fy - 20); c.quadraticCurveTo(fx + 8, fy - 18 + wv, fx + 15, fy - 16); c.lineTo(fx, fy - 12); c.closePath(); c.fill();
-      c.fillStyle = '#3b2414'; c.font = 'bold 7px Georgia, serif'; c.textAlign = 'left'; c.fillText('BEST', fx + 3, fy - 22);
+      c.fillStyle = '#3b2414'; c.font = 'bold 7px Georgia, serif'; c.textAlign = 'left'; c.fillText('BEST', Math.min(fx + 3, cw - 22), fy - 22);
     }
   }
   // fog over the lands you have never reached
@@ -15175,7 +15182,7 @@ function wrDraw(cv, cur, p, opts) {
     const g = c.createLinearGradient(fx - 10, 0, fx + 70, 0); g.addColorStop(0, 'rgba(46,26,12,0)'); g.addColorStop(1, 'rgba(46,26,12,0.62)');
     c.fillStyle = g; c.fillRect(fx - 10, 0, cw - fx + 10, h);
     if (fx + 70 < cw - 60) {
-      c.save(); c.translate(fx + 70 + Math.min(120, (cw - fx - 70) * 0.5), h - 7); c.rotate(-0.04);
+      c.save(); c.translate(Math.min(cw - 52, fx + 70 + Math.min(120, (cw - fx - 70) * 0.5)), h - 7); c.rotate(-0.04);
       c.font = 'italic 13px Georgia, serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(243,226,184,0.82)'; c.fillText('Here be dragons', 0, 0); c.restore();
     }
   }
@@ -16097,8 +16104,8 @@ function rpEnsure() {
   let el = $('go-replay'); if (el) return el;
   const pane = $('go-pane-fall'); if (!pane || !pane.insertBefore || typeof document === 'undefined') return null;
   el = document.createElement('figure'); el.id = 'go-replay';
-  el.innerHTML = `<div class="rp-k"><i></i>YOUR LAST STAND<span id="rp-tip">tap to pause</span></div><canvas id="rp-cv" width="640" height="400" aria-label="Replay of your last moments"></canvas>
-    <div class="rp-dock"><button class="go-sec" id="rp-save">🎬 SAVE CLIP</button><span id="rp-msg"></span></div>`;
+  el.innerHTML = `<div class="rp-k"><i></i>YOUR LAST STAND<span id="rp-tip">tap to pause</span><button class="rp-save" id="rp-save">🎬 SAVE CLIP</button></div><canvas id="rp-cv" width="640" height="400" aria-label="Replay of your last moments"></canvas>
+    <div class="rp-dock"><span id="rp-msg"></span></div>`;
   pane.insertBefore(el, pane.firstChild);
   const cv = $('rp-cv'); if (cv) cv.onclick = () => { if (rp.rec) return; rp.paused = !rp.paused; uiTone(rp.paused ? 400 : 600); const tp = $('rp-tip'); if (tp) tp.textContent = rp.paused ? 'paused · tap to play' : 'tap to pause'; };
   const sv = $('rp-save'); if (sv) sv.onclick = () => rpRecord();

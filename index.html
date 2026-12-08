@@ -15484,13 +15484,20 @@ drawBanner = (function (orig) {
   return function () { if (bkIntro()) { const t = bannerT; bannerT = 0; try { orig.apply(this, arguments); } finally { bannerT = t; } return; } return orig.apply(this, arguments); };
 })(drawBanner);
 
-// the banner also clears the boss/rare nameplate (it used to unfurl across it on phones)
+// the banner also clears the boss/rare nameplate and anything stacked under it (it used to unfurl across them on phones)
 bnClear = (function (orig) {
   return function () {
     let y = orig.apply(this, arguments);
     try {
       const bh = document.getElementById('boss-hud');
       if (bh && bh.getBoundingClientRect && hudCache['boss-huddisplay'] === 'flex') { const r = bh.getBoundingClientRect(); if (r && r.height) y = Math.max(y, r.bottom + 4); }
+      // and whatever stacks under it at the top centre (favour ribbon, quest tracker)
+      if (y > 0) ['fav-chip', 'quest-hud', 'fav-chip'].forEach(id => {
+        const el = document.getElementById(id); if (!el || !el.getBoundingClientRect) return;
+        const r = el.getBoundingClientRect(); if (!r || !r.height || !r.width || r.top > y + 12) return;
+        const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return;
+        y = Math.max(y, r.bottom + 4);
+      });
     } catch (e) {}
     return y;
   };

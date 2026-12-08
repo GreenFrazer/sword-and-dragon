@@ -88,6 +88,7 @@ function wrDraw(cv, cur, p, opts) {
   const sx = w => hx + (w - p) * S, w0 = Math.max(1, Math.floor(p - hx / S) - 1), w1 = Math.ceil(p + (cw - hx) / S) + 1;
   const fogW = Math.max(bestWave, cur) + 0.5;
   // verge: woods in the biome's ink, and the biome's name where it begins
+  let labEnd = -1e9;
   for (let w = w0; w <= w1; w++) {
     const b = wrBiome(w); c.fillStyle = WR_INK[b]; c.globalAlpha = 0.5;
     for (let k = 0; k < 4; k++) {
@@ -98,7 +99,10 @@ function wrDraw(cv, cur, p, opts) {
     c.globalAlpha = 1;
     if (w % 3 === 1) {
       c.font = 'italic 10px Georgia, serif'; c.fillStyle = WR_INK[b]; c.textAlign = 'left';
-      const bn = BIOMES[b] ? BIOMES[b].name : '', bw = c.measureText ? (c.measureText(bn).width || 0) : 0; c.fillText(bn, Math.max(6, Math.min(sx(w) - 30, cw - bw - 6)), 12);
+      const bn = BIOMES[b] ? BIOMES[b].name : '', bw = c.measureText ? (c.measureText(bn).width || 0) : 0;
+      const bx = Math.max(6, Math.min(sx(w) - 30, cw - bw - 6));
+      // a land name never runs into the one before it (pushed against the right edge they used to overlap)
+      if (bx >= labEnd + 8 && bx + bw <= cw - 4) { c.fillText(bn, bx, 12); labEnd = bx + bw; }
     }
   }
   // the road: ink where you have walked, dashes ahead

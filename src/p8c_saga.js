@@ -108,11 +108,10 @@ function sagaPanelHtml() {
   const party = (s.comp || []).filter(c => c && CTYPES[c.type]).map(c => `<span class="saga-g" style="--rc:#69db7c">${CTYPES[c.type].icon} ${String(c.name || CTYPES[c.type].name).slice(0, 30)}</span>`).join('');
   const bless = Object.keys((s.p && s.p.upg) || {}).map(k => { const u = UPGRADES.find(x => x.id === k); return u ? `<span class="ub">${u.icon}<b>${s.p.upg[k]}</b></span>` : ''; }).join('')
     + Object.keys((s.p && s.p.evo) || {}).map(k => { const e = EVOS.find(x => x.id === k); return e ? `<span class="ub">${e.icon}<b>★</b></span>` : ''; }).join('');
-  return `<div class="tm-ph">THE WAYSTONE</div><div class="saga-hd">${RUNESTONE}<div class="tm-pd">Your saga was inscribed ${agoText(s.t)}. Pick up at the start of <b style="color:var(--gold)">wave ${s.w}</b> in ${BIOMES[bi].name}, exactly as you left it.</div></div>
-    <div class="tm-brief"><div class="tm-stat"><b>WAVE ${s.w}</b><span>NEXT BATTLE</span></div><div class="tm-stat"><b>${w.name}</b><span>WEAPON</span></div><div class="tm-stat"><b>${Math.floor(s.gold) || 0}</b><span>GOLD</span></div><div class="tm-stat"><b>${Math.floor(s.kills) || 0}</b><span>FOES SLAIN</span></div></div>
+  return `<div class="tm-ph">THE WAYSTONE</div><div class="saga-hd">${RUNESTONE}<div class="tm-pd">Inscribed ${agoText(s.t)} · <b style="color:var(--gold)">wave ${s.w}</b>, ${BIOMES[bi].name}<br><span class="saga-sum">${w.name} · ${Math.floor(s.gold) || 0} gold · ${Math.floor(s.kills) || 0} slain</span></div></div>
     ${bless ? `<div class="saga-row">${bless}</div>` : ''}${gearH || party ? `<div class="saga-row">${gearH}${party}</div>` : ''}
     <div class="tm-xfer" style="margin-top:14px"><button class="tm-buy saga-go" id="saga-go">▶ CONTINUE THE SAGA</button></div>
-    <div class="tm-xfer"><button class="tm-buy" id="saga-carry">💾 SAVE TO FILES</button><button class="tm-buy" id="saga-drop">✖ ABANDON SAGA</button></div><span id="saga-msg" class="saga-msg"></span>`;
+    <div class="tm-xfer"><button class="tm-buy" id="saga-carry">💾 SAVE</button><button class="tm-buy" id="saga-drop">✖ ABANDON</button></div><span id="saga-msg" class="saga-msg"></span>`;
 }
 function bindSagaPanel() {
   const go = $('saga-go'); if (!go) return;

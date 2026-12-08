@@ -202,7 +202,7 @@ function drawBloodMoon() {
   ctx.restore();
   const v = ctx.createRadialGradient(W / 2, H / 2, m * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
   v.addColorStop(0, 'rgba(120,0,16,0)'); v.addColorStop(1, `rgba(120,0,16,${0.4 + 0.06 * Math.sin(time * 2.3)})`); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-  ctx.textAlign = 'center'; ctx.font = `800 ${Math.max(11, Math.min(14, W / 40))}px 'Segoe UI', sans-serif`; ctx.fillStyle = '#ff8b97'; ctx.fillText('BLOOD MOON · ×2 GOLD', x, y + r + 20);
+  ctx.textAlign = 'center'; ctx.font = `700 ${Math.max(11, Math.min(14, W / 40))}px Georgia, serif`; ctx.fillStyle = '#ff8b97'; ctx.fillText('BLOOD MOON · ×2 GOLD', x, y + r + 20);
 }
 
 // ---------- boss intro cinematic ----------
@@ -213,8 +213,8 @@ function drawIntro() {
   const b = enemies.find(e => e.type === 'dragon'); if (!b) return;
   ctx.globalAlpha = Math.max(0, Math.min(1, (2.5 - introT) / 0.4, introT / 0.5)); ctx.textAlign = 'center';
   const small = W < 900, ny = small ? H * 0.66 : H - bar - 24; // on phones the bottom corners hold the minimap and buttons
-  let fz = small ? 34 : Math.min(44, W / 16); ctx.font = `900 ${fz}px 'Segoe UI', sans-serif`;
-  const tw = ctx.measureText(b.skin.name).width; if (tw > W * 0.9) { fz *= W * 0.9 / tw; ctx.font = `900 ${fz}px 'Segoe UI', sans-serif`; }
+  let fz = small ? 34 : Math.min(44, W / 16); ctx.font = `700 ${fz}px Georgia, serif`;
+  const tw = ctx.measureText(b.skin.name).width; if (tw > W * 0.9) { fz *= W * 0.9 / tw; ctx.font = `700 ${fz}px Georgia, serif`; }
   ctx.lineWidth = 7; ctx.strokeStyle = '#000';
   ctx.strokeText(b.skin.name, W / 2, ny); ctx.fillStyle = '#ff6b6b'; ctx.fillText(b.skin.name, W / 2, ny);
   ctx.globalAlpha = 1;
@@ -505,8 +505,8 @@ function drawSlain() { // screen space
   ctx.shadowColor = '#ff9a1f'; ctx.shadowBlur = 30; ctx.fillStyle = tg; ctx.fillText('DRAGON SLAIN', 0, 0); ctx.shadowBlur = 0;
   // glint sweeping across the letters
   const sw = ((el - 0.5) / 1.1); if (sw > 0 && sw < 1) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.save(); ctx.transform(1, 0, -0.35, 1, 0, 0); ctx.fillRect(-fs * 3.4 + sw * fs * 6.8, -fs * 0.8, fs * 0.22, fs); ctx.restore(); ctx.globalCompositeOperation = 'source-over'; }
-  if (el > 0.6) { ctx.globalAlpha = Math.min(1, (el - 0.6) / 0.5) * fade; ctx.font = `700 ${Math.max(13, fs * 0.26)}px 'Segoe UI', sans-serif`; ctx.fillStyle = '#ffe9b0'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-    const sub = slainName + ' falls  \u2014  +100 gold & legendary loot'; const sw2 = ctx.measureText(sub).width, mx = W * 0.88 / pop; if (sw2 > mx) ctx.font = `700 ${Math.max(10, fs * 0.26 * mx / sw2)}px 'Segoe UI', sans-serif`; ctx.strokeText(sub, 0, fs * 0.55); ctx.fillText(sub, 0, fs * 0.55); }
+  if (el > 0.6) { ctx.globalAlpha = Math.min(1, (el - 0.6) / 0.5) * fade; ctx.font = `700 ${Math.max(13, fs * 0.26)}px Georgia, serif`; ctx.fillStyle = '#ffe9b0'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+    const sub = slainName + ' falls  \u2014  +100 gold & legendary loot'; const sw2 = ctx.measureText(sub).width, mx = W * 0.88 / pop; if (sw2 > mx) ctx.font = `700 ${Math.max(10, fs * 0.26 * mx / sw2)}px Georgia, serif`; ctx.strokeText(sub, 0, fs * 0.55); ctx.fillText(sub, 0, fs * 0.55); }
   ctx.restore(); ctx.globalAlpha = 1;
 }
 

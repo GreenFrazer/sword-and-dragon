@@ -28,7 +28,7 @@ run('menuIdx=MENU.findIndex(m=>m.id==="forge");renderMenu()');ok(run('ctaMode()'
 run('menuIdx=MENU.findIndex(m=>m.id==="keys");panelFocus=true;codexTab="moves";renderMenu()');
 ok(!run('keysOnTitle()'),'the moves tab does not take the key grid\'s arrows');
 ok(/COMBO MOVES/.test(run('codexMovesHtml()'))&&/Parry/.test(run('codexMovesHtml()')),'moves tab lists moves and combos');
-run('menuKey({code:"ArrowRight"})');ok(run('codexTab')==='controls'&&run('keysOnTitle()'),'Right opens the controls tab');
+run('menuKey({code:"ArrowRight"})');ok(run('codexTab')==='deeds'&&/FEATS OF ARMS|DEEDS/.test(run('codexDeedsHtml()')),'Right opens the deeds tab');run('menuKey({code:"ArrowRight"})');ok(run('codexTab')==='controls'&&run('keysOnTitle()'),'Right again opens the controls tab');
 run('menuKey({code:"Escape"})');ok(!run('panelFocus'),'Esc leaves the codex');
 run('codexTab="moves";kbSeen=false;phoneOnly=()=>true');ok(!/tm-cap/.test(run('codexMovesHtml()').split('COMBO MOVES')[0]),'a phone sees no key caps on its moves');
 run('kbSeen=true');ok(/tm-cap/.test(run('codexMovesHtml()')),'a keyboard sees its keys');
@@ -84,8 +84,8 @@ const rc=run('fgReach()');ok(rc.n>0,'the purse counts '+rc.n+' tempers in reach'
 run('meta.embers=0');ok(run('fgReach().n')===0&&run('fgReach().next')>0,'with no embers it says how many more are needed');
 ok(run('fgToGo(FORGE[0])')===run('(()=>{let s=0;for(let l=meta.vit;l<10;l++)s+=FORGE[0].cost(l);return s})()'),'embers to a masterwork add up');
 run('meta.embers=500;menuIdx=MENU.findIndex(m=>m.id==="forge");panelFocus=true;subIdx=0;renderMenu()');
-const fh=run('forgeHtml()');ok(/YOUR NEXT HUNT STARTS WITH/.test(fh)&&/HOLD TO TEMPER/.test(fh)&&/SMITH/.test(fh),'forge panel: sheet, hold buttons, the smith\'s pick');
-ok(/PACK FOR THE NEXT HUNT/.test(fh)&&!/Once the Forge is mastered/.test(fh),'provisions are offered plainly');
+const fh=run('forgeHtml()');ok(/NEXT HUNT STARTS WITH/.test(fh)&&/HOLD TO TEMPER/.test(fh)&&/SMITH/.test(fh),'forge panel: sheet, hold buttons, the smith\'s pick');
+ok(/PROVISIONS/.test(fh)&&!/Once the Forge is mastered/.test(fh),'provisions are offered plainly');
 const em=run('meta.embers'),lv=run('meta.vit');run('menuKey({code:"Enter"})');ok(run('meta.vit')===lv+1&&run('meta.embers')<em,'Enter still tempers at once');
 // ---------- save verdict, the waystone hero ----------
 run('storageOK=true;meta.embers=50;bestWave=6;try{localStorage.setItem(SCROLL_T_KEY,"0")}catch(e){}scrollMemT=0');

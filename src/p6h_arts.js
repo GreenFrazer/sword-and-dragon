@@ -266,7 +266,7 @@ function drawCutIn() {
   // name, set on the slant
   const fs = Math.max(26, Math.min(64, bh * 0.52)), tx = W * 0.5, ty = cy - slant * 0.5 + fs * 0.12;
   ctx.save(); ctx.translate(tx, ty); ctx.rotate(-Math.atan2(slant, W + slant * 3)); ctx.textAlign = 'center';
-  ctx.font = `700 ${Math.round(fs * 0.3)}px 'Segoe UI', sans-serif`; ctx.fillStyle = c; ctx.globalAlpha = 0.95;
+  ctx.font = `700 ${Math.round(fs * 0.3)}px Georgia, serif`; ctx.fillStyle = c; ctx.globalAlpha = 0.95;
   ctx.fillText('COMBO  ·  ' + cutIn.keys, 0, -fs * 0.62);
   ctx.font = `italic 900 ${Math.round(fs)}px Georgia, 'Times New Roman', serif`;
   let tw = ctx.measureText(cutIn.name).width; const mx = W * 0.86; if (tw > mx) { ctx.font = `italic 900 ${Math.round(fs * mx / tw)}px Georgia, 'Times New Roman', serif`; tw = mx; }

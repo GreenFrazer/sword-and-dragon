@@ -184,6 +184,6 @@ function drawRareIndicator() {
   ctx.fillStyle = e.fleeing ? '#ffd43b' : '#e9ecef'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-8, -12); ctx.lineTo(-3, 0); ctx.lineTo(-8, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
-  ctx.font = "900 15px 'Segoe UI', sans-serif"; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+  ctx.font = "700 15px Georgia, serif"; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
   ctx.strokeText('★', x - Math.cos(a) * 20, y - Math.sin(a) * 20 + 5); ctx.fillStyle = '#f8f9fa'; ctx.fillText('★', x - Math.cos(a) * 20, y - Math.sin(a) * 20 + 5);
 }

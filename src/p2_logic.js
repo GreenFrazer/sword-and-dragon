@@ -79,7 +79,7 @@ function riseAgain() {
 function renderRiseBtn() {
   const b = $('again-btn'); if (!b) return;
   b.innerHTML = canPayRise() ? `RISE AGAIN<small>${riseCost()} GOLD</small><span class="kb">ENTER</span>` : `RISE AGAIN<small>WEAKENED</small><span class="kb">ENTER</span>`;
-  const n = $('go-rise-note'); if (n) n.textContent = canPayRise() ? `Back where you fell, at half health.` : `Not enough gold (${riseCost()} needed). Rise anyway with no gold and -15% damage and max HP for the rest of this run.`;
+  const n = $('go-rise-note'); if (n) n.textContent = canPayRise() ? `Back where you fell, at half health.` : `Short of ${riseCost()} gold: rise with −15% damage and max HP.`;
 }
 
 function generateEnvironment() {

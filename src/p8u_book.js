@@ -114,3 +114,17 @@ bnClear = (function (orig) {
     return y;
   };
 })(bnClear);
+
+// the Pit merchant is a page of the same book: the wave crest, a kicker, the title and the purse in one
+// header, each ware with its icon in a box like the hunt's merchant, and the primary ember button
+pitShopHtml = (function (orig) {
+  return function () {
+    let h = String(orig.apply(this, arguments));
+    h = h.replace(/<h2>THE PIT MERCHANT<\/h2><div class="ps-gold">([^<]*?) GOLD<\/div>/, (m, g) =>
+      `<header class="bk-bar ps-bar"><div class="bk-top"><span class="bk-crest"><small>WAVE</small><b>${wave}</b></span><div class="bk-mid"><div class="bk-kick">THE PIT · WAVE ${wave}</div><h2>THE PIT MERCHANT</h2></div><span class="bk-purse">${bkCoin()}<b>${g}</b><small>GOLD</small></span></div><i class="bk-rule"><em>✦</em></i></header>`);
+    h = h.replace(/<span><b>([^\s<]+) ([^<]+)<\/b>/g, '<i class="ps-ic">$1</i><span><b>$2</b>');
+    h = h.replace('class="ps-go"', 'class="ps-go btn-restart"');
+    h = h.replace(/<p class="ps-note">[^<]*<\/p>/, `<p class="ps-note">Blessings stop at rank ${PIT_BLESS_RANK} · ${pitBless} / ${PIT_BLESS_MAX} bought</p>`);
+    return h;
+  };
+})(pitShopHtml);

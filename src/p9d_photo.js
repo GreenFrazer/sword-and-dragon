@@ -121,7 +121,9 @@ function photoCompose() {
     c.strokeStyle = '#d9a441'; c.lineWidth = u * 1.6; c.strokeRect(m, m, w - 2 * m, h - 2 * m);
     c.strokeStyle = 'rgba(255,230,170,0.55)'; c.lineWidth = u * 0.6; c.strokeRect(m + u * 3, m + u * 3, w - 2 * m - u * 6, h - 2 * m - u * 6);
     for (const [x, y] of [[m, m], [w - m, m], [m, h - m], [w - m, h - m]]) { c.fillStyle = '#ffd76a'; c.beginPath(); c.moveTo(x, y - u * 4); c.lineTo(x + u * 4, y); c.lineTo(x, y + u * 4); c.lineTo(x - u * 4, y); c.closePath(); c.fill(); }
-    const fs = Math.max(12, Math.round(h / 34)), cap = photoCaption();
+    let fs = Math.max(12, Math.round(h / 34)); const cap = photoCaption();
+    // a tall phone shot is narrow: shrink the caption until the plate fits inside the frame
+    c.font = `italic ${fs}px Georgia, serif`; { const cw0 = c.measureText(cap).width || 0, room = w - 2 * m - u * 12; if (cw0 + fs * 2.4 > room) fs = Math.max(10, Math.floor(fs * room / (cw0 + fs * 2.4))); }
     c.font = `600 ${fs}px Georgia, serif`; const tw = Math.max(c.measureText(cap).width, fs * 9) + fs * 2.4, th = fs * 2.7, cx = w / 2, cy = h - m - th * 0.62;
     const bg = c.createLinearGradient(0, cy - th / 2, 0, cy + th / 2); bg.addColorStop(0, 'rgba(30,14,8,0.92)'); bg.addColorStop(1, 'rgba(10,5,3,0.92)');
     c.fillStyle = bg; c.fillRect(cx - tw / 2, cy - th / 2, tw, th); c.strokeStyle = '#d9a441'; c.lineWidth = u; c.strokeRect(cx - tw / 2, cy - th / 2, tw, th);

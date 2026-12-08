@@ -157,10 +157,10 @@ function sealCardHtml() {
   const nm = sealInfo.name || SEAL_NAME;
   let body, btns;
   if (!sealCan()) {
-    body = `Every save is called <b>${SEAL_NAME}</b>. ${scrollTouch() ? 'Save to the same folder and tap <b>Replace</b>: one file, always the latest.' : 'This browser can\'t remember a folder, so repeated downloads may be numbered; Chrome or Edge on a computer can bind one file and save to it after every wave.'}`;
+    body = `Every save is called <b class="sl-fn">${SEAL_NAME}</b>. ${scrollTouch() ? 'Save to the same folder and tap <b>Replace</b>: one file, always the latest.' : 'This browser can\'t remember a folder, so repeated downloads may be numbered; Chrome or Edge on a computer can bind one file and save to it after every wave.'}`;
     btns = '';
   } else if (!sealH) {
-    body = `Choose where your save lives, once. Every save after that overwrites <b>${SEAL_NAME}</b> there without asking, and the game seals it after every wave.`;
+    body = `Choose where your save lives, once. Every save after that overwrites <b class="sl-fn">${SEAL_NAME}</b> there without asking, and the game seals it after every wave.`;
     btns = `<button class="tm-buy saga-go" id="seal-bind">📜 CHOOSE SAVE FILE</button>`;
   } else {
     body = `Saving to <b>${nm}</b>${sealInfo.t ? ', last sealed ' + agoText(sealInfo.t) + (sealInfo.w ? ' at wave ' + sealInfo.w : '') : ''}.${sealPend ? ' The browser will ask once to let the game write it again.' : ''}`;
@@ -169,7 +169,7 @@ function sealCardHtml() {
   return `<div class="seal-card${sealH ? ' bound' : ''}">${SEAL_SVG}<div class="sc-t"><b>${sealH ? 'BOUND SCROLL' : 'ONE SAVE FILE'}</b><span>${body}</span>${btns ? '<div class="tm-xfer sc-b">' + btns + '</div>' : ''}</div></div>`;
 }
 var _scrollPanelHtmlSeal = scrollPanelHtml;
-scrollPanelHtml = function () { return _scrollPanelHtmlSeal().replace('<div class="tm-brief">', sealCardHtml() + '<div class="tm-brief">'); };
+scrollPanelHtml = function () { return _scrollPanelHtmlSeal().replace('<div class="tm-pd sv-last">', sealCardHtml() + '<div class="tm-pd sv-last">'); };
 var _bindScrollPanelSeal = bindScrollPanel;
 bindScrollPanel = function () {
   _bindScrollPanelSeal();

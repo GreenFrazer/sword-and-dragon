@@ -40,11 +40,11 @@ function pitPanelHtml() {
       <div class="pt-side"><span><b>🔥 ${st}</b><small>STREAK</small></span><span><b>❄ ${fz}/${FREEZE_MAX}</b><small>FREEZES</small></span></div></div>
     ${b ? `<div class="dly-trail" aria-label="Waves survived">${trail}</div>` : ''}
     <div class="pit-lad"><div class="pl-h"><span>THE CURSES TO COME</span><em>a new curse every third wave</em></div><ol>${lad}</ol></div>
-    <div class="pit-rules"><span>🏚 No villages, quests or blessing screens</span><span>🏪 A merchant's house moves each wave: walk to its door</span><span>🪵 Fell trees for gold, build walls to hold</span><span>🌍 The same pit for every hunter today</span></div>
+    <div class="pit-rules"><span>🏚 No villages or blessings</span><span>🏪 The merchant's house moves each wave</span><span>🪵 Fell trees for gold and walls</span><span>🌍 The same pit for everyone today</span></div>
     <div class="pit-bonus">${pitDayRdy()} · next pit in ${pitCountdown()}</div>
     <div class="hire-seg pit-acts"><button class="hire-n on" id="pit-go">ENTER THE PIT</button>${b ? '<button class="hire-n" id="pit-share">SHARE RESULT</button>' : ''}</div>
     <div class="tm-pd" id="pit-msg" style="margin-top:8px;min-height:1.2em"></div>
-    <div class="tm-pd pit-fine">A Frost Freeze mends one missed day so your streak holds; one is earned every 7th day.</div>`;
+    <div class="tm-pd pit-fine">❄ A freeze saves your streak on a missed day; earn one every 7th day.</div>`;
 }
 
 // ---------- THE CODEX: Controls and the Chronicle in one ----------
@@ -72,17 +72,26 @@ function codexKey(a) {
   return out.filter(x => x && x !== 'unbound');
 }
 function codexTabs() {
-  return `<div class="cx-tabs" role="tablist"><button class="${codexTab === 'moves' ? 'on' : ''}" data-t="moves" role="tab">MOVES &amp; LORE</button><button class="${codexTab === 'controls' ? 'on' : ''}" data-t="controls" role="tab">CONTROLS</button></div>`;
+  const t = (id, n) => `<button class="${codexTab === id ? 'on' : ''}" data-t="${id}" role="tab">${n}</button>`;
+  return `<div class="cx-tabs" role="tablist">${t('moves', 'MOVES')}${t('deeds', 'DEEDS')}${t('controls', 'CONTROLS')}</div>`;
 }
+// three pages, not one long scroll: the moves and their combos, the feats and deeds, and the controls
 function codexMovesHtml() {
   const kb = keysShowKb(), touch = !kb && !padShown();
   let h = `<div class="tm-pd">${touch ? 'Every move is a medallion on the thumb wheel at the bottom right.' : 'Each move with the ' + (kb ? 'key' : 'button') + ' that fires it. Change them on the CONTROLS tab.'}</div><div class="cx-moves">`;
   h += CODEX_MOVES.map(([a, n, d]) => { const ks = codexKey(a); return `<div class="cx-m"><b>${n}</b>${ks.length ? ks.map(k => `<span class="tm-cap">${k}</span>`).join('') : ''}<em>${a === 'move' && !touch && kb ? 'Or drag on a touch screen. ' : ''}${d}</em></div>`; }).join('') + '</div>';
-  let mv = movesHtml(); if (!kb) mv = mv.replace(/\s*\[[^\]]*\]/g, '');
-  h += '<div class="tm-ph cx-sub">COMBO MOVES</div><div class="tm-pd">Fire the moves in quick succession.</div>' + mv + featsHtml();
-  h += '<div class="tm-ph cx-sub">FROM THE FIELD</div><ul class="tm-tips">' + TIPS.map(t => `<li>${t}</li>`).join('') + '</ul>';
+  let mv = movesHtml(); if (typeof armsHtml === 'function') mv = mv.replace(armsHtml(), ''); // feats live on the DEEDS tab
+  if (typeof stableHtml === 'function') { const st = stableHtml(); if (st) mv = mv.replace(st, `<details class="cx-tips"><summary>THE WARHORSE</summary><div class="cx-fold">${st}</div></details>`); }
+  if (!kb) mv = mv.replace(/\s*\[[^\]]*\]/g, '');
+  // Parry is already a move above: the combos list starts at what chains
+  if (typeof document !== 'undefined' && document.createElement) {
+    try { const d = document.createElement('div'); d.innerHTML = mv; const m = d.querySelector && d.querySelector('.moves'); if (m && m.children && m.children[0] && /^Parry/.test(m.children[0].textContent || '')) { m.removeChild(m.children[0]); mv = d.innerHTML; } } catch (e) {}
+  }
+  h += '<div class="tm-ph cx-sub">COMBO MOVES</div><div class="tm-pd">Fire the moves in quick succession.</div>' + mv;
+  h += '<details class="cx-tips"><summary>FIELD TIPS</summary><ul class="tm-tips">' + TIPS.map(t => `<li>${t}</li>`).join('') + '</ul></details>';
   return h;
 }
+function codexDeedsHtml() { return (typeof armsHtml === 'function' ? armsHtml() : '') + featsHtml(); }
 renderMenu = (function (orig) {
   return function () {
     orig.apply(this, arguments);
@@ -91,6 +100,7 @@ renderMenu = (function (orig) {
     const it = MENU[menuIdx], p = $('menu-panel'); if (!it || it.id !== 'keys' || !p) return;
     const back = '<button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>';
     if (codexTab === 'moves') p.innerHTML = codexTabs() + codexMovesHtml() + back;
+    else if (codexTab === 'deeds') p.innerHTML = codexTabs() + codexDeedsHtml() + back;
     else p.innerHTML = codexTabs() + String(p.innerHTML).replace('<div class="tm-ph">CONTROLS</div>', '');
     if (p.querySelectorAll) {
       p.querySelectorAll('.cx-tabs button').forEach(b => { b.onclick = e => { if (e && e.stopPropagation) e.stopPropagation(); initAudio(); codexTab = b.dataset.t; panelFocus = true; subIdx = codexTab === 'controls' ? -1 : 0; keysCap = null; uiTone(620); renderMenu(); }; });
@@ -101,7 +111,7 @@ renderMenu = (function (orig) {
 })(renderMenu);
 menuKey = (function (orig) {
   return function (e) {
-    if (state === 'title' && !beginning && panelFocus && MENU[menuIdx] && MENU[menuIdx].id === 'keys' && codexTab === 'moves' && (e.code === 'ArrowRight' || e.code === 'KeyD')) { codexTab = 'controls'; subIdx = -1; uiTone(620); renderMenu(); return; }
+    if (state === 'title' && !beginning && panelFocus && MENU[menuIdx] && MENU[menuIdx].id === 'keys' && codexTab !== 'controls' && (e.code === 'ArrowRight' || e.code === 'KeyD')) { codexTab = codexTab === 'moves' ? 'deeds' : 'controls'; subIdx = codexTab === 'controls' ? -1 : 0; uiTone(620); renderMenu(); return; }
     return orig.apply(this, arguments);
   };
 })(menuKey);
@@ -341,7 +351,7 @@ function fgDelta(f, l) {
 function forgeHtml() {
   const r = fgReach(), pick = fgPick(), sel = panelFocus && subIdx >= 0 && subIdx < FORGE.length ? subIdx : fgPv;
   const allDone = FORGE.every(f => (meta[f.id] || 0) >= f.max);
-  const pn = pick >= 0 ? ` Smith's pick: <b>${FORGE[pick].name}</b>.` : '';
+  const pn = ''; // the pick is badged on its own row
   const purse = allDone ? 'Every masterwork is forged. Embers now pack provisions.' : (r.n ? `Enough for <b>${r.n}</b> temper${r.n > 1 ? 's' : ''} today.` : `<b>${r.next}</b> more embers to your next temper.`) + pn;
   const rows = FORGE.map((f, i) => {
     const l = meta[f.id] || 0, mx = l >= f.max, cost = f.cost(l), can = !mx && meta.embers >= cost, left = f.max - l;
@@ -357,11 +367,11 @@ function forgeHtml() {
   }).join('');
   const packed = PROVS.filter(v => meta.prov && meta.prov[v.id]);
   return `<div class="tm-ph">THE FORGE <span class="tm-bal" style="margin-left:auto">${SVG_EMBER}${meta.embers}</span></div>
-    <div class="fg-anvil"><canvas id="fg-cv" width="150" height="160" aria-label="Your hero at the anvil"></canvas><div class="us-r"><div class="fg-k">YOUR NEXT HUNT STARTS WITH</div><div class="us-sheet fg-sheet" id="fg-sheet">${fgSheet(sel)}</div><div class="fg-purse">${purse}</div></div></div>
+    <div class="fg-anvil"><canvas id="fg-cv" width="150" height="160" aria-label="Your hero at the anvil"></canvas><div class="us-r"><div class="fg-k">NEXT HUNT STARTS WITH</div><div class="us-sheet fg-sheet" id="fg-sheet">${fgSheet(sel)}</div><div class="fg-purse">${purse}</div></div></div>
     <div class="tm-forge">${rows}</div>
-    <div class="tm-ph" style="margin-top:18px;font-size:15px">PACK FOR THE NEXT HUNT</div><div class="tm-pd">Provisions ride out with your next new hunt only, then they're spent.${packed.length ? ` <b style="color:var(--gold)">Packed: ${packed.map(v => v.icon).join(' ')}</b>` : ''}</div>
+    <div class="tm-ph" style="margin-top:18px;font-size:15px">PROVISIONS</div><div class="tm-pd">For your next new hunt only.${packed.length ? ` <b style="color:var(--gold)">Packed: ${packed.map(v => v.icon).join(' ')}</b>` : ''}</div>
     <div class="tm-forge">${provs}</div>
-    <div class="tm-pd" style="margin:16px 0 6px">${storageOK ? '✔ Tempers save in this browser.' : '⚠ This viewer blocks saving.'} </div><div class="tm-xfer"><button class="tm-buy" id="tm-saves">💾 SAVE &amp; LOAD</button></div>
+    ${storageOK ? '' : '<div class="tm-pd" style="margin:16px 0 6px">⚠ This viewer blocks saving.</div>'}<div class="tm-xfer"><button class="tm-buy" id="tm-saves">💾 SAVE &amp; LOAD</button></div>
     <button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>`;
 }
 function fgPreview(i) { fgPv = i; const sh = $('fg-sheet'); if (sh) sh.innerHTML = fgSheet(i); }

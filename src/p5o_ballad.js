@@ -85,7 +85,7 @@ function balladEpithet(final) {
   if (wave >= 3) return 'the Stubborn';
   return final ? 'the Brief' : 'the Untested';
 }
-function balladTitle() { return ballad ? `${ballad.first} ${balladEpithet()}` : ''; }
+function balladTitle() { return ballad ? `${ballad.first} ${ballad.epithet || balladEpithet()}` : ''; } // once fallen, the name sealed at death everywhere
 
 // --- hooks ---
 resetGame = (function (orig) { return function () { ballad = newBallad(); bw = null; return orig.apply(this, arguments); }; })(resetGame); // resetGame() itself starts wave 1
@@ -215,3 +215,5 @@ renderMenu = (function (orig) {
     return orig.apply(this, arguments);
   };
 })(renderMenu);
+// rising again un-seals the death name: the song goes on
+riseAgain = (function (orig) { return function () { const r = orig.apply(this, arguments); if (ballad && state === 'play') ballad.epithet = null; return r; }; })(riseAgain);

@@ -115,7 +115,7 @@ function scrollPanelHtml() {
     ? `✔ Progress saves itself in this browser${scrollSafe ? ', protected from clean-up' : ''}. A save scroll is your backup and carries everything to another device.`
     : '⚠ This viewer can\'t keep saves. Save a scroll before you close it, then load it next time.';
   return `<div class="tm-ph">SAVE &amp; LOAD</div><div class="tm-pd">${status}</div>
-    <div class="tm-brief"><div class="tm-stat"><b>${s ? 'WAVE ' + s.w : '—'}</b><span>SAGA WAITING</span></div><div class="tm-stat"><b>${last ? agoText(last) : 'never'}</b><span>LAST SCROLL</span></div></div>
+    <div class="tm-pd sv-last">Last saved to a file: <b>${last ? agoText(last) : 'never'}</b></div>
     <div class="tm-xfer" style="margin-top:14px"><button class="tm-buy saga-go" id="scr-save">💾 SAVE TO FILES</button><button class="tm-buy saga-go" id="scr-load">📂 LOAD SAVE FILE</button><input type="file" id="scr-fin" accept=".json,.txt,application/json,text/plain" style="display:none"></div>
     <span id="scr-msg" class="saga-msg"></span>
     <div class="tm-pd" style="margin-top:10px">${scrollTouch() ? 'Tip: save to iCloud Drive and the file follows you to every device.' : 'To load, pick the file or drop it onto this window.'}</div>

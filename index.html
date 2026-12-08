@@ -358,6 +358,11 @@
   /* the phone CTA on THE PIT */
   #tm-go.pit { background: linear-gradient(180deg, #c2255c, #6b0f2e); color: #ffe3ec; border-color: #ff8fab; box-shadow: 0 0 24px rgba(230,50,100,0.45); }
   @media (max-width: 960px), (pointer: coarse) { .pit-acts #pit-go { display: none; } .pit-acts #pit-share { flex: 1; } }
+  /* phone menu tiles: two to a row, so the labels must fit on one line */
+  @media (max-width: 480px) { #menu-list { display: grid; grid-template-columns: 1fr 1fr; } #menu-list .tm-item:first-child, #menu-list .tm-item:last-child:nth-child(even) { grid-column: 1 / -1; } #menu-list .tm-item { padding-left: 26px; padding-right: 6px; min-width: 0; } #menu-list .tm-cur { left: 8px; width: 12px; height: 12px; margin-top: -6px; } #menu-list .tm-lab { font-size: 12.5px; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+  /* the sticky CONTINUE already does it on phones and tablets */
+  @media (max-width: 960px), (pointer: coarse) { #saga-go { display: none; } #saga-go + * {} .tm-xfer:has(> #saga-go) { display: none; } }
+  .saga-sum { font-style: normal; font-size: 12px; letter-spacing: .04em; color: #b5a995; }
   /* THE PIT: the descent card */
   .pit-top { display: flex; gap: 10px; align-items: stretch; margin: 4px 0 10px; }
   .pt-best { flex: 1; padding: 12px 14px; background: radial-gradient(120% 120% at 0% 100%, rgba(194,37,92,0.28), transparent 60%), rgba(0,0,0,0.35); border-left: 3px solid #e64980; }
@@ -380,7 +385,9 @@
   @media (max-width: 520px) { .pit-floor li { grid-template-columns: 30px 1fr auto; } .pit-floor li i { grid-row: 1; grid-column: 1; } .pit-floor li b { grid-row: 1; grid-column: 2; } .pit-floor li u { grid-row: 1; grid-column: 3; } .pit-floor li span { grid-row: 2; grid-column: 2 / 4; margin-top: -4px; } }
   .pit-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; } .pit-rules span { padding: 7px 9px; font-size: 11.5px; line-height: 1.3; color: #c9bda8; background: rgba(0,0,0,0.28); border: 1px solid #3a2e2a; }
   .pit-bonus { margin-top: 10px; font-size: 10px; letter-spacing: 0.2em; color: #ffd76a; text-align: center; }
-  .pit-acts { margin-top: 12px; } .pit-fine { font-size: 11px; margin: 0; }
+  .sl-fn { white-space: nowrap; }
+  .pit-acts { margin-top: 12px; } .pit-fine { font-size: 11px; margin: 0; } #pit-msg:empty { min-height: 0 !important; margin: 0 !important; }
+  @media (max-width: 960px), (pointer: coarse) { .pit-acts:not(:has(#pit-share)) { display: none; } }
   @media (max-width: 520px) { .pit-lad li { grid-template-columns: 30px 1fr auto; } .pit-lad li span { grid-column: 2 / 4; margin-top: -4px; } .pit-rules span { font-size: 11px; padding: 6px 7px; } .pt-best b { font-size: 22px; } }
   /* THE CODEX */
   .cx-tabs { display: flex; gap: 0; margin: -4px 0 14px; border-bottom: 1px solid rgba(255,215,106,0.25); }
@@ -390,6 +397,7 @@
   .cx-m { padding: 9px 11px; background: rgba(0,0,0,0.3); border-left: 2px solid var(--ember); } .cx-m b { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bone); margin-right: 6px; } .cx-m .tm-cap { margin: 0 4px 0 0; font-size: 10px; }
   .cx-m em { display: block; margin-top: 4px; font-family: Georgia, serif; font-size: 12px; line-height: 1.35; color: #a89c88; }
   .cx-sub { margin-top: 18px; font-size: 14px; }
+  .cx-tips { margin-top: 16px; border: 1px solid var(--bk-bd, rgba(255,179,71,.22)); border-radius: 8px; background: rgba(0,0,0,.25); } .cx-tips summary { cursor: pointer; padding: 12px 14px; font: 700 12px/1 var(--serif); letter-spacing: .22em; color: #e8c98a; list-style: none; } .cx-tips summary::-webkit-details-marker { display: none; } .cx-tips summary::after { content: "▾"; float: right; color: #c9a227; } .cx-tips[open] summary::after { content: "▴"; } .cx-tips .tm-tips { margin: 0 14px 12px; } .cx-fold { padding: 0 10px 10px; }
   @media (max-width: 520px) { .cx-moves { grid-template-columns: 1fr 1fr; gap: 6px; } .cx-m { padding: 8px 9px; } .cx-m em { font-size: 11px; } .cx-tabs button { letter-spacing: 0.14em; font-size: 11px; } }
   /* the merchant's counter: the hero as they stand, above the wares */
   .counter { display: flex; align-items: center; gap: 10px; width: min(560px, 100%); margin-top: 2px; padding: 4px 10px 4px 2px; background: rgba(0,0,0,0.32); border: 1px solid #3a2e2a; }
@@ -412,7 +420,7 @@
   #go-cv { width: 112px; height: 80px; flex: none; }
   .go-hd { flex: 1; min-width: 0; } .go-hd .go-kick { margin-bottom: 2px; } #gameover-modal .go-hd #go-title { margin: 0; font-size: clamp(19px, 5.6vw, 30px); line-height: 1.1; text-align: left; white-space: normal; }
   #go-epi { font-family: Georgia, serif; font-style: italic; font-size: 13px; color: #c9bda8; margin-top: 3px; } #go-epi b { font-style: normal; color: var(--gold); }
-  @media (min-width: 700px) { #gameover-modal .go-hd #go-title { white-space: nowrap; } #go-cv { width: 140px; height: 100px; } }
+  @media (min-width: 700px) { #gameover-modal .go-hd #go-title { font-size: 26px; } #go-cv { width: 140px; height: 100px; } }
   .go-tabs { display: flex; width: min(440px, 100%); margin: 0 0 10px; border-bottom: 1px solid rgba(255,179,71,0.3); }
   .go-tabs button { flex: 1; padding: 10px 6px 9px; font-family: var(--serif); font-weight: 800; font-size: 12px; letter-spacing: 0.2em; color: #8d8272; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; touch-action: manipulation; }
   .go-tabs button.on { color: var(--gold); border-bottom-color: #ff6b35; text-shadow: 0 0 10px rgba(255,120,40,0.5); }
@@ -434,7 +442,7 @@
   .us-r { flex: 1; min-width: 0; }
   .us-sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; }
   .us-c { display: flex; align-items: baseline; gap: 4px; font-size: 12px; color: #d6cbb8; white-space: nowrap; transition: color .2s; }
-  .us-c small { font-size: 8.5px; letter-spacing: .18em; color: #8d8272; } .us-c b { font-weight: 800; }
+  .us-c small { font-size: 9.5px; letter-spacing: .18em; color: #8d8272; } .us-c b { font-weight: 800; }
   .us-c i { font-style: normal; color: #69db7c; font-weight: 800; display: none; } .us-c.up i { display: inline; } .us-c.up { color: #fff; } .us-c.up b { color: #8d8272; text-decoration: line-through; text-decoration-color: rgba(255,255,255,.3); font-weight: 600; }
   .us-build { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; align-items: center; } .us-build .ub { font-size: 12px; } .us-build:empty { display: none; }
   .us-hp { height: 4px; margin-top: 5px; background: #1d1014; } .us-hp i { display: block; height: 100%; background: linear-gradient(90deg, #a51d2d, #ff6b6b); }
@@ -442,7 +450,7 @@
   .bc-delta { width: 100%; margin: 8px 0 2px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; background: rgba(0,0,0,0.35); border-left: 2px solid var(--cc); text-align: left; font-family: var(--serif); }
   .bc-delta span { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #a89c88; } .bc-delta span b { color: #fff; font-weight: 800; white-space: nowrap; } .bc-delta span b em { font-style: normal; color: #8d8272; font-weight: 600; } .bc-delta span b i { font-style: normal; color: #69db7c; }
   @media (max-width: 600px) { #card-container .card .bc-delta { grid-column: 2; margin: 6px 0 0; } #card-container .card .bc-pips, #card-container .card .bc-rank { grid-column: 2; } }
-  @media (max-width: 520px) { .us-sheet { gap: 3px 6px; } .us-c { font-size: 11px; } .us-c small { font-size: 8px; letter-spacing: .1em; } }
+  @media (max-width: 520px) { .us-sheet { gap: 3px 6px; } .us-c { font-size: 11px; } .us-c small { font-size: 9px; letter-spacing: .08em; } }
   /* the pause screen: the war tent (hero, war sheet, how the run stands) and an honest way out */
   .modal#pause-modal { justify-content: flex-start; padding-bottom: 0; } #pause-modal > * { flex-shrink: 0; }
   #pause-modal h2 { margin-bottom: 0; }
@@ -450,7 +458,7 @@
   #pz-camp { width: min(460px, 100%); display: flex; flex-direction: column; gap: 6px; } #pz-camp:empty { display: none; }
   #pz-camp .counter { width: 100%; } #pz-camp .us { border-top-color: #6b5a3c; }
   .pz-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-  .pz-chips span { padding: 6px 4px; background: rgba(0,0,0,0.32); border: 1px solid #3a2e2a; text-align: center; } .pz-chips b { display: block; font-size: 15px; color: var(--gold); } .pz-chips small { font-size: 8.5px; letter-spacing: .16em; color: #8d8272; }
+  .pz-chips span { padding: 6px 4px; background: rgba(0,0,0,0.32); border: 1px solid #3a2e2a; text-align: center; } .pz-chips b { display: block; font-size: 15px; color: var(--gold); } .pz-chips small { font-size: 9.5px; letter-spacing: .16em; color: #8d8272; }
   .pz-chips span.hot b { color: #ff8a5c; } .pz-chips { margin-bottom: 10px; }
   #pause-note { margin: 10px 0 8px; font-size: 13px; max-width: 460px; }
   .pz-dock { position: sticky; bottom: 0; z-index: 4; width: calc(100% + 40px); margin: auto -20px 0; padding: 14px 16px max(10px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; background: linear-gradient(0deg, #0b070d 80%, rgba(11,7,13,0)); }
@@ -489,7 +497,7 @@
   #ws-cv { width: 76px; height: 84px; flex: none; } .ws-r { flex: 1; min-width: 0; }
   .ws-next { font-size: 12.5px; font-weight: 800; letter-spacing: .06em; color: var(--bone); margin-bottom: 6px; } .ws-hp { width: 100%; }
   @media (pointer: coarse) { .rl-key { display: none; } } body.inp-touch .rl-key { display: none; }
-  @media (max-width: 520px) { .muster { grid-template-columns: 42% minmax(0, 1fr); gap: 4px 8px; padding-right: 8px; } .ms-nm { font-size: 16px; } .ms-ds { font-size: 11px; } .tm-st { grid-template-columns: 44px 1fr; } .ms-arr { width: 28px; } }
+  @media (max-width: 520px) { .muster { grid-template-columns: 42% minmax(0, 1fr); gap: 4px 8px; padding-right: 8px; } .ms-nm { font-size: 16px; } .ms-ds { font-size: 11px; } .tm-st { grid-template-columns: 50px 1fr; } .tm-st span { letter-spacing: .06em; } .ms-arr { width: 28px; } }
   .tm-stat { padding: 10px 12px; background: rgba(0,0,0,0.3); border-left: 2px solid var(--ember); } .tm-stat b { display: block; font-size: 20px; color: var(--gold); letter-spacing: 0.05em; } .tm-stat span { font-size: 10px; letter-spacing: 0.25em; color: #8d8272; }
   .tm-foot { margin-top: auto; padding-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11px; letter-spacing: 0.2em; color: #8d8272; }
   .tm-foot b { color: var(--gold); }
@@ -708,7 +716,7 @@
   @media (prefers-reduced-motion: reduce) { #go-card { animation: none; } }
   #gameover-stats { margin: 8px 0 6px; font-size: 13px; }
   #gameover-stats:empty { display: none; }
-  .go-txt { background: none; border: none; color: #8fb8e0; font-family: Georgia, serif; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 10px; min-height: 44px; }
+  .go-txt { background: rgba(0,0,0,.25); border: 1px solid rgba(255,179,71,.35); border-radius: 6px; color: var(--ember2); font: 700 11px/1 var(--serif); letter-spacing: .16em; cursor: pointer; padding: 10px 16px; min-height: 40px; margin: 4px auto 10px; display: block; }
 
   /* ======================= COACHED FIRST HUNT ======================= */
   #coach { position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 118px); transform: translate(-50%, 0); z-index: 20; display: none; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; width: min(440px, calc(100vw - 24px)); font-family: var(--serif); }
@@ -746,7 +754,7 @@
   @keyframes bcChosen { 40% { transform: translateY(-14px) scale(1.07); box-shadow: 0 0 0 2px var(--cc), 0 0 60px 10px color-mix(in srgb, var(--cc) 70%, transparent); filter: brightness(1.35); } 100% { transform: translateY(-14px) scale(1.07); box-shadow: 0 0 0 2px var(--cc), 0 0 60px 10px color-mix(in srgb, var(--cc) 70%, transparent); filter: brightness(1.2); } }
   @keyframes bcSpurn { to { opacity: 0; transform: translateY(40px) scale(.9); filter: grayscale(1); } }
   .bc-key { position: absolute; top: 8px; left: 10px; font-family: var(--serif); font-size: 11px; color: color-mix(in srgb, var(--cc) 80%, #fff); opacity: .6; }
-  .bc-cat { position: absolute; top: 9px; right: 10px; font-family: var(--serif); font-size: 8.5px; letter-spacing: .25em; color: var(--cc); }
+  .bc-cat { position: absolute; top: 9px; right: 10px; font-family: var(--serif); font-size: 9.5px; letter-spacing: .25em; color: var(--cc); }
   .bc-sig { width: 78px; height: 78px; flex: none; margin: 8px 0 14px; display: flex; align-items: center; justify-content: center; font-size: 38px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--cc) 35%, #1a1020), #0c080e 70%); box-shadow: 0 0 0 1px color-mix(in srgb, var(--cc) 60%, transparent), 0 0 0 5px rgba(12,8,14,.8), 0 0 0 6px color-mix(in srgb, var(--cc) 30%, transparent), 0 0 26px color-mix(in srgb, var(--cc) 40%, transparent); }
   #card-container .card .card-title { font-size: 17px; margin-bottom: 8px; }
   #card-container .card .card-desc { font-size: 13.5px; flex: 1; }
@@ -881,7 +889,7 @@
   .bl-title { margin: 4px 0 0; font-size: 21px; line-height: 1.2; text-align: center; color: #3a1608; font-weight: 700; }
   .bl-orn { text-align: center; color: #9a2a18; font-size: 16px; margin: 2px 0 8px; }
   #go-ballad .bl-v, #go-ballad .bl-gap { margin: 0 0 9px; font-size: 14px; line-height: 1.5; font-style: italic; color: #2b1a0e; opacity: 1; text-shadow: none; max-width: none; }
-  .bl-v i { display: block; font-style: normal; font-size: 8.5px; letter-spacing: .28em; color: #9a6a2a; text-transform: uppercase; }
+  .bl-v i { display: block; font-style: normal; font-size: 9.5px; letter-spacing: .28em; color: #9a6a2a; text-transform: uppercase; }
   .bl-cap { float: left; font-size: 46px; line-height: .9; margin: 14px 6px 0 0; color: #a41e12; font-style: normal; font-weight: 700; text-shadow: 1px 1px 0 #d9a441; }
   #go-ballad .bl-death { color: #5a1208; }
   .bl-death i { color: #a41e12; }
@@ -908,8 +916,8 @@
   #wt::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,215,106,0.16) 1px, transparent 1.4px); background-size: 16px 16px; pointer-events: none; }
   .wt-reach { position: absolute; bottom: -150px; width: 420px; height: 420px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255,190,80,0.2), rgba(255,190,80,0.07) 55%, transparent 70%); border: 1px dashed rgba(255,215,106,0.3); }
   .wt-reach.l { left: -150px; } .wt-reach.r { right: -150px; }
-  .wt-reach span { position: absolute; top: 64px; font: italic 11px Georgia, serif; color: rgba(255,232,181,0.55); letter-spacing: .08em; }
-  .wt-reach.l span { left: 180px; } .wt-reach.r span { right: 180px; }
+  .wt-reach span { position: absolute; top: -20px; font: italic 11px Georgia, serif; color: rgba(255,232,181,0.55); letter-spacing: .08em; }
+  .wt-reach.l span { left: 175px; } .wt-reach.r span { right: 175px; }
   .wt-plate { position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 56px); transform: translateX(-50%); width: min(420px, calc(100vw - 20px)); padding: 12px 14px 14px; box-sizing: border-box; text-align: center; color: #fff3d6; font-family: var(--serif); background: linear-gradient(180deg, rgba(48,34,22,0.97), rgba(22,15,10,0.97)); border: 1px solid rgba(255,215,106,0.5); border-radius: 10px; box-shadow: 0 14px 30px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,240,200,0.18); }
   .wt-plate h3 { margin: 0; font-size: 15px; letter-spacing: .32em; color: #ffd76a; text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
   .wt-plate p { margin: 3px 0 10px; font: italic 12px Georgia, serif; color: #cbbfae; min-height: 15px; }
@@ -965,9 +973,9 @@
   #relic-modal .rl-ico { font-size: 34px; margin: 6px 0 2px; filter: drop-shadow(0 0 10px var(--rc)); }
   #relic-modal .rl-rar { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--rc); }
   #relic-modal .rl-name { font-size: 17px; color: #fff3dc; margin: 2px 0 8px; }
-  #relic-modal ul { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 1.55; color: #f1e4d4; font-family: system-ui, sans-serif; }
+  #relic-modal ul { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 1.55; color: #f1e4d4; font-family: Georgia, serif; }
   #relic-modal .rl-leg { color: #ffa94d; font-size: 12px; }
-  #relic-modal .rl-diff { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,.15); display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: center; font: 600 11px system-ui, sans-serif; }
+  #relic-modal .rl-diff { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,.15); display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: center; font: 600 11px Georgia, serif; }
   #relic-modal .rl-diff .up { color: #69db7c; } #relic-modal .rl-diff .dn { color: #ff8787; }
   #relic-modal .rl-btns { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
   #relic-modal .rl-keep { font-family: var(--serif); letter-spacing: .12em; font-size: 12px; padding: 10px 18px; color: #f1e4d4; background: rgba(30,12,18,.8); border: 1px solid #6a3a40; border-radius: 4px; touch-action: manipulation; }
@@ -1015,6 +1023,10 @@
   #pit-shop .ps-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 8px 0; padding: 10px 14px; text-align: left; font-family: inherit; color: #f4e9d4; background: linear-gradient(90deg, rgba(60,40,18,0.55), rgba(0,0,0,0.35)); border: 1px solid #6b5a3a; cursor: pointer; touch-action: manipulation; }
   #pit-shop .ps-row b { display: block; font-size: 15px; letter-spacing: 0.04em; } #pit-shop .ps-row small { color: #b8ac98; font-size: 12px; }
   #pit-shop .ps-row em { margin-left: auto; font-style: normal; font-weight: 800; color: #ffd76a; white-space: nowrap; }
+  #pit-shop:has(.ps-bar)::before { display: none; }
+  #pit-shop .ps-bar { width: calc(100% + 32px); margin: 0 -16px 10px; } #pit-shop .ps-wrap:has(.ps-bar) { padding-top: 0; }
+  #pit-shop .ps-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-style: normal; font-size: 22px; border-radius: 8px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,179,71,.25); }
+  #pit-shop .ps-go.btn-restart { color: #2a0c04; background: linear-gradient(180deg, #ffd76a, #ff9a3c 55%, #c2410c); letter-spacing: .2em; font-family: var(--serif); }
   #pit-shop .ps-row.off { opacity: 0.45; cursor: default; } #pit-shop .ps-row:not(.off):hover { border-color: #ffd76a; }
   #pit-shop .ps-go { margin-top: 14px; width: 100%; min-height: 52px; font-family: inherit; font-weight: 800; letter-spacing: 0.16em; color: #1a0f05; background: linear-gradient(180deg, #ffd76a, #c9901a); border: 0; cursor: pointer; touch-action: manipulation; }
   details.pz { margin: 0 0 8px; } details.pz summary { cursor: pointer; list-style: none; padding: 9px 12px; font: 700 12px Georgia, serif; letter-spacing: 0.2em; color: #e6d8b8; background: rgba(40,34,26,0.7); border: 1px solid #6b5a3c; border-radius: 4px; touch-action: manipulation; } details.pz summary::-webkit-details-marker { display: none; } details.pz summary::after { content: ' ▾'; } details.pz[open] summary::after { content: ' ▴'; } details.pz[open] summary { margin-bottom: 6px; }
@@ -1042,7 +1054,7 @@
   .bk-crest { justify-self: start; position: relative; width: 42px; height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 6px; background: linear-gradient(180deg, #ffd76a, #9a5a1c); clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); font-family: var(--serif); }
   .bk-crest::before { content: ''; position: absolute; inset: 2px; background: linear-gradient(180deg, #3a2618, #160e10); clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); }
   .bk-crest small, .bk-crest b { position: relative; line-height: 1; }
-  .bk-crest small { font-size: 7px; letter-spacing: .18em; color: #c9a87a; }
+  .bk-crest small { font-size: 8px; letter-spacing: .18em; color: #c9a87a; }
   .bk-crest b { font-size: 18px; color: var(--gold); margin-top: 1px; }
   .bk-crest.drag { background: linear-gradient(180deg, #ff9d6a, #8a1a10); } .bk-crest.drag b { color: #ffb08a; }
   .bk-mid { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
@@ -1050,7 +1062,7 @@
   .bk-bar h2, .bk-bar #up-title { margin: 0; font-size: clamp(17px, 5.6vw, 32px); line-height: 1.08; letter-spacing: .08em; overflow-wrap: anywhere; }
   .bk-purse, .bk-bar .mc-gold { justify-self: end; display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 6px; border: 1px solid rgba(255,215,106,0.38); border-radius: 999px; background: rgba(0,0,0,0.45); box-shadow: inset 0 0 10px rgba(255,150,40,0.14); font-family: var(--serif); color: var(--gold); white-space: nowrap; }
   .bk-purse svg, .bk-bar .mc-gold svg { width: 15px; height: 15px; } .bk-purse b, .bk-bar .mc-gold b { font-size: 15px; }
-  .bk-purse small, .bk-bar .mc-gold span { font-size: 8.5px; letter-spacing: .18em; color: #b8a77a; }
+  .bk-purse small, .bk-bar .mc-gold span { font-size: 9.5px; letter-spacing: .18em; color: #b8a77a; }
   .bk-rule { position: relative; display: block; width: min(520px, 100%); height: 1px; margin: 9px 0 7px; background: linear-gradient(90deg, rgba(255,215,106,0), rgba(255,215,106,0.55) 30%, rgba(255,215,106,0.55) 70%, rgba(255,215,106,0)); }
   .bk-rule em { position: absolute; left: 50%; top: -7px; transform: translateX(-50%); padding: 0 8px; background: var(--bk-ink); font-style: normal; font-size: 11px; line-height: 14px; color: var(--ember2); }
   .bk-rail { display: flex; list-style: none; margin: 0; padding: 0; width: min(440px, 100%); }
@@ -1140,7 +1152,7 @@
   .ms-arms small { font: italic 10px Georgia, serif; letter-spacing: 0; color: #9d8f7c; overflow: hidden; text-overflow: ellipsis; }
   .ms-arms:hover { border-color: #ffd76a; box-shadow: 0 0 12px rgba(255,170,60,.35); }
   #arms-ov { z-index: 60; touch-action: pan-y; }
-  .ar-wrap { width: min(760px, 94vw); margin: auto; padding: 18px 0 max(16px, env(safe-area-inset-bottom)); }
+  .ar-wrap { width: min(760px, 100%); margin: auto; padding: 18px 0 max(16px, env(safe-area-inset-bottom)); }
   .ar-kick { font: 700 11px/1 Georgia, serif; letter-spacing: .3em; color: #d9a441; margin-bottom: 6px; }
   .ar-main { display: flex; gap: 22px; align-items: flex-start; text-align: left; margin-top: 8px; }
   .ar-prev { flex: 0 0 220px; text-align: center; padding: 12px; border: 1px solid rgba(217,164,65,.35); border-radius: 12px; background: radial-gradient(ellipse at 50% 30%, rgba(255,150,60,.16), rgba(0,0,0,.35)); }
@@ -1186,7 +1198,7 @@
   .ph-catch { position: absolute; inset: 0; pointer-events: auto; touch-action: none; cursor: grab; }
   .ph-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, #000 120%); opacity: 0; transition: opacity .3s; }
   .ph-frame { position: absolute; inset: 12px; border: 3px solid #d9a441; outline: 1px solid rgba(255,230,170,.45); outline-offset: -9px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
-  .ph-frame span { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 18px; background: linear-gradient(180deg, rgba(30,14,8,.92), rgba(10,5,3,.92)); border: 1px solid #d9a441; color: #f3e3c0; font: italic 14px/1.2 Georgia, serif; white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis; }
+  .ph-frame span { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 18px; background: linear-gradient(180deg, rgba(30,14,8,.92), rgba(10,5,3,.92)); border: 1px solid #d9a441; color: #f3e3c0; font: italic 14px/1.2 Georgia, serif; width: max-content; max-width: 88%; text-align: center; }
   .ph-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
   .ph-flash.go { animation: phFlash .45s ease-out; }
   @keyframes phFlash { 0% { opacity: .9; } 100% { opacity: 0; } }
@@ -1208,11 +1220,11 @@
   #go-replay { width: min(460px, 92vw); margin: 4px auto 14px; }
   .rp-k { display: flex; align-items: center; gap: 8px; font: 700 10px/1 Georgia, serif; letter-spacing: .26em; color: #ff8a8a; margin-bottom: 6px; text-align: left; }
   .rp-k i { width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; animation: rpBlink 1s steps(2) infinite; }
-  .rp-k span { margin-left: auto; font: italic 10px Georgia, serif; letter-spacing: 0; color: #8d8070; }
+  .rp-k span { font: italic 11px Georgia, serif; letter-spacing: 0; color: #8d8070; }
   #rp-cv { display: block; width: 100%; height: auto; border-radius: 8px; border: 2px solid rgba(217,164,65,.6); box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 24px rgba(160,20,20,.25); cursor: pointer; background: #000; }
-  .rp-save { flex: none; padding: 5px 9px; border: 1px solid rgba(255,179,71,.45); border-radius: 4px; background: rgba(0,0,0,.35); color: var(--ember2); font: 700 9px/1 var(--serif); letter-spacing: .16em; cursor: pointer; } .rp-save:disabled { opacity: .45; } .rp-k span + .rp-save { margin-left: 8px; }
+  .rp-save { flex: none; margin-left: auto; min-height: 30px; padding: 6px 11px; border: 1px solid rgba(255,179,71,.45); border-radius: 4px; background: rgba(0,0,0,.35); color: var(--ember2); font: 700 10px/1 var(--serif); letter-spacing: .16em; cursor: pointer; } .rp-save:disabled { opacity: .45; }
   .rp-dock:empty, .rp-dock:has(#rp-msg:empty) { display: none; }
-  @media (max-width: 720px) { .fg-r:not(.hi) .fmw:not(.on) .fmw-d { display: none; } }
+  @media (max-width: 720px) { .fg-r:not(.hi) .fmw:not(.on) .fmw-d { display: none; } .fg-r:not(.hi):not(:has(.fg-rec)) .fmw:not(.on) { display: none; } }
   @media (max-width: 520px) {
     .pit-lad .pl-h em, .pit-floor .pl-h em, .pit-floor li span { display: none; }
     .pit-lad li { grid-template-columns: 30px auto 1fr; padding: 5px 0; } .pit-lad li span { grid-column: auto; margin: 0; text-align: right; font-size: 11px; line-height: 1.2; }
@@ -1337,7 +1349,7 @@
 <div class="modal" id="pit-shop"></div>
 <div class="modal" id="merchant-modal">
   <div class="mc-top">
-    <h2>TRAVELLING MERCHANT</h2>
+    <h2>THE MERCHANT</h2>
     <div class="mc-gold"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="#ffd76a" stroke="#8a5a10" stroke-width="1.5"/><circle cx="10" cy="10" r="5" fill="none" stroke="#c9901a" stroke-width="1.2"/></svg><b id="shop-gold">0</b><span>GOLD</span></div>
   </div>
   <p class="mc-blurb">Hired blades and brews last a few waves, then they're gone.</p>
@@ -1361,7 +1373,7 @@
     <figure id="go-legend"><canvas id="go-card" width="1080" height="1350"></canvas><figcaption>TAP YOUR LEGEND CARD TO SHARE IT</figcaption></figure>
     <div id="go-ballad"></div>
     <p id="gameover-stats"></p>
-    <button class="go-txt" id="go-link">💾 Save progress to Files · play on another device</button>
+    <button class="go-txt" id="go-link">💾 SAVE TO FILES</button>
     <div class="tm-pd" id="go-code-note" style="margin:6px 0 4px;max-width:420px">Your progress can't be stored in some viewers. Save to Files above, or copy this save code into Notes and load it from SAVE &amp; LOAD next time:</div>
     <textarea id="go-code" rows="2" readonly style="width:min(420px,86vw);background:rgba(0,0,0,0.4);color:#cbbfae;border:1px solid #4a3d3a;font-family:monospace;font-size:10px;padding:6px;resize:none;user-select:text;-webkit-user-select:text;margin-bottom:6px"></textarea>
     <button class="go-sec" id="go-copy" style="margin-bottom:14px">COPY SAVE CODE</button>
@@ -2005,7 +2017,7 @@ function riseAgain() {
 function renderRiseBtn() {
   const b = $('again-btn'); if (!b) return;
   b.innerHTML = canPayRise() ? `RISE AGAIN<small>${riseCost()} GOLD</small><span class="kb">ENTER</span>` : `RISE AGAIN<small>WEAKENED</small><span class="kb">ENTER</span>`;
-  const n = $('go-rise-note'); if (n) n.textContent = canPayRise() ? `Back where you fell, at half health.` : `Not enough gold (${riseCost()} needed). Rise anyway with no gold and -15% damage and max HP for the rest of this run.`;
+  const n = $('go-rise-note'); if (n) n.textContent = canPayRise() ? `Back where you fell, at half health.` : `Short of ${riseCost()} gold: rise with −15% damage and max HP.`;
 }
 
 function generateEnvironment() {
@@ -5240,7 +5252,7 @@ function drawRareIndicator() {
   ctx.fillStyle = e.fleeing ? '#ffd43b' : '#e9ecef'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-8, -12); ctx.lineTo(-3, 0); ctx.lineTo(-8, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
-  ctx.font = "900 15px 'Segoe UI', sans-serif"; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+  ctx.font = "700 15px Georgia, serif"; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
   ctx.strokeText('★', x - Math.cos(a) * 20, y - Math.sin(a) * 20 + 5); ctx.fillStyle = '#f8f9fa'; ctx.fillText('★', x - Math.cos(a) * 20, y - Math.sin(a) * 20 + 5);
 }
 
@@ -6421,7 +6433,7 @@ function renderFallRecap() {
   const L = fall.last, max = Math.max(1, ...fall.rows.map(r => r.d));
   const bars = fall.rows.map(r => `<div class="gf-row"><span class="gf-n">${r.n}${r.hits > 1 ? ` <i>×${r.hits}</i>` : ''}</span><span class="gf-bar"><b style="width:${Math.max(6, Math.round(r.d / max * 100))}%"></b></span><span class="gf-d">${r.d}</span></div>`).join('');
   box.innerHTML = `<div class="gf-head"><span class="gf-skull">☠</span><span><em>KILLING BLOW</em><strong>${L.n}</strong></span><span class="gf-dmg">${L.d}<i>DMG</i></span></div>`
-    + (fall.rows.length ? `<div class="gf-cap">LAST ${HURT_WIN} SECONDS · ${fall.total} DAMAGE TAKEN</div>${bars}` : '')
+    + (fall.rows.length > 1 ? `<div class="gf-cap">LAST ${HURT_WIN} SECONDS · ${fall.total} DAMAGE TAKEN</div>${bars}` : '')
     + (fall.nem ? `<div class="gf-nemline">${fall.nem}</div>` : '')
     + `<div class="gf-tip"><em>FIELD LESSON</em>${FALL_LESSON[fall.worst.k] || FALL_LESSON.other}</div>`;
 }
@@ -7016,7 +7028,7 @@ function balladEpithet(final) {
   if (wave >= 3) return 'the Stubborn';
   return final ? 'the Brief' : 'the Untested';
 }
-function balladTitle() { return ballad ? `${ballad.first} ${balladEpithet()}` : ''; }
+function balladTitle() { return ballad ? `${ballad.first} ${ballad.epithet || balladEpithet()}` : ''; } // once fallen, the name sealed at death everywhere
 
 // --- hooks ---
 resetGame = (function (orig) { return function () { ballad = newBallad(); bw = null; return orig.apply(this, arguments); }; })(resetGame); // resetGame() itself starts wave 1
@@ -7146,6 +7158,8 @@ renderMenu = (function (orig) {
     return orig.apply(this, arguments);
   };
 })(renderMenu);
+// rising again un-seals the death name: the song goes on
+riseAgain = (function (orig) { return function () { const r = orig.apply(this, arguments); if (ballad && state === 'play') ballad.epithet = null; return r; }; })(riseAgain);
 
 // ======================= FEATS OF ARMS: small skill trials that pay gold or embers =======================
 // Simple, repeatable challenges inside a run (parry five shots back, break shields, chain combos...). Each trial
@@ -7729,7 +7743,7 @@ function drawBloodMoon() {
   ctx.restore();
   const v = ctx.createRadialGradient(W / 2, H / 2, m * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
   v.addColorStop(0, 'rgba(120,0,16,0)'); v.addColorStop(1, `rgba(120,0,16,${0.4 + 0.06 * Math.sin(time * 2.3)})`); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-  ctx.textAlign = 'center'; ctx.font = `800 ${Math.max(11, Math.min(14, W / 40))}px 'Segoe UI', sans-serif`; ctx.fillStyle = '#ff8b97'; ctx.fillText('BLOOD MOON · ×2 GOLD', x, y + r + 20);
+  ctx.textAlign = 'center'; ctx.font = `700 ${Math.max(11, Math.min(14, W / 40))}px Georgia, serif`; ctx.fillStyle = '#ff8b97'; ctx.fillText('BLOOD MOON · ×2 GOLD', x, y + r + 20);
 }
 
 // ---------- boss intro cinematic ----------
@@ -7740,8 +7754,8 @@ function drawIntro() {
   const b = enemies.find(e => e.type === 'dragon'); if (!b) return;
   ctx.globalAlpha = Math.max(0, Math.min(1, (2.5 - introT) / 0.4, introT / 0.5)); ctx.textAlign = 'center';
   const small = W < 900, ny = small ? H * 0.66 : H - bar - 24; // on phones the bottom corners hold the minimap and buttons
-  let fz = small ? 34 : Math.min(44, W / 16); ctx.font = `900 ${fz}px 'Segoe UI', sans-serif`;
-  const tw = ctx.measureText(b.skin.name).width; if (tw > W * 0.9) { fz *= W * 0.9 / tw; ctx.font = `900 ${fz}px 'Segoe UI', sans-serif`; }
+  let fz = small ? 34 : Math.min(44, W / 16); ctx.font = `700 ${fz}px Georgia, serif`;
+  const tw = ctx.measureText(b.skin.name).width; if (tw > W * 0.9) { fz *= W * 0.9 / tw; ctx.font = `700 ${fz}px Georgia, serif`; }
   ctx.lineWidth = 7; ctx.strokeStyle = '#000';
   ctx.strokeText(b.skin.name, W / 2, ny); ctx.fillStyle = '#ff6b6b'; ctx.fillText(b.skin.name, W / 2, ny);
   ctx.globalAlpha = 1;
@@ -8032,8 +8046,8 @@ function drawSlain() { // screen space
   ctx.shadowColor = '#ff9a1f'; ctx.shadowBlur = 30; ctx.fillStyle = tg; ctx.fillText('DRAGON SLAIN', 0, 0); ctx.shadowBlur = 0;
   // glint sweeping across the letters
   const sw = ((el - 0.5) / 1.1); if (sw > 0 && sw < 1) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.save(); ctx.transform(1, 0, -0.35, 1, 0, 0); ctx.fillRect(-fs * 3.4 + sw * fs * 6.8, -fs * 0.8, fs * 0.22, fs); ctx.restore(); ctx.globalCompositeOperation = 'source-over'; }
-  if (el > 0.6) { ctx.globalAlpha = Math.min(1, (el - 0.6) / 0.5) * fade; ctx.font = `700 ${Math.max(13, fs * 0.26)}px 'Segoe UI', sans-serif`; ctx.fillStyle = '#ffe9b0'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-    const sub = slainName + ' falls  \u2014  +100 gold & legendary loot'; const sw2 = ctx.measureText(sub).width, mx = W * 0.88 / pop; if (sw2 > mx) ctx.font = `700 ${Math.max(10, fs * 0.26 * mx / sw2)}px 'Segoe UI', sans-serif`; ctx.strokeText(sub, 0, fs * 0.55); ctx.fillText(sub, 0, fs * 0.55); }
+  if (el > 0.6) { ctx.globalAlpha = Math.min(1, (el - 0.6) / 0.5) * fade; ctx.font = `700 ${Math.max(13, fs * 0.26)}px Georgia, serif`; ctx.fillStyle = '#ffe9b0'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+    const sub = slainName + ' falls  \u2014  +100 gold & legendary loot'; const sw2 = ctx.measureText(sub).width, mx = W * 0.88 / pop; if (sw2 > mx) ctx.font = `700 ${Math.max(10, fs * 0.26 * mx / sw2)}px Georgia, serif`; ctx.strokeText(sub, 0, fs * 0.55); ctx.fillText(sub, 0, fs * 0.55); }
   ctx.restore(); ctx.globalAlpha = 1;
 }
 
@@ -9696,7 +9710,7 @@ function drawCutIn() {
   // name, set on the slant
   const fs = Math.max(26, Math.min(64, bh * 0.52)), tx = W * 0.5, ty = cy - slant * 0.5 + fs * 0.12;
   ctx.save(); ctx.translate(tx, ty); ctx.rotate(-Math.atan2(slant, W + slant * 3)); ctx.textAlign = 'center';
-  ctx.font = `700 ${Math.round(fs * 0.3)}px 'Segoe UI', sans-serif`; ctx.fillStyle = c; ctx.globalAlpha = 0.95;
+  ctx.font = `700 ${Math.round(fs * 0.3)}px Georgia, serif`; ctx.fillStyle = c; ctx.globalAlpha = 0.95;
   ctx.fillText('COMBO  ·  ' + cutIn.keys, 0, -fs * 0.62);
   ctx.font = `italic 900 ${Math.round(fs)}px Georgia, 'Times New Roman', serif`;
   let tw = ctx.measureText(cutIn.name).width; const mx = W * 0.86; if (tw > mx) { ctx.font = `italic 900 ${Math.round(fs * mx / tw)}px Georgia, 'Times New Roman', serif`; tw = mx; }
@@ -11203,11 +11217,10 @@ function sagaPanelHtml() {
   const party = (s.comp || []).filter(c => c && CTYPES[c.type]).map(c => `<span class="saga-g" style="--rc:#69db7c">${CTYPES[c.type].icon} ${String(c.name || CTYPES[c.type].name).slice(0, 30)}</span>`).join('');
   const bless = Object.keys((s.p && s.p.upg) || {}).map(k => { const u = UPGRADES.find(x => x.id === k); return u ? `<span class="ub">${u.icon}<b>${s.p.upg[k]}</b></span>` : ''; }).join('')
     + Object.keys((s.p && s.p.evo) || {}).map(k => { const e = EVOS.find(x => x.id === k); return e ? `<span class="ub">${e.icon}<b>★</b></span>` : ''; }).join('');
-  return `<div class="tm-ph">THE WAYSTONE</div><div class="saga-hd">${RUNESTONE}<div class="tm-pd">Your saga was inscribed ${agoText(s.t)}. Pick up at the start of <b style="color:var(--gold)">wave ${s.w}</b> in ${BIOMES[bi].name}, exactly as you left it.</div></div>
-    <div class="tm-brief"><div class="tm-stat"><b>WAVE ${s.w}</b><span>NEXT BATTLE</span></div><div class="tm-stat"><b>${w.name}</b><span>WEAPON</span></div><div class="tm-stat"><b>${Math.floor(s.gold) || 0}</b><span>GOLD</span></div><div class="tm-stat"><b>${Math.floor(s.kills) || 0}</b><span>FOES SLAIN</span></div></div>
+  return `<div class="tm-ph">THE WAYSTONE</div><div class="saga-hd">${RUNESTONE}<div class="tm-pd">Inscribed ${agoText(s.t)} · <b style="color:var(--gold)">wave ${s.w}</b>, ${BIOMES[bi].name}<br><span class="saga-sum">${w.name} · ${Math.floor(s.gold) || 0} gold · ${Math.floor(s.kills) || 0} slain</span></div></div>
     ${bless ? `<div class="saga-row">${bless}</div>` : ''}${gearH || party ? `<div class="saga-row">${gearH}${party}</div>` : ''}
     <div class="tm-xfer" style="margin-top:14px"><button class="tm-buy saga-go" id="saga-go">▶ CONTINUE THE SAGA</button></div>
-    <div class="tm-xfer"><button class="tm-buy" id="saga-carry">💾 SAVE TO FILES</button><button class="tm-buy" id="saga-drop">✖ ABANDON SAGA</button></div><span id="saga-msg" class="saga-msg"></span>`;
+    <div class="tm-xfer"><button class="tm-buy" id="saga-carry">💾 SAVE</button><button class="tm-buy" id="saga-drop">✖ ABANDON</button></div><span id="saga-msg" class="saga-msg"></span>`;
 }
 function bindSagaPanel() {
   const go = $('saga-go'); if (!go) return;
@@ -11395,7 +11408,7 @@ function scrollPanelHtml() {
     ? `✔ Progress saves itself in this browser${scrollSafe ? ', protected from clean-up' : ''}. A save scroll is your backup and carries everything to another device.`
     : '⚠ This viewer can\'t keep saves. Save a scroll before you close it, then load it next time.';
   return `<div class="tm-ph">SAVE &amp; LOAD</div><div class="tm-pd">${status}</div>
-    <div class="tm-brief"><div class="tm-stat"><b>${s ? 'WAVE ' + s.w : '—'}</b><span>SAGA WAITING</span></div><div class="tm-stat"><b>${last ? agoText(last) : 'never'}</b><span>LAST SCROLL</span></div></div>
+    <div class="tm-pd sv-last">Last saved to a file: <b>${last ? agoText(last) : 'never'}</b></div>
     <div class="tm-xfer" style="margin-top:14px"><button class="tm-buy saga-go" id="scr-save">💾 SAVE TO FILES</button><button class="tm-buy saga-go" id="scr-load">📂 LOAD SAVE FILE</button><input type="file" id="scr-fin" accept=".json,.txt,application/json,text/plain" style="display:none"></div>
     <span id="scr-msg" class="saga-msg"></span>
     <div class="tm-pd" style="margin-top:10px">${scrollTouch() ? 'Tip: save to iCloud Drive and the file follows you to every device.' : 'To load, pick the file or drop it onto this window.'}</div>
@@ -11945,10 +11958,10 @@ function sealCardHtml() {
   const nm = sealInfo.name || SEAL_NAME;
   let body, btns;
   if (!sealCan()) {
-    body = `Every save is called <b>${SEAL_NAME}</b>. ${scrollTouch() ? 'Save to the same folder and tap <b>Replace</b>: one file, always the latest.' : 'This browser can\'t remember a folder, so repeated downloads may be numbered; Chrome or Edge on a computer can bind one file and save to it after every wave.'}`;
+    body = `Every save is called <b class="sl-fn">${SEAL_NAME}</b>. ${scrollTouch() ? 'Save to the same folder and tap <b>Replace</b>: one file, always the latest.' : 'This browser can\'t remember a folder, so repeated downloads may be numbered; Chrome or Edge on a computer can bind one file and save to it after every wave.'}`;
     btns = '';
   } else if (!sealH) {
-    body = `Choose where your save lives, once. Every save after that overwrites <b>${SEAL_NAME}</b> there without asking, and the game seals it after every wave.`;
+    body = `Choose where your save lives, once. Every save after that overwrites <b class="sl-fn">${SEAL_NAME}</b> there without asking, and the game seals it after every wave.`;
     btns = `<button class="tm-buy saga-go" id="seal-bind">📜 CHOOSE SAVE FILE</button>`;
   } else {
     body = `Saving to <b>${nm}</b>${sealInfo.t ? ', last sealed ' + agoText(sealInfo.t) + (sealInfo.w ? ' at wave ' + sealInfo.w : '') : ''}.${sealPend ? ' The browser will ask once to let the game write it again.' : ''}`;
@@ -11957,7 +11970,7 @@ function sealCardHtml() {
   return `<div class="seal-card${sealH ? ' bound' : ''}">${SEAL_SVG}<div class="sc-t"><b>${sealH ? 'BOUND SCROLL' : 'ONE SAVE FILE'}</b><span>${body}</span>${btns ? '<div class="tm-xfer sc-b">' + btns + '</div>' : ''}</div></div>`;
 }
 var _scrollPanelHtmlSeal = scrollPanelHtml;
-scrollPanelHtml = function () { return _scrollPanelHtmlSeal().replace('<div class="tm-brief">', sealCardHtml() + '<div class="tm-brief">'); };
+scrollPanelHtml = function () { return _scrollPanelHtmlSeal().replace('<div class="tm-pd sv-last">', sealCardHtml() + '<div class="tm-pd sv-last">'); };
 var _bindScrollPanelSeal = bindScrollPanel;
 bindScrollPanel = function () {
   _bindScrollPanelSeal();
@@ -13954,11 +13967,11 @@ function pitPanelHtml() {
       <div class="pt-side"><span><b>🔥 ${st}</b><small>STREAK</small></span><span><b>❄ ${fz}/${FREEZE_MAX}</b><small>FREEZES</small></span></div></div>
     ${b ? `<div class="dly-trail" aria-label="Waves survived">${trail}</div>` : ''}
     <div class="pit-lad"><div class="pl-h"><span>THE CURSES TO COME</span><em>a new curse every third wave</em></div><ol>${lad}</ol></div>
-    <div class="pit-rules"><span>🏚 No villages, quests or blessing screens</span><span>🏪 A merchant's house moves each wave: walk to its door</span><span>🪵 Fell trees for gold, build walls to hold</span><span>🌍 The same pit for every hunter today</span></div>
+    <div class="pit-rules"><span>🏚 No villages or blessings</span><span>🏪 The merchant's house moves each wave</span><span>🪵 Fell trees for gold and walls</span><span>🌍 The same pit for everyone today</span></div>
     <div class="pit-bonus">${pitDayRdy()} · next pit in ${pitCountdown()}</div>
     <div class="hire-seg pit-acts"><button class="hire-n on" id="pit-go">ENTER THE PIT</button>${b ? '<button class="hire-n" id="pit-share">SHARE RESULT</button>' : ''}</div>
     <div class="tm-pd" id="pit-msg" style="margin-top:8px;min-height:1.2em"></div>
-    <div class="tm-pd pit-fine">A Frost Freeze mends one missed day so your streak holds; one is earned every 7th day.</div>`;
+    <div class="tm-pd pit-fine">❄ A freeze saves your streak on a missed day; earn one every 7th day.</div>`;
 }
 
 // ---------- THE CODEX: Controls and the Chronicle in one ----------
@@ -13986,17 +13999,26 @@ function codexKey(a) {
   return out.filter(x => x && x !== 'unbound');
 }
 function codexTabs() {
-  return `<div class="cx-tabs" role="tablist"><button class="${codexTab === 'moves' ? 'on' : ''}" data-t="moves" role="tab">MOVES &amp; LORE</button><button class="${codexTab === 'controls' ? 'on' : ''}" data-t="controls" role="tab">CONTROLS</button></div>`;
+  const t = (id, n) => `<button class="${codexTab === id ? 'on' : ''}" data-t="${id}" role="tab">${n}</button>`;
+  return `<div class="cx-tabs" role="tablist">${t('moves', 'MOVES')}${t('deeds', 'DEEDS')}${t('controls', 'CONTROLS')}</div>`;
 }
+// three pages, not one long scroll: the moves and their combos, the feats and deeds, and the controls
 function codexMovesHtml() {
   const kb = keysShowKb(), touch = !kb && !padShown();
   let h = `<div class="tm-pd">${touch ? 'Every move is a medallion on the thumb wheel at the bottom right.' : 'Each move with the ' + (kb ? 'key' : 'button') + ' that fires it. Change them on the CONTROLS tab.'}</div><div class="cx-moves">`;
   h += CODEX_MOVES.map(([a, n, d]) => { const ks = codexKey(a); return `<div class="cx-m"><b>${n}</b>${ks.length ? ks.map(k => `<span class="tm-cap">${k}</span>`).join('') : ''}<em>${a === 'move' && !touch && kb ? 'Or drag on a touch screen. ' : ''}${d}</em></div>`; }).join('') + '</div>';
-  let mv = movesHtml(); if (!kb) mv = mv.replace(/\s*\[[^\]]*\]/g, '');
-  h += '<div class="tm-ph cx-sub">COMBO MOVES</div><div class="tm-pd">Fire the moves in quick succession.</div>' + mv + featsHtml();
-  h += '<div class="tm-ph cx-sub">FROM THE FIELD</div><ul class="tm-tips">' + TIPS.map(t => `<li>${t}</li>`).join('') + '</ul>';
+  let mv = movesHtml(); if (typeof armsHtml === 'function') mv = mv.replace(armsHtml(), ''); // feats live on the DEEDS tab
+  if (typeof stableHtml === 'function') { const st = stableHtml(); if (st) mv = mv.replace(st, `<details class="cx-tips"><summary>THE WARHORSE</summary><div class="cx-fold">${st}</div></details>`); }
+  if (!kb) mv = mv.replace(/\s*\[[^\]]*\]/g, '');
+  // Parry is already a move above: the combos list starts at what chains
+  if (typeof document !== 'undefined' && document.createElement) {
+    try { const d = document.createElement('div'); d.innerHTML = mv; const m = d.querySelector && d.querySelector('.moves'); if (m && m.children && m.children[0] && /^Parry/.test(m.children[0].textContent || '')) { m.removeChild(m.children[0]); mv = d.innerHTML; } } catch (e) {}
+  }
+  h += '<div class="tm-ph cx-sub">COMBO MOVES</div><div class="tm-pd">Fire the moves in quick succession.</div>' + mv;
+  h += '<details class="cx-tips"><summary>FIELD TIPS</summary><ul class="tm-tips">' + TIPS.map(t => `<li>${t}</li>`).join('') + '</ul></details>';
   return h;
 }
+function codexDeedsHtml() { return (typeof armsHtml === 'function' ? armsHtml() : '') + featsHtml(); }
 renderMenu = (function (orig) {
   return function () {
     orig.apply(this, arguments);
@@ -14005,6 +14027,7 @@ renderMenu = (function (orig) {
     const it = MENU[menuIdx], p = $('menu-panel'); if (!it || it.id !== 'keys' || !p) return;
     const back = '<button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>';
     if (codexTab === 'moves') p.innerHTML = codexTabs() + codexMovesHtml() + back;
+    else if (codexTab === 'deeds') p.innerHTML = codexTabs() + codexDeedsHtml() + back;
     else p.innerHTML = codexTabs() + String(p.innerHTML).replace('<div class="tm-ph">CONTROLS</div>', '');
     if (p.querySelectorAll) {
       p.querySelectorAll('.cx-tabs button').forEach(b => { b.onclick = e => { if (e && e.stopPropagation) e.stopPropagation(); initAudio(); codexTab = b.dataset.t; panelFocus = true; subIdx = codexTab === 'controls' ? -1 : 0; keysCap = null; uiTone(620); renderMenu(); }; });
@@ -14015,7 +14038,7 @@ renderMenu = (function (orig) {
 })(renderMenu);
 menuKey = (function (orig) {
   return function (e) {
-    if (state === 'title' && !beginning && panelFocus && MENU[menuIdx] && MENU[menuIdx].id === 'keys' && codexTab === 'moves' && (e.code === 'ArrowRight' || e.code === 'KeyD')) { codexTab = 'controls'; subIdx = -1; uiTone(620); renderMenu(); return; }
+    if (state === 'title' && !beginning && panelFocus && MENU[menuIdx] && MENU[menuIdx].id === 'keys' && codexTab !== 'controls' && (e.code === 'ArrowRight' || e.code === 'KeyD')) { codexTab = codexTab === 'moves' ? 'deeds' : 'controls'; subIdx = codexTab === 'controls' ? -1 : 0; uiTone(620); renderMenu(); return; }
     return orig.apply(this, arguments);
   };
 })(menuKey);
@@ -14255,7 +14278,7 @@ function fgDelta(f, l) {
 function forgeHtml() {
   const r = fgReach(), pick = fgPick(), sel = panelFocus && subIdx >= 0 && subIdx < FORGE.length ? subIdx : fgPv;
   const allDone = FORGE.every(f => (meta[f.id] || 0) >= f.max);
-  const pn = pick >= 0 ? ` Smith's pick: <b>${FORGE[pick].name}</b>.` : '';
+  const pn = ''; // the pick is badged on its own row
   const purse = allDone ? 'Every masterwork is forged. Embers now pack provisions.' : (r.n ? `Enough for <b>${r.n}</b> temper${r.n > 1 ? 's' : ''} today.` : `<b>${r.next}</b> more embers to your next temper.`) + pn;
   const rows = FORGE.map((f, i) => {
     const l = meta[f.id] || 0, mx = l >= f.max, cost = f.cost(l), can = !mx && meta.embers >= cost, left = f.max - l;
@@ -14271,11 +14294,11 @@ function forgeHtml() {
   }).join('');
   const packed = PROVS.filter(v => meta.prov && meta.prov[v.id]);
   return `<div class="tm-ph">THE FORGE <span class="tm-bal" style="margin-left:auto">${SVG_EMBER}${meta.embers}</span></div>
-    <div class="fg-anvil"><canvas id="fg-cv" width="150" height="160" aria-label="Your hero at the anvil"></canvas><div class="us-r"><div class="fg-k">YOUR NEXT HUNT STARTS WITH</div><div class="us-sheet fg-sheet" id="fg-sheet">${fgSheet(sel)}</div><div class="fg-purse">${purse}</div></div></div>
+    <div class="fg-anvil"><canvas id="fg-cv" width="150" height="160" aria-label="Your hero at the anvil"></canvas><div class="us-r"><div class="fg-k">NEXT HUNT STARTS WITH</div><div class="us-sheet fg-sheet" id="fg-sheet">${fgSheet(sel)}</div><div class="fg-purse">${purse}</div></div></div>
     <div class="tm-forge">${rows}</div>
-    <div class="tm-ph" style="margin-top:18px;font-size:15px">PACK FOR THE NEXT HUNT</div><div class="tm-pd">Provisions ride out with your next new hunt only, then they're spent.${packed.length ? ` <b style="color:var(--gold)">Packed: ${packed.map(v => v.icon).join(' ')}</b>` : ''}</div>
+    <div class="tm-ph" style="margin-top:18px;font-size:15px">PROVISIONS</div><div class="tm-pd">For your next new hunt only.${packed.length ? ` <b style="color:var(--gold)">Packed: ${packed.map(v => v.icon).join(' ')}</b>` : ''}</div>
     <div class="tm-forge">${provs}</div>
-    <div class="tm-pd" style="margin:16px 0 6px">${storageOK ? '✔ Tempers save in this browser.' : '⚠ This viewer blocks saving.'} </div><div class="tm-xfer"><button class="tm-buy" id="tm-saves">💾 SAVE &amp; LOAD</button></div>
+    ${storageOK ? '' : '<div class="tm-pd" style="margin:16px 0 6px">⚠ This viewer blocks saving.</div>'}<div class="tm-xfer"><button class="tm-buy" id="tm-saves">💾 SAVE &amp; LOAD</button></div>
     <button class="tm-back show" id="tm-back">◀ BACK TO MENU</button>`;
 }
 function fgPreview(i) { fgPv = i; const sh = $('fg-sheet'); if (sh) sh.innerHTML = fgSheet(i); }
@@ -15122,6 +15145,7 @@ function wrDraw(cv, cur, p, opts) {
   const sx = w => hx + (w - p) * S, w0 = Math.max(1, Math.floor(p - hx / S) - 1), w1 = Math.ceil(p + (cw - hx) / S) + 1;
   const fogW = Math.max(bestWave, cur) + 0.5;
   // verge: woods in the biome's ink, and the biome's name where it begins
+  let labEnd = -1e9;
   for (let w = w0; w <= w1; w++) {
     const b = wrBiome(w); c.fillStyle = WR_INK[b]; c.globalAlpha = 0.5;
     for (let k = 0; k < 4; k++) {
@@ -15132,7 +15156,10 @@ function wrDraw(cv, cur, p, opts) {
     c.globalAlpha = 1;
     if (w % 3 === 1) {
       c.font = 'italic 10px Georgia, serif'; c.fillStyle = WR_INK[b]; c.textAlign = 'left';
-      const bn = BIOMES[b] ? BIOMES[b].name : '', bw = c.measureText ? (c.measureText(bn).width || 0) : 0; c.fillText(bn, Math.max(6, Math.min(sx(w) - 30, cw - bw - 6)), 12);
+      const bn = BIOMES[b] ? BIOMES[b].name : '', bw = c.measureText ? (c.measureText(bn).width || 0) : 0;
+      const bx = Math.max(6, Math.min(sx(w) - 30, cw - bw - 6));
+      // a land name never runs into the one before it (pushed against the right edge they used to overlap)
+      if (bx >= labEnd + 8 && bx + bw <= cw - 4) { c.fillText(bn, bx, 12); labEnd = bx + bw; }
     }
   }
   // the road: ink where you have walked, dashes ahead
@@ -15502,6 +15529,20 @@ bnClear = (function (orig) {
     return y;
   };
 })(bnClear);
+
+// the Pit merchant is a page of the same book: the wave crest, a kicker, the title and the purse in one
+// header, each ware with its icon in a box like the hunt's merchant, and the primary ember button
+pitShopHtml = (function (orig) {
+  return function () {
+    let h = String(orig.apply(this, arguments));
+    h = h.replace(/<h2>THE PIT MERCHANT<\/h2><div class="ps-gold">([^<]*?) GOLD<\/div>/, (m, g) =>
+      `<header class="bk-bar ps-bar"><div class="bk-top"><span class="bk-crest"><small>WAVE</small><b>${wave}</b></span><div class="bk-mid"><div class="bk-kick">THE PIT · WAVE ${wave}</div><h2>THE PIT MERCHANT</h2></div><span class="bk-purse">${bkCoin()}<b>${g}</b><small>GOLD</small></span></div><i class="bk-rule"><em>✦</em></i></header>`);
+    h = h.replace(/<span><b>([^\s<]+) ([^<]+)<\/b>/g, '<i class="ps-ic">$1</i><span><b>$2</b>');
+    h = h.replace('class="ps-go"', 'class="ps-go btn-restart"');
+    h = h.replace(/<p class="ps-note">[^<]*<\/p>/, `<p class="ps-note">Blessings stop at rank ${PIT_BLESS_RANK} · ${pitBless} / ${PIT_BLESS_MAX} bought</p>`);
+    return h;
+  };
+})(pitShopHtml);
 // ---------- One Choice a Page: the screens between waves put the decision first ----------
 // Blessing page: the cards come straight under the header (the hero sheet and the road map follow them,
 // ordered by CSS), the long paragraph becomes a row of chips, and an ally's offer is its own first step
@@ -15834,9 +15875,9 @@ function hoardRender(force) {
   el.className = (n > 0 ? 'has' : 'empty') + (full ? ' full' : '');
   el.innerHTML = `<div class="hd-chest"><canvas id="hd-cv" width="132" height="96" aria-hidden="true"></canvas></div>
     <div class="hd-txt"><div class="hd-k">THE WYRM'S HOARD${full ? ' · FULL' : ''}</div>
-      <div class="hd-n">${n > 0 ? `<b>${n}</b> embers gathered while you were away` : 'Gathering while you are away'}</div>
+      <div class="hd-n">${n > 0 ? `<b>${n}</b> embers waiting` : 'Gathering while you are away'}</div>
       <div class="hd-bar"><i style="width:${pc}%"></i></div>
-      <div class="hd-s">${full ? 'Full: claim it before it stops filling' : `${Math.round(hoardRate())} an hour · full in ${hoardWhen()} · deeper runs fill it faster`}</div></div>
+      <div class="hd-s">${full ? 'Full: claim it before it stops filling' : `${Math.round(hoardRate())} an hour · full in ${hoardWhen()}`}</div></div>
     <button class="hd-go" id="hd-go"${n > 0 ? '' : ' disabled'}>${n > 0 ? 'CLAIM' : 'FILLING'}</button>`;
   hoardPaint($('hd-cv'), n / Math.max(1, cap));
   const b = $('hd-go'); if (b) b.onclick = (e) => { if (e && e.stopPropagation) e.stopPropagation(); initAudio(); claimHoard(); };
@@ -16022,7 +16063,9 @@ function photoCompose() {
     c.strokeStyle = '#d9a441'; c.lineWidth = u * 1.6; c.strokeRect(m, m, w - 2 * m, h - 2 * m);
     c.strokeStyle = 'rgba(255,230,170,0.55)'; c.lineWidth = u * 0.6; c.strokeRect(m + u * 3, m + u * 3, w - 2 * m - u * 6, h - 2 * m - u * 6);
     for (const [x, y] of [[m, m], [w - m, m], [m, h - m], [w - m, h - m]]) { c.fillStyle = '#ffd76a'; c.beginPath(); c.moveTo(x, y - u * 4); c.lineTo(x + u * 4, y); c.lineTo(x, y + u * 4); c.lineTo(x - u * 4, y); c.closePath(); c.fill(); }
-    const fs = Math.max(12, Math.round(h / 34)), cap = photoCaption();
+    let fs = Math.max(12, Math.round(h / 34)); const cap = photoCaption();
+    // a tall phone shot is narrow: shrink the caption until the plate fits inside the frame
+    c.font = `italic ${fs}px Georgia, serif`; { const cw0 = c.measureText(cap).width || 0, room = w - 2 * m - u * 12; if (cw0 + fs * 2.4 > room) fs = Math.max(10, Math.floor(fs * room / (cw0 + fs * 2.4))); }
     c.font = `600 ${fs}px Georgia, serif`; const tw = Math.max(c.measureText(cap).width, fs * 9) + fs * 2.4, th = fs * 2.7, cx = w / 2, cy = h - m - th * 0.62;
     const bg = c.createLinearGradient(0, cy - th / 2, 0, cy + th / 2); bg.addColorStop(0, 'rgba(30,14,8,0.92)'); bg.addColorStop(1, 'rgba(10,5,3,0.92)');
     c.fillStyle = bg; c.fillRect(cx - tw / 2, cy - th / 2, tw, th); c.strokeStyle = '#d9a441'; c.lineWidth = u; c.strokeRect(cx - tw / 2, cy - th / 2, tw, th);
@@ -16111,7 +16154,7 @@ function rpEnsure() {
   let el = $('go-replay'); if (el) return el;
   const pane = $('go-pane-fall'); if (!pane || !pane.insertBefore || typeof document === 'undefined') return null;
   el = document.createElement('figure'); el.id = 'go-replay';
-  el.innerHTML = `<div class="rp-k"><i></i>YOUR LAST STAND<span id="rp-tip">tap to pause</span><button class="rp-save" id="rp-save">🎬 SAVE CLIP</button></div><canvas id="rp-cv" width="640" height="400" aria-label="Replay of your last moments"></canvas>
+  el.innerHTML = `<div class="rp-k"><span id="rp-tip">tap to pause</span><button class="rp-save" id="rp-save">🎬 SAVE CLIP</button></div><canvas id="rp-cv" width="640" height="400" aria-label="Replay of your last moments"></canvas>
     <div class="rp-dock"><span id="rp-msg"></span></div>`;
   pane.insertBefore(el, pane.firstChild);
   const cv = $('rp-cv'); if (cv) cv.onclick = () => { if (rp.rec) return; rp.paused = !rp.paused; uiTone(rp.paused ? 400 : 600); const tp = $('rp-tip'); if (tp) tp.textContent = rp.paused ? 'paused · tap to play' : 'tap to pause'; };

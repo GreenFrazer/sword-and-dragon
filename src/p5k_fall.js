@@ -78,7 +78,7 @@ function renderFallRecap() {
   const L = fall.last, max = Math.max(1, ...fall.rows.map(r => r.d));
   const bars = fall.rows.map(r => `<div class="gf-row"><span class="gf-n">${r.n}${r.hits > 1 ? ` <i>×${r.hits}</i>` : ''}</span><span class="gf-bar"><b style="width:${Math.max(6, Math.round(r.d / max * 100))}%"></b></span><span class="gf-d">${r.d}</span></div>`).join('');
   box.innerHTML = `<div class="gf-head"><span class="gf-skull">☠</span><span><em>KILLING BLOW</em><strong>${L.n}</strong></span><span class="gf-dmg">${L.d}<i>DMG</i></span></div>`
-    + (fall.rows.length ? `<div class="gf-cap">LAST ${HURT_WIN} SECONDS · ${fall.total} DAMAGE TAKEN</div>${bars}` : '')
+    + (fall.rows.length > 1 ? `<div class="gf-cap">LAST ${HURT_WIN} SECONDS · ${fall.total} DAMAGE TAKEN</div>${bars}` : '')
     + (fall.nem ? `<div class="gf-nemline">${fall.nem}</div>` : '')
     + `<div class="gf-tip"><em>FIELD LESSON</em>${FALL_LESSON[fall.worst.k] || FALL_LESSON.other}</div>`;
 }

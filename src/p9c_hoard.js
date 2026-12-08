@@ -35,9 +35,9 @@ function hoardRender(force) {
   el.className = (n > 0 ? 'has' : 'empty') + (full ? ' full' : '');
   el.innerHTML = `<div class="hd-chest"><canvas id="hd-cv" width="132" height="96" aria-hidden="true"></canvas></div>
     <div class="hd-txt"><div class="hd-k">THE WYRM'S HOARD${full ? ' · FULL' : ''}</div>
-      <div class="hd-n">${n > 0 ? `<b>${n}</b> embers gathered while you were away` : 'Gathering while you are away'}</div>
+      <div class="hd-n">${n > 0 ? `<b>${n}</b> embers waiting` : 'Gathering while you are away'}</div>
       <div class="hd-bar"><i style="width:${pc}%"></i></div>
-      <div class="hd-s">${full ? 'Full: claim it before it stops filling' : `${Math.round(hoardRate())} an hour · full in ${hoardWhen()} · deeper runs fill it faster`}</div></div>
+      <div class="hd-s">${full ? 'Full: claim it before it stops filling' : `${Math.round(hoardRate())} an hour · full in ${hoardWhen()}`}</div></div>
     <button class="hd-go" id="hd-go"${n > 0 ? '' : ' disabled'}>${n > 0 ? 'CLAIM' : 'FILLING'}</button>`;
   hoardPaint($('hd-cv'), n / Math.max(1, cap));
   const b = $('hd-go'); if (b) b.onclick = (e) => { if (e && e.stopPropagation) e.stopPropagation(); initAudio(); claimHoard(); };

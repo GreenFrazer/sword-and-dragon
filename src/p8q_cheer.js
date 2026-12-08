@@ -95,7 +95,7 @@ updateHUD = (function (orig) {
     el.style.display = on ? 'block' : 'none'; if (!on) return;
     const t = favTier(); el.style.setProperty && el.style.setProperty('--fc', t.c);
     const b = el.querySelector && el.querySelector('b'), u = el.querySelector && el.querySelector('u');
-    if (b) b.textContent = cheerWho() + ' · ' + t.n; if (u) u.style.width = Math.round(pitFav) + '%';
+    if (b) b.textContent = (typeof innerWidth !== 'undefined' && innerWidth < 720 ? '' : cheerWho() + ' · ') + t.n; // on a phone the half-width ribbon shows just the mood if (u) u.style.width = Math.round(pitFav) + '%';
     cheerDodge(el);
     if (t.n !== el._tier) { if (el._tier && el.classList) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } el._tier = t.n; }
   };

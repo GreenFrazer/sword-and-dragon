@@ -338,6 +338,6 @@ function drawMountCast() {
   const g = ctx.createLinearGradient(x, 0, x + 76, 0); g.addColorStop(0, '#b8860b'); g.addColorStop(1, '#ffe08a');
   ctx.fillStyle = g; ctx.beginPath(); rrect(x, y, 76 * p, 8, 3); ctx.fill();
   ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 1.2; ctx.beginPath(); rrect(x - 2, y - 2, 80, 12, 4); ctx.stroke();
-  ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe8a3';
+  ctx.font = 'bold 11px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe8a3';
   ctx.fillText('🐴 Warhorse', player.x, y - 5);
 }

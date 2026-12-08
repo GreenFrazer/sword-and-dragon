@@ -1139,7 +1139,7 @@
   #waystone .ws-row { margin-top: 6px; } #waystone .ws-b { min-height: 40px; font-size: 10.5px; }
   /* overlays that belong to play stay out of the way of a page */
   body:not(.st-play) #feat-toast { opacity: 0; }
-  #feat-toast { transition: top .5s cubic-bezier(.2,1.4,.4,1), opacity .2s; }
+  #feat-toast { transition: opacity .2s; } /* no slide from above: it used to pass over the hero card */
   body.bk-intro #boss-hud, body.bk-intro #fav-chip, body.bk-intro #quest-hud { visibility: hidden; }
   @media (prefers-reduced-motion: reduce) { .bk-bar, .bk-page > * { animation: none !important; } .bk-rail li.on i { animation: none; } }
   @media (max-width: 480px) { .bk-purse small, .bk-bar .mc-gold span { display: none; } .bk-rail li { font-size: 7.5px; letter-spacing: .1em; } }
@@ -1233,6 +1233,28 @@
   .rp-dock { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; }
   #rp-msg { font: italic 12px Georgia, serif; color: #cbbfae; }
   @keyframes rpBlink { 50% { opacity: .2; } }
+
+  /* ======================= HUD FLOW (p9f_hudflow.js) ======================= */
+  /* the nameplate and the village's charge speak in the game's serif, on one line each */
+  #boss-hud, #boss-hud *, #village-hud, #village-hud * { font-family: var(--serif); }
+  #boss-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  #village-hud { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 720px) {
+    #boss-hud { width: min(340px, calc(100vw - 20px)); padding: 5px 12px 6px; }
+    #boss-name { font-size: 13px; letter-spacing: .08em; }
+    #village-hud { font-size: 10.5px; letter-spacing: .1em; padding: 3px 10px; border-width: 1px; }
+    #combo { font-size: 18px; } #combo small { font-size: 10px; letter-spacing: .04em; }
+  }
+  /* the favour ribbon is placed by the flow: its pop must not undo the placement */
+  #fav-chip.hf { text-align: center; box-sizing: border-box; }
+  #fav-chip.hf b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .14em; }
+  #fav-chip.hf.pop { animation: hfPop .5s; }
+  @keyframes hfPop { 50% { transform: scale(1.1); } }
+  /* the deed toast: one slim plate under the stack, not a card across the field */
+  #feat-toast { min-width: 0 !important; padding: 6px 14px 7px 12px !important; }
+  #feat-toast .ft-k { font-size: 9px; letter-spacing: .26em; color: #ffb347; }
+  #feat-toast .ft-n { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  #feat-toast .ft-n b { font-size: 12px; color: #ffd76a; margin-left: 6px; }
 </style>
 </head>
 <body>
@@ -3829,7 +3851,7 @@ function render() {
   ctx.globalAlpha = 1;
   ctx.textAlign = 'center';
   for (const f of floatTexts) {
-    ctx.globalAlpha = Math.min(1, f.life / 0.3); ctx.font = `900 ${f.size}px sans-serif`;
+    ctx.globalAlpha = Math.min(1, f.life / 0.3); ctx.font = `700 ${f.size}px Georgia, serif`;
     ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(f.text, f.x, f.y);
     ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
   }
@@ -3950,7 +3972,7 @@ function drawProp(p) {
   if (p.type === 'tnt') {
     ctx.fillStyle = p.fuse !== undefined && Math.floor(p.fuse * 16) % 2 === 0 ? '#fff' : '#c92a2a'; ctx.fillRect(p.x - 15, p.y - 32, 30, 34);
     ctx.fillStyle = '#343a40'; ctx.fillRect(p.x - 16, p.y - 26, 32, 5); ctx.fillRect(p.x - 16, p.y - 8, 32, 5);
-    ctx.fillStyle = '#ffd43b'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('TNT', p.x, p.y - 13);
+    ctx.fillStyle = '#ffd43b'; ctx.font = 'bold 11px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText('TNT', p.x, p.y - 13);
     drawGlow(p.x, p.y - 36, 14 + 4 * Math.sin(time * 12), '#ff922b', 0.7);
   } else {
     ctx.fillStyle = '#a47148'; ctx.fillRect(p.x - 16, p.y - 30, 32, 32);
@@ -4310,13 +4332,13 @@ function drawHumanoid(ent, isPlayer) {
     const bw = 42, pct = Math.max(0, ent.hp / ent.maxHp);
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(-bw / 2, -66, bw, 6);
     ctx.fillStyle = pct > 0.4 ? '#69db7c' : '#ffa94d'; ctx.fillRect(-bw / 2 + 1, -65, (bw - 2) * pct, 4);
-    ctx.fillStyle = '#d3f9d8'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ent.name, 0, -71);
+    ctx.fillStyle = '#d3f9d8'; ctx.font = 'bold 10px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText(ent.name, 0, -71);
   } else if (!isPlayer) {
     const bw = 40, pct = Math.max(0, ent.hp / ent.maxHp);
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(-bw / 2, -64, bw, 6);
     ctx.fillStyle = pct > 0.5 ? '#ff4d4d' : '#ff922b'; ctx.fillRect(-bw / 2 + 1, -63, (bw - 2) * pct, 4);
     if (ent.hasShield) { ctx.fillStyle = '#74c0fc'; ctx.fillRect(-bw / 2, -70, bw * ((ent.maxShieldHits - ent.shieldHits) / ent.maxShieldHits), 3); }
-    if (ent.stun > 0) { ctx.fillStyle = '#ffd43b'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('STUNNED!', 0, -74); }
+    if (ent.stun > 0) { ctx.fillStyle = '#ffd43b'; ctx.font = 'bold 11px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText('STUNNED!', 0, -74); }
   }
   ctx.restore();
 }
@@ -4374,7 +4396,7 @@ function drawCamp() {
     ctx.fillStyle = '#8a5a2b'; ctx.fillRect(34 + col * 7 - row * 3, 4 - row * 6, 7, 5);
     ctx.fillStyle = '#d9b27c'; ctx.fillRect(34 + col * 7 - row * 3 + 5, 4 - row * 6, 2, 5);
   }
-  if (campStock > 0) { ctx.fillStyle = '#ffe9c2'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`🪵 ${campStock}`, 46, -18); }
+  if (campStock > 0) { ctx.fillStyle = '#ffe9c2'; ctx.font = 'bold 12px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText(`🪵 ${campStock}`, 46, -18); }
   // little fire
   drawGlow(-62, -2, 26, '#ff9f43', 0.35 + 0.1 * Math.sin(time * 9));
   ctx.fillStyle = '#ff922b'; ctx.beginPath(); ctx.ellipse(-62, -4, 4, 7 + Math.sin(time * 11) * 1.5, 0, 0, TAU); ctx.fill();
@@ -4387,7 +4409,7 @@ function drawGrave(c) {
   ctx.strokeStyle = '#495057'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#495057'; ctx.fillRect(-1.5, -26, 3, 12); ctx.fillRect(-5, -22, 10, 3);
   drawGlow(0, -16, 34, '#b2f2bb', 0.35 + 0.2 * Math.sin(time * 4));
   if (c.rev > 0) { ctx.strokeStyle = '#69db7c'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -14, 24, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, c.rev / 2.5)); ctx.stroke(); }
-  if (Math.hypot(player.x - c.gx, player.y - c.gy) < 170) { ctx.fillStyle = '#d3f9d8'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`Stand near to revive ${c.name}`, 0, -42); }
+  if (Math.hypot(player.x - c.gx, player.y - c.gy) < 170) { ctx.fillStyle = '#d3f9d8'; ctx.font = 'bold 11px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText(`Stand near to revive ${c.name}`, 0, -42); }
   ctx.restore();
 }
 function worldToScreen(wx, wy) { const z = baseScale() * (1 + zoomKick); return { x: (wx - camCX()) * z + W / 2, y: (wy - camCY()) * z + H / 2 }; }
@@ -4405,7 +4427,7 @@ function drawVillageIndicator() {
     ctx.fillStyle = hurt ? 'rgba(180,30,30,0.9)' : 'rgba(40,26,12,0.88)'; ctx.strokeStyle = '#f59f00'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(0, 0, 20, 0, TAU); ctx.fill(); ctx.stroke();
     ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText('🏠', 0, 7);
-    if (village.towns.length > 1) { ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#ffd43b'; ctx.fillText('AB'[tw.idx], 0, -24); }
+    if (village.towns.length > 1) { ctx.font = 'bold 12px Georgia, serif'; ctx.fillStyle = '#ffd43b'; ctx.fillText('AB'[tw.idx], 0, -24); }
     ctx.rotate(ang); ctx.fillStyle = '#f59f00'; ctx.beginPath(); ctx.moveTo(32, 0); ctx.lineTo(22, -8); ctx.lineTo(22, 8); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
@@ -5063,7 +5085,7 @@ function drawMountCast() {
   const g = ctx.createLinearGradient(x, 0, x + 76, 0); g.addColorStop(0, '#b8860b'); g.addColorStop(1, '#ffe08a');
   ctx.fillStyle = g; ctx.beginPath(); rrect(x, y, 76 * p, 8, 3); ctx.fill();
   ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 1.2; ctx.beginPath(); rrect(x - 2, y - 2, 80, 12, 4); ctx.stroke();
-  ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe8a3';
+  ctx.font = 'bold 11px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe8a3';
   ctx.fillText('🐴 Warhorse', player.x, y - 5);
 }
 
@@ -6043,7 +6065,7 @@ var bfSeen = {};
 
 // ---------- a HUD that gets out of the way ----------
 // Phones: allies collapse to their crests and buffs to their orbs, unrolling briefly when they
-// change (a buff's last wave stays open). Everywhere: a side panel fades to a ghost while the hero,
+// change. Everywhere: a side panel fades to a ghost while the hero,
 // an ally, a foe, an enemy shot, loot or the herald is underneath it, so the world is never hidden.
 function hudCompact() { return W <= 600 || (W < H && W <= 820); }
 const HUD_GHOST = ['hud-hero', 'hud-foes', 'party', 'quest-hud', 'buff-hud', 'minimap', 'village-hud', 'combo'];
@@ -6053,7 +6075,7 @@ let hgT = 0, hgRects = [];
 function hudGhostStep(dt) {
   const cmp = hudCompact();
   setClass('buff-hud', 'compact', cmp);
-  for (const k in bfSeen) { const el = $('bf-' + k); if (el && el.classList) setClass('bf-' + k, 'open', time < bfSeen[k] || (el.className || '').indexOf('last') >= 0); }
+  for (const k in bfSeen) { const el = $('bf-' + k); if (el && el.classList) setClass('bf-' + k, 'open', time < bfSeen[k]); /* a last-wave buff glows orange on its orb; it no longer stays unrolled over the field */ }
   hgT -= dt; if (hgT > 0) return; hgT = 0.1;
   if (state !== 'play' || !player) { for (const id of HUD_GHOST) setClass(id, 'ghost', false); for (const id of HUD_GHOST_BTN) if ($(id)) setClass(id, 'hghost', false); return; }
   const z = baseScale() * (1 + zoomKick), ox = W / 2 - camCX() * z, oy = H / 2 - camCY() * z;
@@ -6443,6 +6465,7 @@ function stepFall() {
   if (state !== 'gameover' || fall.run !== runId) { fall = null; fallHud(false); return 0; }
   const now = typeof performance !== 'undefined' ? performance.now() : fallLast + 16;
   const dt = Math.min(0.05, Math.max(0, (now - fallLast) / 1000)); fallLast = now;
+  if (floatTexts && floatTexts.length) floatTexts.length = 0; // the fall is quiet: no warnings or damage numbers over it
   fall.t += dt;
   if (fall.beats === 0 && fall.t > 0.2) { fall.beats = 1; heartbeat(0, 0.5); }
   if (fall.beats === 1 && fall.t > 1.25) { fall.beats = 2; heartbeat(0, 0.3); }
@@ -6478,10 +6501,7 @@ function drawFall() {
     if (kx > -60 && kx < W + 60 && ky > -60 && ky < H + 60) {
       ctx.globalAlpha = a; ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = 2.5; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -t * 30;
       ctx.beginPath(); ctx.ellipse(kx, ky, r, r * 0.55, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = '700 13px Georgia,serif'; ctx.textAlign = 'center';
-      const lbl = fall.last.n.toUpperCase(), tw = ctx.measureText(lbl).width + 18, ly = ky - r * 0.55 - 70 * z;
-      ctx.fillStyle = 'rgba(30,4,6,.85)'; ctx.fillRect(kx - tw / 2, ly - 15, tw, 22); ctx.fillStyle = '#ff3b30'; ctx.fillRect(kx - tw / 2, ly - 15, tw, 2);
-      ctx.fillStyle = '#ffd6cf'; ctx.fillText(lbl, kx, ly + 1);
+      // no name tag here: the line under YOU HAVE FALLEN names the killer (the tag used to sit on top of it)
     }
   }
   // embers
@@ -6492,7 +6512,7 @@ function drawFall() {
   const bar = Math.round(H * 0.11 * k); ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
   // the words (gone once the game-over screen is up)
   if (t > 0.7 && !fall.shown) {
-    const a = Math.min(1, (t - 0.7) / 0.5), big = Math.max(26, Math.min(64, W * 0.075)), cy = H * 0.36;
+    const a = Math.min(1, (t - 0.7) / 0.5), big = Math.max(26, Math.min(64, W * 0.075)), cy = Math.round(H * 0.11) + big * 1.25; // in the top band, clear of the hero and the killer
     ctx.globalAlpha = a; ctx.textAlign = 'center';
     ctx.font = `700 ${big}px Georgia,serif`; ctx.shadowColor = 'rgba(255,40,20,.6)'; ctx.shadowBlur = 24;
     ctx.fillStyle = '#f3e6d0'; ctx.fillText('YOU HAVE FALLEN', W / 2, cy + (1 - a) * 12);
@@ -8925,7 +8945,7 @@ function drawDragon(d) {
   ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, 8, 62, 28, 0, 0, TAU); ctx.fill();
   if (d.enraged) drawGlow(0, -40, 130, '#ff2a2a', 0.3 + 0.15 * Math.sin(time * 8));
   drawWyrm(d, { facing: d.facing, flash: d.hitFlash > 0 });
-  if (d.aiState === 'recover') { ctx.fillStyle = '#69db7c'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VULNERABLE!', 0, -112); }
+  if (d.aiState === 'recover') { ctx.fillStyle = '#69db7c'; ctx.font = '700 14px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText('VULNERABLE!', 0, -112); }
   ctx.restore();
 }
 
@@ -9214,7 +9234,7 @@ function drawVillager(v) {
   }
   if (L.trade === 'goodwife' && work) { const s = (time * 3.2 + ph) % 1; ctx.fillStyle = `rgba(170,150,110,${0.35 * (1 - s)})`; ctx.beginPath(); ctx.arc(fx * 12 + s * fx * 6, -2 - s * 4, 2 + s * 3, 0, TAU); ctx.fill(); }
   ctx.restore();
-  if (scared) { ctx.fillStyle = '#ffd43b'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', v.x, v.y - 64 * S - 4 + Math.sin(time * 12 + ph) * 1.5); }
+  if (scared) { ctx.fillStyle = '#ffd43b'; ctx.font = 'bold 12px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText('!', v.x, v.y - 64 * S - 4 + Math.sin(time * 12 + ph) * 1.5); }
   else if (greet && Math.sin(time * 0.9 + ph) > 0.82) { ctx.fillStyle = '#ffe9c2'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♥', v.x, v.y - 64 * S - 4); }
 }
 
@@ -9331,7 +9351,7 @@ function drawBanner() {
   bnInit();
   const c = bnCtx || ctx, own = !!bnCtx;
   if (own && bnDirty) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, bnCv.width, bnCv.height); bnDirty = false; }
-  if (!(bannerT > 0) || state === 'title' || !bannerText) return;
+  if (!(bannerT > 0) || state === 'title' || state === 'gameover' || !bannerText) return; // never over the fall
   if (own) bnDirty = true;
   c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (bnKey !== bannerText) { bnKey = bannerText; bnTheme = BN_THEMES.find(t => bannerText.indexOf(t.m) === 0) || BN_THEMES[BN_THEMES.length - 1]; }
@@ -9339,9 +9359,12 @@ function drawBanner() {
   const total = Math.max(3, bannerMax), el = total - bannerT;
   const uIn = bnBack(bnClamp(el / 0.55)), uOut = bnClamp(bannerT / 0.45), u = Math.max(0.001, Math.min(uIn, uOut * (2 - uOut)));
   const alpha = Math.min(bnClamp(el / 0.15), bnClamp(bannerT / 0.3));
-  const h = Math.max(44, Math.min(62, W * 0.12)), fullW = Math.min(W - h * 2.4, 580), w = fullW * u;
-  const cx = W / 2, cy = Math.max(Math.round(H * (W < H ? 0.34 : 0.3)), bnClear() + h * 1.4) - (1 - uOut) * 18;
+  // on a phone the ribbon is drawn smaller (bs) and sits just under the HUD stack, so it never covers the fight
+  const bs = W < 720 ? 0.72 : 1;
+  const h = Math.max(44, Math.min(62, W * 0.12)), fullW = Math.min(W / bs - h * 2.4, 580), w = fullW * u;
+  const cx = W / 2, cy = Math.max(Math.round(H * (bs < 1 ? 0.22 : W < H ? 0.34 : 0.3)), bnClear() + h * 1.4 * bs) - (1 - uOut) * 18;
   c.globalAlpha = alpha;
+  if (bs < 1) { c.translate(cx, cy); c.scale(bs, bs); c.translate(-cx, -cy); }
 
   // god rays behind the medallion while it arrives
   const my = cy - h * 0.8, mr = h * 0.5, ray = bnClamp(1.6 - el / 1.2) * uOut;
@@ -9420,7 +9443,10 @@ function drawBanner() {
     const su = bnBack(bnClamp((el - 0.35) / 0.4)) * uOut;
     if (su > 0.01) {
       const sfs = Math.max(11, Math.min(15, h * 0.26)); c.font = `italic 600 ${sfs}px Georgia, 'Times New Roman', serif`;
-      const sw2 = Math.min(fullW * 0.92, (c.measureText(bannerSub).width || 100) + sfs * 2.6), sh = sfs * 1.9;
+      // a subtitle too long for the strip loses its last ' · ' parts rather than being squashed unreadable
+      let sub = String(bannerSub);
+      while (sub.indexOf(' · ') > 0 && (c.measureText(sub).width || 0) + sfs * 2.6 > fullW * 0.92) sub = sub.slice(0, sub.lastIndexOf(' · '));
+      const sw2 = Math.min(fullW * 0.92, (c.measureText(sub).width || 100) + sfs * 2.6), sh = sfs * 1.9;
       const sy = cy + h / 2 - sh * 0.3 + sh * 0.85 * su;
       c.save(); c.globalAlpha = alpha * bnClamp(su * 1.5);
       c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(cx - sw2 / 2 + 2, sy - sh / 2 + 3, sw2, sh);
@@ -9429,7 +9455,7 @@ function drawBanner() {
       c.moveTo(cx - sw2 / 2, sy - sh / 2); c.lineTo(cx + sw2 / 2, sy - sh / 2); c.lineTo(cx + sw2 / 2 - sh * 0.25, sy); c.lineTo(cx + sw2 / 2, sy + sh / 2);
       c.lineTo(cx - sw2 / 2, sy + sh / 2); c.lineTo(cx - sw2 / 2 + sh * 0.25, sy); c.closePath(); c.fill();
       c.strokeStyle = '#7a5a2a'; c.lineWidth = 1; c.stroke();
-      c.fillStyle = '#3a2410'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(bannerSub, cx, sy + 1, sw2 - sh * 0.8);
+      c.fillStyle = '#3a2410'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(sub, cx, sy + 1, sw2 - sh * 0.8);
       c.restore();
     }
   }
@@ -10967,8 +10993,8 @@ function stepFeats(dt) {
   if (featShow > 0 && state !== 'play' && state !== 'gameover') return;
   if (featShow > 0) { featShow -= dt; if (featShow <= 0) { const t = $('feat-toast'); if (t) t.style.top = '-120px'; } }
   else if (featQ.length) {
-    const f = featQ.shift(), t = $('feat-toast'); featShow = 3.2;
-    if (t) { t.innerHTML = `<div style="font-size:10px;letter-spacing:.3em;color:#ffb347">${f.kick || 'DEED ACHIEVED · ' + featsDone() + '/' + FEATS.length}</div><div style="font-size:18px;font-weight:700">${f.name}</div><div style="font-size:12px;color:#c9b79c">${f.desc} — <b style="color:#ffd76a">${f.pay || '+' + f.e + ' embers'}</b></div>`; t.style.top = featTop() + 'px'; }
+    const f = featQ.shift(), t = $('feat-toast'); featShow = 2.6;
+    if (t) { t.innerHTML = `<div class="ft-k">${f.kick || 'DEED · ' + featsDone() + '/' + FEATS.length}</div><div class="ft-n">${f.name}<b>${f.pay || '+' + f.e + ' embers'}</b></div>`; t.title = f.desc || ''; t.style.top = featTop() + 'px'; t.style.opacity = '0'; setTimeout(() => { t.style.opacity = ''; }, 30); }
     try { sfx('legend'); } catch (e) {}
   }
 }
@@ -14942,7 +14968,7 @@ updateHUD = (function (orig) {
     el.style.display = on ? 'block' : 'none'; if (!on) return;
     const t = favTier(); el.style.setProperty && el.style.setProperty('--fc', t.c);
     const b = el.querySelector && el.querySelector('b'), u = el.querySelector && el.querySelector('u');
-    if (b) b.textContent = cheerWho() + ' · ' + t.n; if (u) u.style.width = Math.round(pitFav) + '%';
+    if (b) b.textContent = (typeof innerWidth !== 'undefined' && innerWidth < 720 ? '' : cheerWho() + ' · ') + t.n; // on a phone the half-width ribbon shows just the mood if (u) u.style.width = Math.round(pitFav) + '%';
     cheerDodge(el);
     if (t.n !== el._tier) { if (el._tier && el.classList) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } el._tier = t.n; }
   };
@@ -16250,6 +16276,66 @@ endFall = (function (orig) {
     return r;
   };
 })(endFall);
+
+// ======================= HUD FLOW: one ordered column, nothing on top of anything =======================
+// Every panel at the top of the field used to place itself (the nameplate, the village's charge, the quest
+// tracker, the crowd's favour, the combo, the buffs, the party), each dodging one or two of the others, so on
+// a busy wave they piled up on each other. Now one pass, after every HUD update, lays them out in order:
+//   the furniture (hero card, gear slots, round buttons) → the nameplate (boss / rare) → the village's charge
+//   → a split row: the quest on the left, the favour on the right → the combo and then the buffs down the
+//   right, the party down the left.
+// Each panel keeps its own look; only where it sits is decided here. `hfBottom` is the foot of the stack:
+// banners (bnClear) and the deed toast (featTop) start below it, so nothing unfurls across a panel.
+var hfBottom = 0;
+const HF_GAP = 6;
+function hfShown(el) {
+  if (!el || !el.getBoundingClientRect || typeof getComputedStyle !== 'function') return false;
+  const cs = getComputedStyle(el); if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return false;
+  const r = el.getBoundingClientRect(); return !!(r && r.width > 0 && r.height > 0);
+}
+function hfPut(el, o) { if (!el || !el.style) return; for (const k in o) if (el.style[k] !== o[k]) el.style[k] = o[k]; }
+function hfH(el) { const r = el.getBoundingClientRect(); return r ? r.height : 0; }
+function hudFlow() {
+  if (typeof document === 'undefined' || !document.body || typeof innerWidth === 'undefined' || typeof getComputedStyle !== 'function') return;
+  const W = innerWidth, phone = W < 720, pad = phone ? 10 : 14;
+  let top = 0;
+  for (const id of ['hud', 'gear-hud', 'pausebtn', 'music-btn', 'mute']) { const e = $(id); if (hfShown(e)) top = Math.max(top, e.getBoundingClientRect().bottom); }
+  let y = Math.round(top + HF_GAP);
+  // the centre: the nameplate, then the village's charge (a thin line under it)
+  for (const id of ['boss-hud', 'village-hud']) {
+    const e = $(id); if (!hfShown(e)) continue;
+    hfPut(e, { top: y + 'px' }); y += Math.round(hfH(e)) + HF_GAP;
+  }
+  // the split row: quest left, favour right; then each column carries on down its own side
+  const half = Math.floor((W - pad * 3) / 2) + 'px';
+  // on a wide screen the sides never reach the centre column, so they start right under the furniture
+  const sideTop = phone ? y : Math.round(top + HF_GAP);
+  let L = sideTop, R = sideTop, side = false;
+  const q = $('quest-hud');
+  if (hfShown(q)) { hfPut(q, { top: L + 'px', left: pad + 'px', width: phone ? half : '' }); L += Math.round(hfH(q)) + HF_GAP; side = true; }
+  const f = $('fav-chip');
+  if (hfShown(f)) {
+    if (f.classList && !f.classList.contains('hf')) f.classList.add('hf');
+    hfPut(f, { top: R + 'px', left: 'auto', right: pad + 'px', transform: 'none', width: phone ? half : '', minWidth: '0' });
+    R += Math.round(hfH(f)) + HF_GAP; side = true;
+  }
+  const c = $('combo');
+  if (hfShown(c)) { hfPut(c, { top: R + 'px', right: pad + 'px' }); R += Math.round(hfH(c)) + HF_GAP; side = true; }
+  const b = $('buff-hud'); if (b) hfPut(b, { top: R + 'px' });
+  const p = $('party'); if (p) hfPut(p, { top: L + 'px' });
+  hfBottom = side && phone ? Math.max(L, R) - HF_GAP : y - HF_GAP;
+}
+updateHUD = (function (orig) {
+  return function () { const r = orig.apply(this, arguments); try { hudFlow(); } catch (e) {} return r; };
+})(updateHUD);
+
+// banners unfurl below the whole stack, not just the nameplate
+bnClear = (function (orig) {
+  return function () { const y = orig.apply(this, arguments); return state === 'play' && hfBottom > 0 ? Math.max(y, hfBottom + 6) : y; };
+})(bnClear);
+
+// the deed toast slides in under the stack (replaces the earlier featTop: later declarations win)
+function featTop() { return Math.round(Math.max(hfBottom, 64) + 8); }
 // ======================= START =======================
 resetGame();
 showTitle();

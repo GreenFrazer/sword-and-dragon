@@ -88,6 +88,7 @@ function stepFall() {
   if (state !== 'gameover' || fall.run !== runId) { fall = null; fallHud(false); return 0; }
   const now = typeof performance !== 'undefined' ? performance.now() : fallLast + 16;
   const dt = Math.min(0.05, Math.max(0, (now - fallLast) / 1000)); fallLast = now;
+  if (floatTexts && floatTexts.length) floatTexts.length = 0; // the fall is quiet: no warnings or damage numbers over it
   fall.t += dt;
   if (fall.beats === 0 && fall.t > 0.2) { fall.beats = 1; heartbeat(0, 0.5); }
   if (fall.beats === 1 && fall.t > 1.25) { fall.beats = 2; heartbeat(0, 0.3); }
@@ -123,10 +124,7 @@ function drawFall() {
     if (kx > -60 && kx < W + 60 && ky > -60 && ky < H + 60) {
       ctx.globalAlpha = a; ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = 2.5; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -t * 30;
       ctx.beginPath(); ctx.ellipse(kx, ky, r, r * 0.55, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = '700 13px Georgia,serif'; ctx.textAlign = 'center';
-      const lbl = fall.last.n.toUpperCase(), tw = ctx.measureText(lbl).width + 18, ly = ky - r * 0.55 - 70 * z;
-      ctx.fillStyle = 'rgba(30,4,6,.85)'; ctx.fillRect(kx - tw / 2, ly - 15, tw, 22); ctx.fillStyle = '#ff3b30'; ctx.fillRect(kx - tw / 2, ly - 15, tw, 2);
-      ctx.fillStyle = '#ffd6cf'; ctx.fillText(lbl, kx, ly + 1);
+      // no name tag here: the line under YOU HAVE FALLEN names the killer (the tag used to sit on top of it)
     }
   }
   // embers
@@ -137,7 +135,7 @@ function drawFall() {
   const bar = Math.round(H * 0.11 * k); ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
   // the words (gone once the game-over screen is up)
   if (t > 0.7 && !fall.shown) {
-    const a = Math.min(1, (t - 0.7) / 0.5), big = Math.max(26, Math.min(64, W * 0.075)), cy = H * 0.36;
+    const a = Math.min(1, (t - 0.7) / 0.5), big = Math.max(26, Math.min(64, W * 0.075)), cy = Math.round(H * 0.11) + big * 1.25; // in the top band, clear of the hero and the killer
     ctx.globalAlpha = a; ctx.textAlign = 'center';
     ctx.font = `700 ${big}px Georgia,serif`; ctx.shadowColor = 'rgba(255,40,20,.6)'; ctx.shadowBlur = 24;
     ctx.fillStyle = '#f3e6d0'; ctx.fillText('YOU HAVE FALLEN', W / 2, cy + (1 - a) * 12);

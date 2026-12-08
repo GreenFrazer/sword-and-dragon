@@ -1139,7 +1139,7 @@
   #waystone .ws-row { margin-top: 6px; } #waystone .ws-b { min-height: 40px; font-size: 10.5px; }
   /* overlays that belong to play stay out of the way of a page */
   body:not(.st-play) #feat-toast { opacity: 0; }
-  #feat-toast { transition: top .5s cubic-bezier(.2,1.4,.4,1), opacity .2s; }
+  #feat-toast { transition: opacity .2s; } /* no slide from above: it used to pass over the hero card */
   body.bk-intro #boss-hud, body.bk-intro #fav-chip, body.bk-intro #quest-hud { visibility: hidden; }
   @media (prefers-reduced-motion: reduce) { .bk-bar, .bk-page > * { animation: none !important; } .bk-rail li.on i { animation: none; } }
   @media (max-width: 480px) { .bk-purse small, .bk-bar .mc-gold span { display: none; } .bk-rail li { font-size: 7.5px; letter-spacing: .1em; } }
@@ -1233,6 +1233,28 @@
   .rp-dock { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; }
   #rp-msg { font: italic 12px Georgia, serif; color: #cbbfae; }
   @keyframes rpBlink { 50% { opacity: .2; } }
+
+  /* ======================= HUD FLOW (p9f_hudflow.js) ======================= */
+  /* the nameplate and the village's charge speak in the game's serif, on one line each */
+  #boss-hud, #boss-hud *, #village-hud, #village-hud * { font-family: var(--serif); }
+  #boss-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  #village-hud { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 720px) {
+    #boss-hud { width: min(340px, calc(100vw - 20px)); padding: 5px 12px 6px; }
+    #boss-name { font-size: 13px; letter-spacing: .08em; }
+    #village-hud { font-size: 10.5px; letter-spacing: .1em; padding: 3px 10px; border-width: 1px; }
+    #combo { font-size: 18px; } #combo small { font-size: 10px; letter-spacing: .04em; }
+  }
+  /* the favour ribbon is placed by the flow: its pop must not undo the placement */
+  #fav-chip.hf { text-align: center; box-sizing: border-box; }
+  #fav-chip.hf b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .14em; }
+  #fav-chip.hf.pop { animation: hfPop .5s; }
+  @keyframes hfPop { 50% { transform: scale(1.1); } }
+  /* the deed toast: one slim plate under the stack, not a card across the field */
+  #feat-toast { min-width: 0 !important; padding: 6px 14px 7px 12px !important; }
+  #feat-toast .ft-k { font-size: 9px; letter-spacing: .26em; color: #ffb347; }
+  #feat-toast .ft-n { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  #feat-toast .ft-n b { font-size: 12px; color: #ffd76a; margin-left: 6px; }
 </style>
 </head>
 <body>

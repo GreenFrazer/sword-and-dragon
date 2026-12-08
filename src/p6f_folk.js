@@ -226,6 +226,6 @@ function drawVillager(v) {
   }
   if (L.trade === 'goodwife' && work) { const s = (time * 3.2 + ph) % 1; ctx.fillStyle = `rgba(170,150,110,${0.35 * (1 - s)})`; ctx.beginPath(); ctx.arc(fx * 12 + s * fx * 6, -2 - s * 4, 2 + s * 3, 0, TAU); ctx.fill(); }
   ctx.restore();
-  if (scared) { ctx.fillStyle = '#ffd43b'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', v.x, v.y - 64 * S - 4 + Math.sin(time * 12 + ph) * 1.5); }
+  if (scared) { ctx.fillStyle = '#ffd43b'; ctx.font = 'bold 12px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText('!', v.x, v.y - 64 * S - 4 + Math.sin(time * 12 + ph) * 1.5); }
   else if (greet && Math.sin(time * 0.9 + ph) > 0.82) { ctx.fillStyle = '#ffe9c2'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♥', v.x, v.y - 64 * S - 4); }
 }

@@ -162,7 +162,7 @@ function drawDragon(d) {
   ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, 8, 62, 28, 0, 0, TAU); ctx.fill();
   if (d.enraged) drawGlow(0, -40, 130, '#ff2a2a', 0.3 + 0.15 * Math.sin(time * 8));
   drawWyrm(d, { facing: d.facing, flash: d.hitFlash > 0 });
-  if (d.aiState === 'recover') { ctx.fillStyle = '#69db7c'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VULNERABLE!', 0, -112); }
+  if (d.aiState === 'recover') { ctx.fillStyle = '#69db7c'; ctx.font = '700 14px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText('VULNERABLE!', 0, -112); }
   ctx.restore();
 }
 

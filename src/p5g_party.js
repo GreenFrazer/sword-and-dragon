@@ -85,7 +85,7 @@ var bfSeen = {};
 
 // ---------- a HUD that gets out of the way ----------
 // Phones: allies collapse to their crests and buffs to their orbs, unrolling briefly when they
-// change (a buff's last wave stays open). Everywhere: a side panel fades to a ghost while the hero,
+// change. Everywhere: a side panel fades to a ghost while the hero,
 // an ally, a foe, an enemy shot, loot or the herald is underneath it, so the world is never hidden.
 function hudCompact() { return W <= 600 || (W < H && W <= 820); }
 const HUD_GHOST = ['hud-hero', 'hud-foes', 'party', 'quest-hud', 'buff-hud', 'minimap', 'village-hud', 'combo'];
@@ -95,7 +95,7 @@ let hgT = 0, hgRects = [];
 function hudGhostStep(dt) {
   const cmp = hudCompact();
   setClass('buff-hud', 'compact', cmp);
-  for (const k in bfSeen) { const el = $('bf-' + k); if (el && el.classList) setClass('bf-' + k, 'open', time < bfSeen[k] || (el.className || '').indexOf('last') >= 0); }
+  for (const k in bfSeen) { const el = $('bf-' + k); if (el && el.classList) setClass('bf-' + k, 'open', time < bfSeen[k]); /* a last-wave buff glows orange on its orb; it no longer stays unrolled over the field */ }
   hgT -= dt; if (hgT > 0) return; hgT = 0.1;
   if (state !== 'play' || !player) { for (const id of HUD_GHOST) setClass(id, 'ghost', false); for (const id of HUD_GHOST_BTN) if ($(id)) setClass(id, 'hghost', false); return; }
   const z = baseScale() * (1 + zoomKick), ox = W / 2 - camCX() * z, oy = H / 2 - camCY() * z;

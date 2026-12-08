@@ -112,7 +112,7 @@ function drawBanner() {
   bnInit();
   const c = bnCtx || ctx, own = !!bnCtx;
   if (own && bnDirty) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, bnCv.width, bnCv.height); bnDirty = false; }
-  if (!(bannerT > 0) || state === 'title' || !bannerText) return;
+  if (!(bannerT > 0) || state === 'title' || state === 'gameover' || !bannerText) return; // never over the fall
   if (own) bnDirty = true;
   c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (bnKey !== bannerText) { bnKey = bannerText; bnTheme = BN_THEMES.find(t => bannerText.indexOf(t.m) === 0) || BN_THEMES[BN_THEMES.length - 1]; }
@@ -120,9 +120,12 @@ function drawBanner() {
   const total = Math.max(3, bannerMax), el = total - bannerT;
   const uIn = bnBack(bnClamp(el / 0.55)), uOut = bnClamp(bannerT / 0.45), u = Math.max(0.001, Math.min(uIn, uOut * (2 - uOut)));
   const alpha = Math.min(bnClamp(el / 0.15), bnClamp(bannerT / 0.3));
-  const h = Math.max(44, Math.min(62, W * 0.12)), fullW = Math.min(W - h * 2.4, 580), w = fullW * u;
-  const cx = W / 2, cy = Math.max(Math.round(H * (W < H ? 0.34 : 0.3)), bnClear() + h * 1.4) - (1 - uOut) * 18;
+  // on a phone the ribbon is drawn smaller (bs) and sits just under the HUD stack, so it never covers the fight
+  const bs = W < 720 ? 0.72 : 1;
+  const h = Math.max(44, Math.min(62, W * 0.12)), fullW = Math.min(W / bs - h * 2.4, 580), w = fullW * u;
+  const cx = W / 2, cy = Math.max(Math.round(H * (bs < 1 ? 0.22 : W < H ? 0.34 : 0.3)), bnClear() + h * 1.4 * bs) - (1 - uOut) * 18;
   c.globalAlpha = alpha;
+  if (bs < 1) { c.translate(cx, cy); c.scale(bs, bs); c.translate(-cx, -cy); }
 
   // god rays behind the medallion while it arrives
   const my = cy - h * 0.8, mr = h * 0.5, ray = bnClamp(1.6 - el / 1.2) * uOut;
@@ -201,7 +204,10 @@ function drawBanner() {
     const su = bnBack(bnClamp((el - 0.35) / 0.4)) * uOut;
     if (su > 0.01) {
       const sfs = Math.max(11, Math.min(15, h * 0.26)); c.font = `italic 600 ${sfs}px Georgia, 'Times New Roman', serif`;
-      const sw2 = Math.min(fullW * 0.92, (c.measureText(bannerSub).width || 100) + sfs * 2.6), sh = sfs * 1.9;
+      // a subtitle too long for the strip loses its last ' · ' parts rather than being squashed unreadable
+      let sub = String(bannerSub);
+      while (sub.indexOf(' · ') > 0 && (c.measureText(sub).width || 0) + sfs * 2.6 > fullW * 0.92) sub = sub.slice(0, sub.lastIndexOf(' · '));
+      const sw2 = Math.min(fullW * 0.92, (c.measureText(sub).width || 100) + sfs * 2.6), sh = sfs * 1.9;
       const sy = cy + h / 2 - sh * 0.3 + sh * 0.85 * su;
       c.save(); c.globalAlpha = alpha * bnClamp(su * 1.5);
       c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(cx - sw2 / 2 + 2, sy - sh / 2 + 3, sw2, sh);
@@ -210,7 +216,7 @@ function drawBanner() {
       c.moveTo(cx - sw2 / 2, sy - sh / 2); c.lineTo(cx + sw2 / 2, sy - sh / 2); c.lineTo(cx + sw2 / 2 - sh * 0.25, sy); c.lineTo(cx + sw2 / 2, sy + sh / 2);
       c.lineTo(cx - sw2 / 2, sy + sh / 2); c.lineTo(cx - sw2 / 2 + sh * 0.25, sy); c.closePath(); c.fill();
       c.strokeStyle = '#7a5a2a'; c.lineWidth = 1; c.stroke();
-      c.fillStyle = '#3a2410'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(bannerSub, cx, sy + 1, sw2 - sh * 0.8);
+      c.fillStyle = '#3a2410'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(sub, cx, sy + 1, sw2 - sh * 0.8);
       c.restore();
     }
   }

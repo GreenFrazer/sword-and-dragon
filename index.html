@@ -1256,40 +1256,71 @@
   #feat-toast .ft-n { font-size: 15px; font-weight: 700; white-space: nowrap; }
   #feat-toast .ft-n b { font-size: 12px; color: #ffd76a; margin-left: 6px; }
 
-  /* ===== THE WAR RIBBON (phones, p9g_ribbon.js): every in-play notice in one slim strip ===== */
-  body.rib.st-play #boss-hud, body.rib.st-play #village-hud, body.rib.st-play #quest-hud, body.rib.st-play #fav-chip,
-  body.rib.st-play #combo, body.rib.st-play #feat-toast { visibility: hidden !important; pointer-events: none !important; }
+  /* ===== THE WAR RIBBON (p9g_ribbon.js): every in-play notice in one strip, phone and desktop ===== */
+  body.rib #boss-hud, body.rib #village-hud, body.rib #quest-hud, body.rib #fav-chip, body.rib #trial-chip,
+  body.rib #combo, body.rib #feat-toast { visibility: hidden !important; pointer-events: none !important; }
   #rib { position: fixed; left: 10px; right: 10px; z-index: 12; display: none; flex-direction: column; gap: 3px;
     pointer-events: none; font-family: Georgia, 'Times New Roman', serif; transition: opacity .25s; }
-  #rib .rb-boss { display: none; position: relative; height: 20px; padding: 0 9px; border-radius: 10px;
-    background: linear-gradient(180deg, rgba(40,8,8,.78), rgba(22,4,4,.78)); border: 1px solid rgba(255,120,90,.35); overflow: hidden; }
+  #rib .rb-boss { display: none; position: relative; height: 20px; padding: 0 40px 0 9px; border-radius: 10px;
+    background: linear-gradient(180deg, rgba(40,8,8,.8), rgba(22,4,4,.8)); border: 1px solid rgba(255,120,90,.38); overflow: hidden; }
   #rib .rb-boss.on { display: block; }
-  #rib .rb-boss.rare { border-color: rgba(200,150,255,.45); background: linear-gradient(180deg, rgba(34,14,48,.8), rgba(18,6,28,.8)); }
+  #rib .rb-boss.rare { border-color: rgba(200,150,255,.45); background: linear-gradient(180deg, rgba(34,14,48,.82), rgba(18,6,28,.82)); }
   #rib .rb-boss b { position: relative; z-index: 1; display: block; font: 600 11px/18px Georgia, serif; color: #ffe6d2; letter-spacing: .04em;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
-  #rib .rb-boss i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(0,0,0,.5); }
+  #rib .rb-boss em { position: absolute; right: 9px; top: 0; font: italic 600 10px/18px Georgia, serif; color: #ffb89a; }
+  #rib .rb-boss.rare em { color: #d8bcff; }
+  #rib .rb-boss i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(0,0,0,.55); }
   #rib .rb-boss u { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff6b4a, #ffb347); transition: width .2s; }
   #rib .rb-boss.rare u { background: linear-gradient(90deg, #b07cff, #ffd76a); }
   #rib .rb-row { display: flex; gap: 4px; flex-wrap: nowrap; overflow: hidden; }
   #rib .rb-row.off { display: none; }
-  #rib .rc { pointer-events: auto; position: relative; flex: 0 1 auto; min-width: 0; height: 22px; padding: 0 8px; border-radius: 11px;
-    background: rgba(14,10,6,.72); border: 1px solid color-mix(in srgb, var(--cc) 45%, transparent); color: var(--cc);
-    font: 600 10.5px/20px Georgia, serif; letter-spacing: .03em; overflow: hidden; touch-action: manipulation; }
+  #rib .rc { pointer-events: auto; position: relative; flex: 0 1 auto; min-width: 26px; height: 22px; padding: 0 8px; border-radius: 11px;
+    background: rgba(14,10,6,.74); border: 1px solid color-mix(in srgb, var(--cc) 45%, transparent); color: var(--cc);
+    font: 600 10.5px/20px Georgia, serif; letter-spacing: .03em; overflow: hidden; touch-action: manipulation; cursor: pointer;
+    transition: flex-grow .25s, background .25s; }
   #rib .rc span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
   #rib .rc i { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 2px; border-radius: 1px; background: rgba(255,255,255,.12); }
   #rib .rc u { display: block; height: 100%; width: 0; background: var(--cc); border-radius: 1px; transition: width .2s; }
-  #rib .rc-q { flex: 1 1 0; }
+  #rib .rc-q, #rib .rc-r { flex: 1 1 0; }
   #rib .rc-c { font-size: 12px; font-weight: 700; flex: none; }
+  /* a chip that opened itself (something changed) or was tapped takes the line; the others shrink to their sign */
+  #rib .rb-row.has-open .rc:not(.open) { flex: 0 1 30px; }
+  #rib .rc.open { flex: 1 0 auto; max-width: 100%; background: color-mix(in srgb, var(--cc) 22%, rgba(14,10,6,.9)); animation: rcOpen .3s ease-out; }
+  @keyframes rcOpen { from { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc) 55%, transparent); } to { box-shadow: 0 0 0 0 transparent; } }
   #rib .rb-cry { display: none; min-height: 22px; padding: 2px 10px 3px; border-radius: 11px; text-align: center;
     background: linear-gradient(180deg, color-mix(in srgb, var(--rc, #5a3a12) 88%, #000), color-mix(in srgb, var(--rc, #5a3a12) 70%, #000));
-    border: 1px solid rgba(255,215,140,.5); box-shadow: 0 2px 8px rgba(0,0,0,.4); transition: opacity .2s; }
+    border: 1px solid rgba(255,215,140,.5); box-shadow: 0 2px 8px rgba(0,0,0,.4); transition: opacity .2s, padding .35s; }
   #rib .rb-cry.on { display: block; }
   #rib .rb-cry.in { animation: rbIn .35s cubic-bezier(.2,1.4,.4,1); }
   #rib .rb-cry b { display: block; font: 700 12.5px/16px Georgia, serif; letter-spacing: .1em; color: #ffe9b8; text-transform: uppercase;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; transition: font-size .35s, line-height .35s, letter-spacing .35s; }
   #rib .rb-cry span { display: block; font: italic 10px/13px Georgia, serif; color: #f3dcb0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #rib .rb-cry span:empty { display: none; }
+  /* a headline: the first moment of an announcement is large, then it settles into the strip */
+  #rib .rb-cry.big { padding: 6px 12px 7px; box-shadow: 0 0 18px color-mix(in srgb, var(--rc, #5a3a12) 70%, transparent), 0 2px 8px rgba(0,0,0,.5); }
+  #rib .rb-cry.big b { font-size: 17px; line-height: 22px; letter-spacing: .14em; }
   @keyframes rbIn { from { transform: scaleX(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* wide screens: the ribbon sits at the top centre, larger type, every chip in full */
+  #rib.wide .rb-boss { height: 26px; border-radius: 13px; }
+  #rib.wide .rb-boss b { font-size: 13.5px; line-height: 23px; } #rib.wide .rb-boss em { font-size: 12px; line-height: 24px; }
+  #rib.wide .rb-boss i { height: 4px; }
+  #rib.wide .rb-row { gap: 6px; }
+  #rib.wide .rc { height: 27px; padding: 0 12px; border-radius: 14px; font-size: 12.5px; line-height: 25px; }
+  #rib.roomy .rc { flex: 1 1 auto; }
+  #rib.wide .rc-c { flex: none; font-size: 14px; }
+  #rib.wide .rb-cry { min-height: 27px; padding: 3px 14px 4px; border-radius: 14px; }
+  #rib.wide .rb-cry b { font-size: 15px; line-height: 20px; } #rib.wide .rb-cry span { font-size: 12px; line-height: 15px; }
+  #rib.wide .rb-cry.big { padding: 8px 16px 9px; } #rib.wide .rb-cry.big b { font-size: 22px; line-height: 28px; }
+  /* the war tent: the whole dispatch, every line in full */
+  .pz-disp { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; text-align: left; }
+  .pz-disp .pd-h { font: 700 9.5px/1 Georgia, serif; letter-spacing: .18em; color: #c8a868; margin: 0 0 2px 2px; }
+  .pz-disp .pd-r { position: relative; display: flex; align-items: baseline; gap: 8px; padding: 6px 10px 8px; border-radius: 8px;
+    background: rgba(14,10,6,.55); border: 1px solid color-mix(in srgb, var(--cc) 35%, transparent); }
+  .pz-disp .pd-r b { flex: 1; min-width: 0; font: 600 12.5px/1.3 Georgia, serif; color: var(--cc); }
+  .pz-disp .pd-r em { font: italic 11px/1 Georgia, serif; color: color-mix(in srgb, var(--cc) 70%, #fff); }
+  .pz-disp .pd-r i { position: absolute; left: 10px; right: 10px; bottom: 3px; height: 2px; background: rgba(255,255,255,.1); border-radius: 1px; }
+  .pz-disp .pd-r u { display: block; height: 100%; background: var(--cc); border-radius: 1px; }
+  #go-title { text-wrap: balance; } /* never leave the wave number alone on a line */
 </style>
 </head>
 <body>
@@ -16372,46 +16403,79 @@ bnClear = (function (orig) {
 // the deed toast slides in under the stack (replaces the earlier featTop: later declarations win)
 function featTop() { return Math.round(Math.max(hfBottom, 64) + 8); }
 
-// ======================= THE WAR RIBBON: every in-play notice in one slim strip (phones) =======================
-// On a phone the nameplate, the village's charge, the quest tracker, the crowd's favour, the combo, the big
-// unfurling banners and the deed toast were each a box of their own, and together they covered the top
-// third of the field. On a phone (`ribOn()`) they all become one ribbon under the hero card:
+// ======================= THE WAR RIBBON: every in-play notice in one strip, on every screen =======================
+// The nameplate, the village's charge, the quest tracker, the crowd's favour, the trial chip, the combo, the
+// unfurling canvas banners and the deed toast used to be boxes of their own; together they covered the top of
+// the field. Now they are one ribbon (`#rib`), on phones under the hero card and on wide screens at the top
+// centre between the hero card and the buttons:
 //   line 1  the foe that matters (boss / rare / nemesis): its name over a hairline health bar
-//   line 2  chips: the towns (A 3/3 · B 2/2), the quest (its title and a meter), the crowd's mood (meter),
-//           the combo (×n). Tap a chip and line 2 shows its detail for a few seconds.
-//   line 2 also carries every announcement: a banner (RARE ELITE, BOSS, NIGHTFALL...) plays there in its
-//           theme colour instead of unfurling over the fight, and a deed plays there after it.
+//   line 2  chips (`ribChips()`): trial, towns, quest, crowd, combo. On a phone each is short; when what it
+//           says changes (a house falls, the quest moves, the crowd's mood turns) it opens itself to the full
+//           line for a moment (`ribOpen`), and a tap opens it too. Wide screens show every chip in full.
+//   line 2  also carries every announcement (`ribCry()`): a banner plays there in its theme colour, large for
+//           its first moment (a headline) and then settling, never over the fight; a deed follows it.
+// Pausing opens the whole dispatch in the war tent (`ribDispatchHtml()`, wrapped into `pzCampHtml()`): every
+// line in full with its meter. There is nothing to switch on or off.
 // The old panels still run (their text and bars are read from them) but are hidden by `body.rib`.
-// The ribbon is a HUD_GHOST panel: it fades whenever the hero, a foe, a shot or a pickup is under it.
-// `meta.ribbon === false` turns it off. Desktop keeps the HUD Flow layout (p9f_hudflow.js).
-var ribTip = null, ribEl = null, ribKey = '';
-function ribOn() { return typeof innerWidth !== 'undefined' && innerWidth < 720 && !(typeof meta !== 'undefined' && meta && meta.ribbon === false); }
+// `#rib` is a HUD_GHOST panel: it fades whenever the hero, a foe, a shot or a pickup is under it.
+var ribEl = null, ribOpen = null, ribSig = {}, ribCryK = '', ribCryT0 = 0;
+function ribOn() { return typeof document !== 'undefined' && !!document.body; }
+function ribWide() { return typeof innerWidth !== 'undefined' && innerWidth >= 720; }
 function ribSrc(id) {
   const e = $(id); if (!e || typeof getComputedStyle !== 'function') return null;
   const cs = getComputedStyle(e); return cs && cs.display !== 'none' ? e : null;
 }
 function ribW(el) { const w = el && el.style && el.style.width; const n = parseFloat(w); return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0; }
 function ribEsc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function ribTxt(id) { const e = $(id); return e ? String(e.textContent || '').trim() : ''; }
 function ribEnsure() {
   if (ribEl || typeof document === 'undefined' || !document.createElement || !document.body) return ribEl;
   ribEl = document.createElement('div'); ribEl.id = 'rib'; ribEl.setAttribute('aria-live', 'polite');
-  ribEl.innerHTML = '<div class="rb-boss" id="rb-boss"><b></b><i><u></u></i></div><div class="rb-row" id="rb-row"></div><div class="rb-cry" id="rb-cry"><b></b><span></span></div>';
+  ribEl.innerHTML = '<div class="rb-boss" id="rb-boss"><b></b><em></em><i><u></u></i></div><div class="rb-row" id="rb-row"></div><div class="rb-cry" id="rb-cry"><b></b><span></span></div>';
   document.body.appendChild(ribEl);
   const row = ribEl.querySelector && ribEl.querySelector('#rb-row');
   if (row && row.addEventListener) row.addEventListener('pointerdown', e => {
     const c = e.target && e.target.closest ? e.target.closest('.rc') : null; if (!c) return;
-    e.stopPropagation(); const k = c.getAttribute('data-k'); ribTip = { k, until: time + 3.2 }; try { uiTone && uiTone(560); } catch (er) {}
+    e.stopPropagation(); const k = c.getAttribute('data-k');
+    ribOpen = ribOpen && ribOpen.k === k && time < ribOpen.until ? null : { k, until: time + 3.5 };
+    try { uiTone && uiTone(560); } catch (er) {}
   });
   try { if (typeof HUD_GHOST !== 'undefined' && HUD_GHOST.indexOf('rib') < 0) HUD_GHOST.push('rib'); } catch (e) {}
   return ribEl;
 }
-function ribTowns() {
-  if (!village || !village.towns || !village.towns.length) return '';
-  if (village.lost) return '🔥 FALLEN';
-  const multi = village.towns.length > 1;
-  return '🏠 ' + village.towns.map(t => (multi ? 'AB'[t.idx] + ' ' : '') + t.houses.filter(h => !h.dead).length + '/' + t.houses.length).join(' · ');
+// the boss line, or null
+function ribBoss() {
+  const bh = ribSrc('boss-hud'); if (!bh) return null;
+  return { name: ribTxt('boss-name'), pct: ribW($('boss-bar-fill')), rare: (bh.className || '').indexOf('rare') >= 0 };
 }
-// what line 2 announces now: a banner first, then a deed, then a tapped chip's detail
+// every live chip: k, short text, full text, meter (−1 none), colour, and the signal whose change opens it
+function ribChips() {
+  const out = [];
+  if (typeof trial !== 'undefined' && trial && typeof isTrialKind === 'function' && isTrialKind(curKind) && typeof trialChipText === 'function') {
+    const t = trialChipText(); out.push({ k: 'r', s: t, l: t, p: -1, c: trial.over === 'fail' ? '#ffb0b0' : '#ffd76a', sig: (trial.over || '') + (trial.phase || '') + (trial.lit || 0) + (trial.breach || 0) + (trial.carry ? 1 : 0) });
+  }
+  if (ribSrc('village-hud') && village && village.towns && village.towns.length) {
+    const multi = village.towns.length > 1, lost = !!village.lost;
+    const tw = village.towns.map(t => (multi ? 'AB'[t.idx] + ' ' : '') + t.houses.filter(h => !h.dead).length + '/' + t.houses.length).join(' · ');
+    const standing = village.towns.reduce((a, t) => a + t.houses.filter(h => !h.dead).length, 0);
+    out.push({ k: 't', s: lost ? '🔥 FALLEN' : '🏠 ' + tw, l: lost ? (multi ? '🔥 Both towns have fallen' : '🔥 The village has fallen') : '🏠 ' + (multi ? 'Defend both towns · ' : 'Defend the village · ') + tw, p: ribW($('village-bar')), c: lost ? '#ff8a6a' : '#f5b041', sig: lost ? 'x' : standing });
+  }
+  if (ribSrc('quest-hud')) {
+    const q = $('quest-hud'), done = (q.className || '').indexOf('done') >= 0, ti = ribTxt('qh-title').replace(/^[!?✔❗❓\s]+/u, ''), ob = ribTxt('qh-obj');
+    out.push({ k: 'q', s: (done ? '✔ ' : '! ') + ti, l: (done ? '✔ ' : '! ') + ti + (ob ? ' · ' + ob : ''), p: ribW($('qh-fill')), c: done ? '#ffe066' : '#ffd76a', sig: ob + done });
+  }
+  if (ribSrc('fav-chip')) {
+    const f = $('fav-chip'), b = f.querySelector && f.querySelector('b'), u = f.querySelector && f.querySelector('u');
+    const tier = ((b && b.textContent) || '').replace(/^.*· /, '').trim();
+    out.push({ k: 'f', s: '📣 ' + tier, l: '📣 The crowd: ' + tier + ' · full and they throw gifts', p: ribW(u), c: (f.style.getPropertyValue && f.style.getPropertyValue('--fc')) || '#ffd76a', sig: tier });
+  }
+  if (ribSrc('combo')) {
+    const n = ribTxt('combo-text').replace(/\s*COMBO/i, ''), sub = ribTxt('combo-sub');
+    out.push({ k: 'c', s: n, l: n + ' combo' + (sub ? ' · ' + sub : ''), p: -1, c: typeof frenzyT !== 'undefined' && frenzyT > 0 ? '#ff9f1c' : '#ffd43b', sig: null });
+  }
+  return out;
+}
+// what line 2 announces now: a banner first, then a deed
 function ribCry() {
   if (typeof bannerT !== 'undefined' && bannerT > 0 && bannerText && !(typeof bkIntro === 'function' && bkIntro())) {
     const th = (typeof BN_THEMES !== 'undefined' && BN_THEMES.find(t => bannerText.indexOf(t.m) === 0)) || null;
@@ -16421,77 +16485,111 @@ function ribCry() {
     const ft = $('feat-toast'), k = ft && ft.querySelector ? ft.querySelector('.ft-k') : null, n = ft && ft.querySelector ? ft.querySelector('.ft-n') : null;
     if (n) return { t: n.textContent, s: k ? k.textContent : '', c: '#6b4a10', fade: Math.min(1, featShow / 0.3) };
   }
-  if (ribTip && time < ribTip.until) {
-    const k = ribTip.k, f = Math.min(1, (ribTip.until - time) / 0.3);
-    if (k === 'q') return { t: ($('qh-title') || {}).textContent || 'Quest', s: ($('qh-obj') || {}).textContent || '', c: '#4a3a14', fade: f };
-    if (k === 't') return { t: village && village.towns && village.towns.length > 1 ? 'Defend both towns' : 'Defend the village', s: 'Standing houses in each town. Lose them all and the town falls.', c: '#5a3a12', fade: f };
-    if (k === 'f') return { t: 'The crowd is ' + ((($('fav-chip') || {}).textContent) || '').trim().toLowerCase(), s: 'Kill, parry and block to fill it. Full, and they throw you gifts.', c: '#4a2a10', fade: f };
-    if (k === 'c') return { t: (($('combo-text') || {}).textContent) || 'Combo', s: (($('combo-sub') || {}).textContent) || '', c: '#5a3a0a', fade: f };
-  }
   return null;
+}
+function ribFit(s, n) {
+  if (s.length <= n) return s;
+  const parts = s.split(' · '); let a = '';
+  for (const p of parts) { const b = a ? a + ' · ' + p : p; if (b.length > n) break; a = b; }
+  return a || s.slice(0, n - 1) + '…';
+}
+// where it sits: wide screens between the hero card and the round buttons, else under them
+function ribPlace(el) {
+  let top = 0, hudR = 0, hudT = 8, btnL = innerWidth;
+  for (const id of ['hud', 'gear-hud', 'pausebtn', 'music-btn', 'mute']) {
+    const e = $(id); if (!e || !e.getBoundingClientRect) continue; const r = e.getBoundingClientRect(); if (!r || !r.height) continue;
+    top = Math.max(top, r.bottom);
+    if (id === 'hud') hudT = r.top;
+    if (id === 'hud' || id === 'gear-hud') hudR = Math.max(hudR, r.right); else btnL = Math.min(btnL, r.left);
+  }
+  const fo = $('hud-foes'); if (fo && fo.getBoundingClientRect) { const r = fo.getBoundingClientRect(); if (r && r.width && r.left > innerWidth / 2) btnL = Math.min(btnL, r.left); }
+  let L = 10, R = 10, T = top + 5, beside = false;
+  if (ribWide()) {
+    const w = Math.min(640, btnL - hudR - 32);
+    if (w >= 380) { const cx = (hudR + btnL) / 2; L = cx - w / 2; R = innerWidth - (cx + w / 2); T = Math.max(8, hudT); beside = true; }
+    else { const w2 = Math.min(640, innerWidth - 28); L = (innerWidth - w2) / 2; R = L; }
+  }
+  const s = el.style, px = v => Math.round(v) + 'px';
+  if (s.left !== px(L)) s.left = px(L); if (s.right !== px(R)) s.right = px(R); if (s.top !== px(T)) s.top = px(T);
+  return { top, beside };
 }
 function ribUpdate() {
   const on = ribOn() && state === 'play';
-  if (typeof document !== 'undefined' && document.body && document.body.classList) document.body.classList.toggle('rib', ribOn());
+  if (document.body && document.body.classList) document.body.classList.toggle('rib', ribOn());
   const el = ribEnsure(); if (!el || !el.style) return;
   if (!on) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
   if (el.style.display !== 'flex') el.style.display = 'flex';
-  // under the furniture
-  let top = 0;
-  for (const id of ['hud', 'gear-hud', 'pausebtn', 'music-btn', 'mute']) { const e = $(id); if (e && e.getBoundingClientRect) { const r = e.getBoundingClientRect(); if (r && r.height) top = Math.max(top, r.bottom); } }
-  const tp = Math.round(top + 5) + 'px'; if (el.style.top !== tp) el.style.top = tp;
+  const wide = ribWide(); if (el.classList) el.classList.toggle('wide', wide);
+  const pl = ribPlace(el);
   // line 1: the foe that matters
-  const bh = ribSrc('boss-hud'), bx = el.querySelector('#rb-boss');
+  const bo = ribBoss(), bx = el.querySelector('#rb-boss');
   if (bx) {
-    if (bh) {
-      const nm = ($('boss-name') || {}).textContent || '', w = ribW($('boss-bar-fill')), rare = (bh.className || '').indexOf('rare') >= 0;
-      const k = nm + '|' + rare;
-      if (bx._k !== k) { bx.querySelector('b').textContent = nm; bx.className = 'rb-boss on' + (rare ? ' rare' : ''); bx._k = k; }
-      const u = bx.querySelector('u'); const ws = w + '%'; if (u.style.width !== ws) u.style.width = ws;
+    if (bo) {
+      const k = bo.name + '|' + bo.rare;
+      if (bx._k !== k) { bx.querySelector('b').textContent = bo.name; bx.className = 'rb-boss on' + (bo.rare ? ' rare' : ''); bx._k = k; }
+      const u = bx.querySelector('u'), ws = bo.pct + '%'; if (u.style.width !== ws) u.style.width = ws;
+      const em = bx.querySelector('em'), pt = Math.ceil(bo.pct) + '%'; if (em.textContent !== pt) em.textContent = pt;
     } else if (bx._k !== '') { bx.className = 'rb-boss'; bx._k = ''; }
   }
-  // line 2: chips, or an announcement in their place
+  // line 2: an announcement, or the chips
   const cry = ribCry(), row = el.querySelector('#rb-row'), cx = el.querySelector('#rb-cry');
   if (cry && cx) {
     const k = cry.t + '|' + cry.s + '|' + cry.c;
-    if (cx._k !== k) {
-      let s = cry.s; if (s.length > 64) s = s.split(' · ').reduce((a, p) => (a + (a ? ' · ' : '') + p).length <= 64 ? a + (a ? ' · ' : '') + p : a, '') || s.slice(0, 62) + '…';
-      cx.querySelector('b').textContent = cry.t; cx.querySelector('span').textContent = s; cx.style.setProperty && cx.style.setProperty('--rc', cry.c);
-      if (cx._k !== undefined && cx.classList) { cx.classList.remove('in'); void cx.offsetWidth; cx.classList.add('in'); }
-      cx._k = k;
+    if (ribCryK !== k) {
+      cx.querySelector('b').textContent = cry.t; cx.querySelector('span').textContent = ribFit(cry.s, wide ? 110 : 60);
+      cx.style.setProperty && cx.style.setProperty('--rc', cry.c);
+      if (cx.classList) { cx.classList.remove('in'); void cx.offsetWidth; cx.classList.add('in'); }
+      ribCryK = k; ribCryT0 = time;
     }
-    cx.style.opacity = String(cry.fade); if (!cx.classList.contains('on')) cx.classList.add('on'); if (row && !row.classList.contains('off')) row.classList.add('off');
-  } else if (cx) { if (cx.classList.contains('on')) { cx.classList.remove('on'); cx._k = ''; } if (row && row.classList.contains('off')) row.classList.remove('off'); }
+    cx.classList.toggle('big', time - ribCryT0 < 1.2);
+    cx.style.opacity = String(cry.fade); cx.classList.add('on'); if (row) row.classList.add('off');
+  } else if (cx) { if (cx.classList.contains('on')) { cx.classList.remove('on', 'big'); ribCryK = ''; } if (row) row.classList.remove('off'); }
   if (row) {
-    const chips = [];
-    if (ribSrc('village-hud')) { const v = ribTowns(); if (v) chips.push(['t', v, ribW($('village-bar')), '#f59f00']); }
-    if (ribSrc('quest-hud')) { const q = $('quest-hud'), done = (q.className || '').indexOf('done') >= 0; chips.push(['q', (done ? '✔ ' : '! ') + (($('qh-title') || {}).textContent || '').replace(/^[!?✔❗❓\s]+/u, ''), ribW($('qh-fill')), done ? '#ffe066' : '#ffd76a']); }
-    if (ribSrc('fav-chip')) { const f = $('fav-chip'), b = f.querySelector && f.querySelector('b'), u = f.querySelector && f.querySelector('u'); chips.push(['f', '📣 ' + ((b && b.textContent) || '').replace(/^.*· /, ''), ribW(u), (f.style.getPropertyValue && f.style.getPropertyValue('--fc')) || '#ffd76a']); }
-    if (ribSrc('combo')) { const c = $('combo'); chips.push(['c', ((($('combo-text') || {}).textContent) || '').replace(/\s*COMBO/i, ''), -1, (c.className || '').indexOf('frenzy') >= 0 ? '#ff9f1c' : '#ffd43b']); }
-    const k = chips.map(c => c[0] + c[1]).join('|');
-    if (row._k !== k) {
-      row.innerHTML = chips.map(c => `<button class="rc rc-${c[0]}" data-k="${c[0]}" style="--cc:${c[3]}"><span>${ribEsc(c[1])}</span>${c[2] >= 0 ? '<i><u></u></i>' : ''}</button>`).join('');
-      row._k = k;
+    const chips = ribChips();
+    // full lines when they all fit the strip (wide screens), else short chips that open themselves
+    const rw = el.getBoundingClientRect().width || 0, fz = wide ? 7.1 : 6.2;
+    const roomy = wide && chips.reduce((a, c) => a + c.l.length * fz + 30, 0) <= rw;
+    if (el.classList) el.classList.toggle('roomy', roomy);
+    for (const c of chips) if (c.sig !== null) {
+      if (ribSig[c.k] !== undefined && ribSig[c.k] !== c.sig && !roomy) ribOpen = { k: c.k, until: time + 2.8 };
+      ribSig[c.k] = c.sig;
     }
-    if (row.querySelectorAll) row.querySelectorAll('.rc').forEach((b, i) => { const u = b.querySelector('u'); if (u && chips[i]) { const ws = chips[i][2] + '%'; if (u.style.width !== ws) u.style.width = ws; } });
+    for (const k in ribSig) if (!chips.some(c => c.k === k)) delete ribSig[k];
+    const open = ribOpen && time < ribOpen.until ? ribOpen.k : '';
+    const key = chips.map(c => c.k + (roomy || c.k === open || c.k === 'r' ? c.l : c.s)).join('|') + '|' + open + roomy;
+    if (row._k !== key) {
+      row.innerHTML = chips.map(c => {
+        const full = roomy || c.k === open || c.k === 'r';
+        return `<button class="rc rc-${c.k}${c.k === open && !roomy ? ' open' : ''}${full ? ' full' : ''}" data-k="${c.k}" style="--cc:${c.c}"><span>${ribEsc(full ? c.l : c.s)}</span>${c.p >= 0 ? '<i><u></u></i>' : ''}</button>`;
+      }).join('');
+      row._k = key; row.classList.toggle('has-open', !!open && !roomy);
+    }
+    if (row.querySelectorAll) row.querySelectorAll('.rc').forEach((b, i) => { const u = b.querySelector('u'); if (u && chips[i]) { const ws = chips[i].p + '%'; if (u.style.width !== ws) u.style.width = ws; } });
   }
-  // the side panels and the banner line sit under the ribbon
-  const r = el.getBoundingClientRect(), foot = Math.round(r.bottom);
-  hfBottom = foot;
-  const p = $('party'), bf = $('buff-hud');
-  if (p && p.style) p.style.top = (foot + 8) + 'px';
-  if (bf && bf.style) bf.style.top = (foot + 8) + 'px';
+  // the side panels sit under the ribbon on a phone, under the furniture when it sits beside it
+  const foot = Math.round(el.getBoundingClientRect().bottom);
+  const sideTop = Math.round(pl.beside ? pl.top : Math.max(pl.top, foot)) + 8;
+  hfBottom = Math.max(pl.top, foot);
+  for (const id of ['party', 'buff-hud']) { const p = $(id); if (p && p.style && p.style.top !== sideTop + 'px') p.style.top = sideTop + 'px'; }
 }
 updateHUD = (function (orig) {
   return function () { const r = orig.apply(this, arguments); try { ribUpdate(); } catch (e) {} return r; };
 })(updateHUD);
-// on a phone the banner plays inside the ribbon: the canvas ribbon is not drawn over the field
+// banners play inside the ribbon: the canvas ribbon is never drawn over the fight
 drawBanner = (function (orig) {
   return function () {
     if (ribOn() && state === 'play') { const t = bannerT; bannerT = 0; try { orig.apply(this, arguments); } finally { bannerT = t; } return; }
     return orig.apply(this, arguments);
   };
 })(drawBanner);
+// pausing opens the whole dispatch in the war tent: every line in full, with its meter
+function ribDispatchHtml() {
+  const rows = [], bo = ribBoss();
+  if (bo) rows.push(`<div class="pd-r pd-boss" style="--cc:${bo.rare ? '#c9a0ff' : '#ff8a6a'}"><b>${ribEsc(bo.name)}</b><em>${Math.ceil(bo.pct)}%</em><i><u style="width:${bo.pct}%"></u></i></div>`);
+  for (const c of ribChips()) if (c.k !== 'c') rows.push(`<div class="pd-r" style="--cc:${c.c}"><b>${ribEsc(c.l)}</b>${c.p > 0 ? `<em>${Math.round(c.p)}%</em><i><u style="width:${c.p}%"></u></i>` : ''}</div>`);
+  return rows.length ? `<div class="pz-disp"><div class="pd-h">THE FIELD</div>${rows.join('')}</div>` : '';
+}
+if (typeof pzCampHtml === 'function') pzCampHtml = (function (orig) { return function () { return ribDispatchHtml() + orig.apply(this, arguments); }; })(pzCampHtml);
 // ======================= START =======================
 resetGame();
 showTitle();

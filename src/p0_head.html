@@ -1255,6 +1255,41 @@
   #feat-toast .ft-k { font-size: 9px; letter-spacing: .26em; color: #ffb347; }
   #feat-toast .ft-n { font-size: 15px; font-weight: 700; white-space: nowrap; }
   #feat-toast .ft-n b { font-size: 12px; color: #ffd76a; margin-left: 6px; }
+
+  /* ===== THE WAR RIBBON (phones, p9g_ribbon.js): every in-play notice in one slim strip ===== */
+  body.rib.st-play #boss-hud, body.rib.st-play #village-hud, body.rib.st-play #quest-hud, body.rib.st-play #fav-chip,
+  body.rib.st-play #combo, body.rib.st-play #feat-toast { visibility: hidden !important; pointer-events: none !important; }
+  #rib { position: fixed; left: 10px; right: 10px; z-index: 12; display: none; flex-direction: column; gap: 3px;
+    pointer-events: none; font-family: Georgia, 'Times New Roman', serif; transition: opacity .25s; }
+  #rib .rb-boss { display: none; position: relative; height: 20px; padding: 0 9px; border-radius: 10px;
+    background: linear-gradient(180deg, rgba(40,8,8,.78), rgba(22,4,4,.78)); border: 1px solid rgba(255,120,90,.35); overflow: hidden; }
+  #rib .rb-boss.on { display: block; }
+  #rib .rb-boss.rare { border-color: rgba(200,150,255,.45); background: linear-gradient(180deg, rgba(34,14,48,.8), rgba(18,6,28,.8)); }
+  #rib .rb-boss b { position: relative; z-index: 1; display: block; font: 600 11px/18px Georgia, serif; color: #ffe6d2; letter-spacing: .04em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
+  #rib .rb-boss i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(0,0,0,.5); }
+  #rib .rb-boss u { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff6b4a, #ffb347); transition: width .2s; }
+  #rib .rb-boss.rare u { background: linear-gradient(90deg, #b07cff, #ffd76a); }
+  #rib .rb-row { display: flex; gap: 4px; flex-wrap: nowrap; overflow: hidden; }
+  #rib .rb-row.off { display: none; }
+  #rib .rc { pointer-events: auto; position: relative; flex: 0 1 auto; min-width: 0; height: 22px; padding: 0 8px; border-radius: 11px;
+    background: rgba(14,10,6,.72); border: 1px solid color-mix(in srgb, var(--cc) 45%, transparent); color: var(--cc);
+    font: 600 10.5px/20px Georgia, serif; letter-spacing: .03em; overflow: hidden; touch-action: manipulation; }
+  #rib .rc span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
+  #rib .rc i { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 2px; border-radius: 1px; background: rgba(255,255,255,.12); }
+  #rib .rc u { display: block; height: 100%; width: 0; background: var(--cc); border-radius: 1px; transition: width .2s; }
+  #rib .rc-q { flex: 1 1 0; }
+  #rib .rc-c { font-size: 12px; font-weight: 700; flex: none; }
+  #rib .rb-cry { display: none; min-height: 22px; padding: 2px 10px 3px; border-radius: 11px; text-align: center;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--rc, #5a3a12) 88%, #000), color-mix(in srgb, var(--rc, #5a3a12) 70%, #000));
+    border: 1px solid rgba(255,215,140,.5); box-shadow: 0 2px 8px rgba(0,0,0,.4); transition: opacity .2s; }
+  #rib .rb-cry.on { display: block; }
+  #rib .rb-cry.in { animation: rbIn .35s cubic-bezier(.2,1.4,.4,1); }
+  #rib .rb-cry b { display: block; font: 700 12.5px/16px Georgia, serif; letter-spacing: .1em; color: #ffe9b8; text-transform: uppercase;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
+  #rib .rb-cry span { display: block; font: italic 10px/13px Georgia, serif; color: #f3dcb0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #rib .rb-cry span:empty { display: none; }
+  @keyframes rbIn { from { transform: scaleX(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 </style>
 </head>
 <body>

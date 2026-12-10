@@ -10,6 +10,7 @@
 // which is put back from the kept frame) and the Last Stand replay. The canvas is left alone, so the
 // browser keeps its blur too. A resize, leaving the page or photo mode draws the world again.
 const STILL_PAGES = ['pause-modal', 'upgrade-modal', 'merchant-modal', 'pit-shop', 'relic-modal', 'gameover-modal', 'keys-modal'];
+const LAND_SLICE = 4; // ms a frame given to baking the next wave's land behind a page
 var still = { on: false, w: 0, h: 0, rw: 0, rh: 0, frames: 0 };
 function stillPage() {
   for (const id of STILL_PAGES) { const el = $(id); if (el && el.style && el.style.display && el.style.display !== 'none') return true; }
@@ -39,6 +40,7 @@ render = (function (orig) {
       return r;
     }
     still.frames++;
+    if (typeof landAhead === 'function') try { landAhead(LAND_SLICE); } catch (e) {} // the next land, baked while the world is still
     still.rw = 0; still.rh = 0;
     try { counterDraw(1 / 60); } catch (e) {}
     if (still.rw && still.rh && postCv) {
@@ -53,3 +55,5 @@ render = (function (orig) {
     }
   };
 })(render);
+// on the title the first wave's land is baked in the same small slices, so BEGIN starts at once
+tbDraw = (function (orig) { return function (dt) { orig.apply(this, arguments); if (typeof landAhead === 'function') try { landAhead(LAND_SLICE); } catch (e) {} }; })(tbDraw);

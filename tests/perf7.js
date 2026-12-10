@@ -143,6 +143,21 @@ ok(run('__hp') > 0, `the tent's hero still animates (${run('__hp')} portraits)`)
 run('canvas.width=1700'); run('__lp=0'); frames(1); ok(run('__lp') === 1, 'a resize draws the world once more');
 run('togglePause()'); run('__lp=0'); frames(5); ok(run('__lp') === 5 && !run('still.on'), 'resuming draws every frame again');
 
+// ---- 7b. the land is baked ahead in slices, never inside a wave start ----
+run('for(const k in landCache)delete landCache[k];landJob=null;__lr=0;landRow=(function(o){return function(j){__lr++;return o(j)}})(landRow)');
+// a clock that moves 0.05ms per reading, so a slice can run out of time
+let tick = false; sb.performance.now = () => tick ? (now += 0.05) : now;
+run('wave=3;enemies.length=0;waveQueue.length=0;state="play"'); tick = true;
+run('__lr=0;landAhead(4)'); const rows1 = run('__lr'); tick = false;
+ok(rows1 > 0 && !run('!!landCache[TERRAIN[1].lo]'), `one slice bakes part of the land and stops (${rows1} rows)`);
+run('openUpgradeModal()'); frames(400);
+ok(run('!!landCache[TERRAIN[1].lo]'), 'the next land is ready while the blessing page is open');
+run('__lr=0;state="play";startWave(4)');
+ok(run('__lr') === 0, `the wave into a new land bakes no land rows (${run('__lr')})`);
+run('__g=ground;for(const k in landCache)delete landCache[k];landJob=null;startWave(7)');
+ok(run('ground===__g'), 'the world-sized ground canvas is reused, not made again for each land');
+ok(run('__lr') > 0 && run('!!landCache[TERRAIN[2].lo]'), 'a land not baked ahead is still finished in time');
+
 // ---- 8. the service worker: quick launch, offline, old caches dropped ----
 (function swTest() {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');

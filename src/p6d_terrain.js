@@ -37,34 +37,73 @@ function quadNormal(q, t) {
 
 // rolling land: height-shaded, moisture-painted, baked small and smoothly upscaled
 const landCache = {}; // one small land canvas per biome (about 0.6 MB each); roads and details are re-baked every time
-function bakeLand(g, T) {
-  const hit = landCache[T.lo];
-  if (hit) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(hit, 0, 0, WORLD_W, WORLD_H); return; }
+// The land is the one heavy bake (a height field, a moisture field and a colour pass over ~157k cells: ~40ms on
+// a laptop, several times that on a phone) and it used to run inside startWave() on the first wave in each
+// land, a visible hitch as the field appeared. It is now a job that can run in slices: landAhead(ms) works on
+// the next wave's land while a page is open (the world is frozen behind it, see p9i_still.js) or on the title,
+// so the wave starts with the land already in landCache. bakeLand() finishes any job left over at once.
+var landJob = null;
+function landStart(T) {
   const S = 4, w = Math.ceil(WORLD_W / S), h = Math.ceil(WORLD_H / S), seed = (Math.random() * 1e6) | 0;
-  const hn = tNoise(seed), mn = tNoise(seed + 77), dn = tNoise(seed + 151);
-  const H = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) H[y * w + x] = tFbm(hn, x * S / 420, y * S / 420, 4);
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const c = cv.getContext('2d'), img = c.createImageData(w, h), D = new Uint8ClampedArray(w * h * 4); // fill a plain buffer, copy once
-  const lo = cRgb(T.lo), mid = cRgb(T.mid), hi = cRgb(T.hi), dry = cRgb(T.dry);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x, hh = H[i];
-    const sh = (H[Math.max(0, y - 2) * w + Math.max(0, x - 2)] - H[Math.min(h - 1, y + 2) * w + Math.min(w - 1, x + 2)]) * 9; // light from the top left
-    const m = tFbm(mn, x * S / 300, y * S / 300, 3), d = tSmooth(0.56, 0.72, tFbm(dn, x * S / 520, y * S / 520, 2));
-    const k = tSmooth(0.25, 0.75, m), col = [0, 0, 0];
-    for (let j = 0; j < 3; j++) {
-      let v = k < 0.5 ? lo[j] + (mid[j] - lo[j]) * k * 2 : mid[j] + (hi[j] - mid[j]) * (k - 0.5) * 2;
-      v += (dry[j] - v) * d * 0.75;
-      col[j] = v;
+  return { T, S, w, h, y: 0, phase: 0, hn: tNoise(seed), mn: tNoise(seed + 77), dn: tNoise(seed + 151), H: new Float32Array(w * h), D: new Uint8ClampedArray(w * h * 4),
+    lo: cRgb(T.lo), mid: cRgb(T.mid), hi: cRgb(T.hi), dry: cRgb(T.dry) };
+}
+// one row: phase 0 fills the height field, phase 1 shades and colours (it reads heights two rows on)
+function landRow(j) {
+  const { S, w, h, H, D, T } = j, y = j.y;
+  if (j.phase === 0) { for (let x = 0; x < w; x++) H[y * w + x] = tFbm(j.hn, x * S / 420, y * S / 420, 4); }
+  else {
+    const lo = j.lo, mid = j.mid, hi = j.hi, dry = j.dry;
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x, hh = H[i];
+      const sh = (H[Math.max(0, y - 2) * w + Math.max(0, x - 2)] - H[Math.min(h - 1, y + 2) * w + Math.min(w - 1, x + 2)]) * 9; // light from the top left
+      const m = tFbm(j.mn, x * S / 300, y * S / 300, 3), d = tSmooth(0.56, 0.72, tFbm(j.dn, x * S / 520, y * S / 520, 2));
+      const k = tSmooth(0.25, 0.75, m), lit = 1 + sh + (hh - 0.5) * 0.22 + (Math.random() - 0.5) * T.grain, o = i * 4;
+      for (let c = 0; c < 3; c++) {
+        let v = k < 0.5 ? lo[c] + (mid[c] - lo[c]) * k * 2 : mid[c] + (hi[c] - mid[c]) * (k - 0.5) * 2;
+        v += (dry[c] - v) * d * 0.75;
+        D[o + c] = Math.max(0, Math.min(255, v * lit));
+      }
+      D[o + 3] = 255;
     }
-    const lit = 1 + sh + (hh - 0.5) * 0.22 + (Math.random() - 0.5) * T.grain;
-    const o = i * 4;
-    D[o] = Math.max(0, Math.min(255, col[0] * lit)); D[o + 1] = Math.max(0, Math.min(255, col[1] * lit)); D[o + 2] = Math.max(0, Math.min(255, col[2] * lit)); D[o + 3] = 255;
   }
-  img.data.set(D); c.putImageData(img, 0, 0);
-  landCache[T.lo] = cv;
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  g.drawImage(cv, 0, 0, WORLD_W, WORLD_H);
+  if (++j.y >= h) { j.y = 0; j.phase++; }
+  return j.phase >= 2;
+}
+function landFinish(j) {
+  const cv = document.createElement('canvas'); cv.width = j.w; cv.height = j.h;
+  const c = cv.getContext('2d'), img = c.createImageData(j.w, j.h);
+  img.data.set(j.D); c.putImageData(img, 0, 0);
+  landCache[j.T.lo] = cv;
+  return cv;
+}
+// work on a land for at most `ms` (rows are ~0.1ms each); true once it is in the cache
+function landWork(T, ms) {
+  if (landCache[T.lo]) return true;
+  if (!landJob || landJob.T !== T) landJob = landStart(T);
+  const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+  let done = false, n = 0;
+  do { done = landRow(landJob); n++; } while (!done && (ms === Infinity || (n & 7) || performance.now() - t0 < ms));
+  if (done) { landFinish(landJob); landJob = null; }
+  return done;
+}
+// the land the next wave will stand on (null if it is this one, or unknown)
+function landNext() {
+  let w = 1;
+  if (state === 'title') w = 1;
+  else if (typeof pitRun !== 'undefined' && pitRun) return null; // the Pit keeps one arena
+  else w = (wave || 0) + 1;
+  const bi = Math.floor((w - 1) / 3) % BIOMES.length;
+  return TERRAIN[bi] || null;
+}
+function landAhead(ms) {
+  const T = landNext(); if (!T || landCache[T.lo]) return false;
+  landWork(T, ms); return true;
+}
+function bakeLand(g, T) {
+  if (!landCache[T.lo]) landWork(T, Infinity); // anything not baked ahead is finished now
+  const hit = landCache[T.lo];
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(hit, 0, 0, WORLD_W, WORLD_H);
 }
 
 // short painted strokes so the land reads as grass, snow crust or ash rather than flat colour
@@ -260,9 +299,11 @@ function bakeBorder(g) {
 
 // ---- pre-rendered ground (so a rich background costs one drawImage per frame) ----
 function buildGround() {
-  ground = document.createElement('canvas');
-  ground.width = WORLD_W; ground.height = WORLD_H;
-  const g = ground.getContext('2d'), T = TERRAIN[Math.max(0, biomeIdx)] || TERRAIN[0];
+  // one world-sized canvas (10MB) kept for the run instead of a new one for every land
+  if (!ground || ground.width !== WORLD_W || ground.height !== WORLD_H) { ground = document.createElement('canvas'); ground.width = WORLD_W; ground.height = WORLD_H; }
+  const g = ground.getContext('2d');
+  if (g && g.setTransform) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, WORLD_W, WORLD_H); }
+  const T = TERRAIN[Math.max(0, biomeIdx)] || TERRAIN[0];
   tSeams = [];
   bakeLand(g, T); bakeBrush(g); bakeRoads(g); bakeDetail(g); bakeRocks(g);
   bakePonds(g); buildGrass();

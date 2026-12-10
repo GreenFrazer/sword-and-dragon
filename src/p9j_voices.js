@@ -8,7 +8,9 @@
 // `say(who, kind, text, o)` speaks one line; `converse([[who, kind, text], ...])` queues an exchange; at most
 // VO_MAX scrolls show at once and each speaker and kind has a cooldown, so the field never chatters.
 // Pause → #vo-btn cycles VOICES · ON (scrolls + babble) / TEXT (scrolls only) / OFF (meta.voices).
-const VO_MAX = 3, VO_CPS = 36, VO_WRAP = 200, VO_GAP = 1.6;
+// Speech is rare on purpose: ambient lines need an empty screen, a quiet spell (VO_AIR seconds since the last
+// line) and no crowd round the hero; only story moments (exchanges, pri 3) may share the screen, two at most.
+const VO_MAX = 2, VO_CPS = 40, VO_WRAP = 170, VO_AIR = 18, VO_CROWD = 3;
 const VO_STYLE = {
   hero: { bg: '#e8eef7', bd: '#3b5b8c', ink: '#14213a', nm: '#3b5b8c', f: 1.0, w: 'sine', fm: 1 },
   ally: { bg: '#eaf4e6', bd: '#3f7a3a', ink: '#16261a', nm: '#2f6a2a', f: 1.0, w: 'triangle', fm: 1 },
@@ -35,7 +37,6 @@ const VO = {
   heraldThanks: ['The crown thanks you, {h}.', 'Songs will be sung of this.', 'Gold well earned.'],
   folkRaid: ['Raiders at the walls!', 'They are burning the houses!', 'Help! Help us!', 'Hero, the town!', 'Bar the doors!'],
   folkThanks: ['Bless you, {h}!', 'Hurrah for {h}!', 'The town still stands!', 'We owe you our lives!'],
-  folkHello: ['Fair day, hero.', 'Mind the woods.', 'Good to see a blade.', 'Stay a while?', 'Wipe your boots, mind.'],
   campThanks: ['Back to work, lads!', 'They are gone! The logs are safe!', 'Thank you, {h}!'],
   foeSpawn: ['Fresh meat!', 'There it is! Get it!', 'Surround it!', 'For the warband!'],
   foeLow: ['It is bleeding! Finish it!', 'Look, it limps!', 'Now! While it is weak!'],
@@ -45,7 +46,6 @@ const VO = {
   foeBomber: ['Hehehe... boom.', 'Catch!', 'Light the fuse!'],
   foeShield: ['Shields up!', 'Hold the line!', 'You will not pass!'],
   allyDown: ['I am down! Help!', 'Ugh... cannot stand...', '{h}... help me...'],
-  allyUp: ['Back in the fight!', 'Thank you, friend!', 'Not dead yet!'],
   allyJoin: ['At your side, {h}.', 'Point me at them.', 'Lead on.'],
   heroLow: ['Not... yet.', 'Is that all?', 'I have had worse.'],
   heroCombo: ['Who is next?', 'Keep coming!', 'Ha! Too slow!'],
@@ -57,7 +57,7 @@ const VO = {
   wyrmSky: ['Enough! Burn, all of you!', 'Feel the sky fall!'],
   wyrmDie: ['I... will... return...', 'Your line... has not seen... the last of me...']
 };
-let talks = [], talkQ = [], voClock = 0, voKindT = {}, voNext = { foe: 6, folk: 14, hero: 10 }, voBlipT = 0, voWave = { clear: false, low: false, combo: false };
+let talks = [], talkQ = [], voClock = 0, voKindT = {}, voNext = { foe: 12, folk: 14, hero: 10 }, voBlipT = 0, voWave = { clear: false, low: false, combo: false, raid: false };
 const voPick = a => a[Math.floor(Math.random() * a.length)];
 function voHero() { return (typeof ballad !== 'undefined' && ballad && ballad.first) || 'hero'; }
 function voFill(t) { return String(t).replace(/\{h\}/g, voHero()); }
@@ -81,18 +81,20 @@ function voAlive(b) {
 function say(who, kind, text, o) {
   o = o || {};
   if (!who || voMode() === 'off') return false;
-  if (!o.force && (voKindT[kind] || 0) > voClock) return false;
+  if (!o.force && ((voKindT[kind] || 0) > voClock || (voKindT._air || 0) > voClock || talks.length || voCrowded())) return false;
+  if (talks.length >= VO_MAX && (o.pri || 1) < 3 && !talks.some(t => t.who === who)) return false; // a full screen only yields to story
   if (!o.force && who._voT && who._voT > voClock) return false;
   if (typeof introT !== 'undefined' && introT > 0 && kind !== 'wyrm') return false;
   for (let i = talks.length - 1; i >= 0; i--) if (talks[i].who === who) talks.splice(i, 1); // one scroll per mouth
   const st = VO_STYLE[kind] || VO_STYLE.foe, txt = voFill(text), shout = st.rough && /!$/.test(txt) && txt.length < 26;
-  const b = { who, kind, st, text: txt, name: o.name || '', shout, pri: o.pri || 1, t: 0, shown: 0, life: 1.9 + txt.length * 0.055 + (st.big ? 1.2 : 0), lay: null, pitch: who._voP || (who._voP = 0.86 + Math.random() * 0.32) };
+  const b = { who, kind, st, text: txt, name: o.name || '', shout, pri: o.pri || 1, t: 0, shown: 0, life: 1.1 + txt.length * 0.035 + (st.big ? 1.0 : 0), lay: null, pitch: who._voP || (who._voP = 0.86 + Math.random() * 0.32) };
   b.cps = st.big ? VO_CPS * 0.62 : VO_CPS;
   b.life += txt.length / b.cps;
   talks.push(b);
   while (talks.length > VO_MAX) { let lo = 0; for (let i = 1; i < talks.length; i++) if (talks[i].pri < talks[lo].pri || (talks[i].pri === talks[lo].pri && talks[i].t > talks[lo].t)) lo = i; talks.splice(lo, 1); }
   who._voT = voClock + Math.max(4, b.life + 2);
   voKindT[kind] = voClock + (VO_KIND_GAP[kind] || 4);
+  voKindT._air = voClock + VO_AIR;
   return true;
 }
 // a scripted exchange: each line waits for the one before it to be read
@@ -100,7 +102,8 @@ function converse(lines, delay) {
   let at = voClock + (delay || 0);
   for (const l of lines) { talkQ.push({ at, who: l[0], kind: l[1], text: l[2], o: Object.assign({ force: true, pri: 3 }, l[3] || {}) }); at += 1.1 + voFill(l[2]).length / VO_CPS + 0.9; }
 }
-function voClear() { talks = []; talkQ = []; voKindT = {}; voWave = { clear: false, low: false, combo: false }; voNext = { foe: voClock + 5, folk: voClock + 10, hero: voClock + 8 }; }
+function voCrowded() { let n = 0; for (const e of enemies) if (Math.abs(e.x - player.x) < 230 && Math.abs(e.y - player.y) < 230 && ++n >= VO_CROWD) return true; return false; }
+function voClear() { talks = []; talkQ = []; voKindT = {}; voWave = { clear: false, low: false, combo: false, raid: false }; voNext = { foe: voClock + 12, folk: voClock + 10, hero: voClock + 8 }; }
 
 // ---------- the babble ----------
 const VO_FORM = [730, 1090, 1450, 2290, 520, 900];
@@ -149,7 +152,7 @@ function stepVoices(dt) {
   // ambient voices of the fight
   const n = enemies.length;
   if (voClock > voNext.foe && n) {
-    voNext.foe = voClock + 6 + Math.random() * 5;
+    voNext.foe = voClock + 28 + Math.random() * 14;
     const low = player.hp < player.maxHp * 0.35, fear = combo >= 14;
     const e = voNearFoe(460);
     if (e) {
@@ -160,15 +163,8 @@ function stepVoices(dt) {
   if (!voWave.low && player.hp > 0 && player.hp < player.maxHp * 0.22 && n) { voWave.low = true; say(player, 'hero', voPick(VO.heroLow), { name: voHero() }); }
   if (!voWave.combo && combo >= 25) { voWave.combo = true; say(player, 'hero', voPick(VO.heroCombo), { name: voHero() }); }
   // the herald keeps calling until you come
-  if (herald && herald.st === 'offer' && Math.hypot(herald.x - player.x, herald.y - player.y) > 260 && voClock > (herald._voNag || 0)) {
-    herald._voNag = voClock + 11; say(herald, 'herald', voPick(herald._voCalled ? VO.heraldNag : VO.heraldCall), { name: 'THE HERALD', pri: 2 }); herald._voCalled = true;
-  }
-  // folk greet a passing hero when the field is quiet
-  if (voClock > voNext.folk && !n) {
-    voNext.folk = voClock + 12 + Math.random() * 8;
-    const fk = voFolk(); let v = null, bd = 150;
-    for (const f of fk) { if (f.scared) continue; const d = Math.hypot(f.x - player.x, f.y - player.y); if (d < bd) { bd = d; v = f; } }
-    if (v && !voWave.clear) say(v, 'folk', voPick(VO.folkHello), { name: voFolkName(v) });
+  if (herald && herald.st === 'offer' && (herald._voN || 0) < 2 && Math.hypot(herald.x - player.x, herald.y - player.y) > 260 && voClock > (herald._voNag || 0)) {
+    herald._voNag = voClock + 20; if (say(herald, 'herald', voPick(herald._voCalled ? VO.heraldNag : VO.heraldCall), { name: 'THE HERALD', pri: 2 })) { herald._voCalled = true; herald._voN = (herald._voN || 0) + 1; }
   }
   // the last foe falls: the folk cheer
   if (!voWave.clear && !n && waveQueue.length === 0 && wave > 0) {
@@ -213,8 +209,8 @@ questReward = (function (orig) { return function () { const h = herald, r = orig
 damageHouse = (function (orig) {
   return function (h, dmg) {
     const fresh = h && !h.dead && !h._voRaid, r = orig.apply(this, arguments);
-    if (fresh && village) {
-      h._voRaid = true;
+    if (fresh && village && !voWave.raid) {
+      h._voRaid = true; voWave.raid = true; // one cry a wave, not one a house
       let v = null, bd = 1e9;
       for (const f of village.villagers) { if (f.t && f.t.idx !== h.town) continue; const d = Math.hypot(f.x - h.x, f.y - h.y); if (d < bd) { bd = d; v = f; } }
       if (v) say(v, 'folk', voPick(VO.folkRaid), { name: voFolkName(v), pri: 2 });
@@ -229,7 +225,6 @@ damageComp = (function (orig) {
     return r;
   };
 })(damageComp);
-reviveCompanion = (function (orig) { return function (c) { const r = orig.apply(this, arguments); if (c) say(c, 'ally', voPick(VO.allyUp), { name: c.name, force: true }); return r; }; })(reviveCompanion);
 recruitCompanion = (function (orig) {
   return function () {
     const r = orig.apply(this, arguments), c = companions[companions.length - 1];
@@ -289,7 +284,7 @@ update = (function (orig) {
 
 // ---------- drawing: scrolls on top of the finished frame ----------
 function voLayout(b) {
-  const big = b.st.big, fs = (big ? 17 : 14) * (phoneish() ? 0.9 : 1), nfs = Math.round(fs * 0.68);
+  const big = b.st.big, fs = (big ? 15 : 13) * (phoneish() ? 0.9 : 1), nfs = Math.round(fs * 0.68);
   const font = (b.st.rough ? 'italic 700 ' : '600 ') + fs + "px Georgia, 'Times New Roman', serif", nfont = '800 ' + nfs + 'px Georgia, serif';
   ctx.font = font;
   const words = b.text.split(' '), lines = [], wrap = VO_WRAP * (big ? 1.25 : 1);
@@ -328,7 +323,7 @@ function drawVoices() {
   if (!talks.length || (state !== 'play' && state !== 'paused') || (typeof fall !== 'undefined' && fall) || (typeof photoOn !== 'undefined' && photoOn)) return;
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const top = Math.max(8, (typeof hfBottom !== 'undefined' && hfBottom > 0 ? hfBottom : 60) + 6, voCoachBottom()), bot = H - 70, placed = [];
-  const order = talks.slice().sort((a, b) => b.pri - a.pri);
+  const order = talks.slice().sort((a, b) => b.pri - a.pri), hp = worldToScreen(player.x, player.y - 30);
   for (const b of order) {
     if (!b.lay) voLayout(b);
     const L = b.lay, s = b.who, p = worldToScreen(s.x, s.y - voHead(s));
@@ -340,7 +335,8 @@ function drawVoices() {
     if (y < top) { y = top; for (const q of placed) if (x < q.x + q.w && x + L.w > q.x && y < q.y + q.h + 6 && y + L.h > q.y) x = q.x + q.w / 2 < W / 2 ? q.x + q.w + 8 : q.x - L.w - 8; x = Math.max(8, Math.min(W - 8 - L.w, x)); }
     placed.push({ x, y, w: L.w, h: L.h });
     const pop = Math.min(1, b.t / 0.16), sc = pop < 1 ? 0.6 + 0.4 * pop + Math.sin(pop * Math.PI) * 0.12 : 1;
-    const a = b.fade != null ? Math.max(0, b.fade / 0.35) : Math.min(1, b.t / 0.1);
+    let a = b.fade != null ? Math.max(0, b.fade / 0.35) : Math.min(1, b.t / 0.1);
+    if (hp.x > x - 24 && hp.x < x + L.w + 24 && hp.y > y - 40 && hp.y < y + L.h + 50) a *= 0.4; // never hide the hero
     const tx = ax, ty = Math.max(y + L.h + 6, ay);
     ctx.save(); ctx.globalAlpha = a;
     ctx.translate(tx, y + L.h); ctx.scale(sc, sc); ctx.translate(-tx, -(y + L.h));

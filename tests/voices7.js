@@ -57,6 +57,16 @@ run('talks.length=0;killEnemy(__d)');ok(run('talks.some(b=>b.kind==="wyrm"&&b.wh
 // nemesis taunts with the gear it took
 run('__it=makeItem(1);__it.name="Ember Blade";meta.nemesis={type:"grunt",name:NEM_NAMES[0],rank:1,w:4,purse:20,relic:__it,wins:1};startWave(4);enemies.length=0;waveQueue.length=0;talks.length=0;talkQ.length=0;spawnEnemy("nemesis")');
 ok(run('talkQ.some(q=>q.kind==="nemesis"&&/Ember Blade/.test(q.text))'),'the nemesis taunts with what it took');
+// rarity: an ambient line needs an empty screen, a quiet spell and no crowd
+run('startWave(4);enemies.length=0;waveQueue.length=0;waveQueue.push("grunt");spawnTimer=999;talks.length=0;talkQ.length=0;voKindT={};spawnEnemy("grunt");__a=enemies[0];__a.x=player.x+400;__a.speed=0;spawnEnemy("grunt");__b=enemies[1];__b.x=player.x-400;__b.speed=0');
+ok(run('say(__a,"foe","One!")')===true,'first ambient line');
+ok(run('voKindT.foe=0;say(__b,"foe","Two!")')===false,'no ambient line while another shows');
+run('talks.length=0;voKindT.foe=0');ok(run('say(__b,"foe","Two!")')===false,'no ambient line inside the quiet spell');
+run('voKindT={};for(let i=0;i<3;i++){spawnEnemy("grunt");const e=enemies[enemies.length-1];e.x=player.x+40;e.y=player.y;e.speed=0}');
+ok(run('say(__b,"foe","Crowd!")')===false,'no ambient line with a crowd round the hero');
+run('talks.length=0;voKindT={};enemies.length=2;say(__a,"foe","A!",{force:true});say(__b,"foe","B!",{force:true});spawnEnemy("grunt");__c=enemies[2]');
+ok(run('say(__c,"foe","C!",{force:true})')===false,'a full screen refuses an ordinary forced line');
+ok(run('say(__c,"foe","C!",{force:true,pri:3})')===true&&run('talks.length')===2,'a story line takes a place');
 // a voice line draws (render path) without error, and OFF silences
 run('talks.length=0;say(player,"hero","Drawn line.",{force:true})');tick(20);
 run('meta.voices="off";talks.length=0');ok(run('say(player,"hero","x",{force:true})')===false,'OFF says nothing');

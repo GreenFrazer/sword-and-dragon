@@ -1,19 +1,7 @@
 // ======================= CAMERA / AMBIENT =======================
-function baseScale() { return Math.max(0.65, Math.min(1, W / 1000)); }
 // world point at the centre of the screen (cam.x/cam.y is the top-left of the view at the base zoom)
 function camCX() { return cam.x + W / baseScale() / 2; }
 function camCY() { return cam.y + H / baseScale() / 2; }
-function updateCamera(dt, snap) {
-  const z = baseScale(), vw = W / z, vh = H / z;
-  let tx = player.x + player.vx * 0.25 - vw / 2, ty = player.y + player.vy * 0.25 - vh / 2 - 20;
-  if (introT > 0) { const bo = enemies.find(e => e.type === 'dragon'); if (bo) { tx = bo.x - vw / 2; ty = bo.y - vh / 2 - 40; } }
-  tx = vw >= WORLD_W ? (WORLD_W - vw) / 2 : Math.max(0, Math.min(WORLD_W - vw, tx));
-  // on phones let the camera scroll past the world edge so action near it clears the HUD (top) and controls (bottom)
-  const padT = W < 900 ? 130 / z : 0, padB = W < 900 ? 250 / z : 0, lo = -padT, hi = WORLD_H - vh + padB;
-  ty = hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, ty));
-  const k = snap ? 1 : 1 - Math.pow(0.0004, dt);
-  cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
-}
 function initAmbient() {
   ambient = [];
   const n = biome.amb === 'snow' ? 90 : (biome.amb === 'ember' ? 55 : 32);
@@ -317,22 +305,6 @@ function stepSimulation(dt) {
   for (let i = floatTexts.length - 1; i >= 0; i--) { const f = floatTexts[i]; f.y -= 38 * dt; f.life -= dt; if (f.life <= 0) floatTexts.splice(i, 1); }
 }
 
-function separateEnemies() {
-  for (let i = 0; i < enemies.length; i++) {
-    const a = enemies[i]; if (a.flying) continue;
-    for (let j = i + 1; j < enemies.length; j++) {
-      const b = enemies[j]; if (b.flying) continue;
-      let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-      const min = (a.r + b.r) * 0.85;
-      if (d < min) {
-        if (d < 0.001) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy); }
-        const push = (min - d) / 2, nx = dx / d, ny = dy / d;
-        const wa = a.type === 'dragon' ? 0.1 : 1, wb = b.type === 'dragon' ? 0.1 : 1;
-        a.x -= nx * push * wa; a.y -= ny * push * wa; b.x += nx * push * wb; b.y += ny * push * wb;
-      }
-    }
-  }
-}
 function pushOutOfTrees(ent, radius) {
   for (const t of trees) {
     if (!treeAlive(t)) continue;

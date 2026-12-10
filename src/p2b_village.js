@@ -373,12 +373,3 @@ function updateCompanion(c, dt) {
 function updateCompanions(dt) { for (const c of companions) updateCompanion(c, dt); }
 
 // ---------- party HUD ----------
-function rebuildParty() {
-  const box = $('party'); box.innerHTML = '';
-  for (const k of Object.keys(hudCache)) if (k.startsWith('pb-') || k.startsWith('pl-')) delete hudCache[k];
-  companions.forEach((c, i) => {
-    const row = document.createElement('div'); row.className = 'party-row';
-    row.innerHTML = `<span class="pl" id="pl-${i}">${CTYPES[c.type].icon} ${c.name}</span><div class="pbw"><div class="pb" id="pb-${i}"></div></div>`;
-    box.appendChild(row);
-  });
-}

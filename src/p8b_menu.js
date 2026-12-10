@@ -166,11 +166,6 @@ function loadCode(str) {
   } catch (e) { return false; }
 }
 function saveLink() { const base = /^https?:/.test(location.protocol) ? location.origin + location.pathname : 'https://greenfrazer.github.io/sword-and-dragon/'; return base + '#save=' + encodeURIComponent(metaCode()); }
-async function shareSaveLink(msg) {
-  const url = saveLink();
-  try { if (navigator.share) { await navigator.share({ title: 'Sword & Dragon save', text: 'Open this on any device to continue your Sword & Dragon progress.', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(url); msg('✔ Link copied — open it on any device to continue.'); } catch (e) { msg('Copy blocked — use the save code below.'); }
-}
 function goSaveUI() {
   const lk = $('go-link'); if (!lk) return;
   const show = storageOK ? 'none' : '';
@@ -257,27 +252,6 @@ function showTitle() {
 
 // ======================= SHAREABLE RUN CARD =======================
 var runCardText = '';
-function drawRunCard(earned) {
-  try {
-    const c = $('go-card'); if (!c || !c.getContext) return; const g = c.getContext('2d'), W = 600, H = 340;
-    const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#1a0a0c'); grd.addColorStop(0.6, '#3a1208'); grd.addColorStop(1, '#8a2a08');
-    g.fillStyle = grd; g.fillRect(0, 0, W, H);
-    const mg = g.createRadialGradient(440, 110, 10, 440, 110, 120); mg.addColorStop(0, 'rgba(255,200,120,.9)'); mg.addColorStop(1, 'rgba(255,120,40,0)');
-    g.fillStyle = mg; g.fillRect(300, 0, 300, 260);
-    g.fillStyle = '#0c0506'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, 270); for (let x = 0; x <= W; x += 30) g.lineTo(x, 270 - 24 * Math.abs(Math.sin(x * 0.021 + 1)) - 10); g.lineTo(W, H); g.fill();
-    g.fillStyle = '#ffb347'; g.font = '600 13px Georgia,serif'; g.fillText('S W O R D  &  D R A G O N  —  A S H E S  O F  T H E  W Y R M', 26, 34);
-    g.fillStyle = '#fff3d6'; g.font = '700 74px Georgia,serif'; g.fillText('WAVE ' + wave, 26, 118);
-    g.fillStyle = '#ffd98a'; g.font = 'italic 20px Georgia,serif';
-    const rank = wave >= 15 ? 'Wyrm-Bane' : wave >= 9 ? 'Dragon Slayer' : wave >= 6 ? 'Veteran' : wave >= 3 ? 'Squire' : 'Recruit';
-    g.fillText(rank + ' · ' + WEAPONS[selectedWeapon].name, 30, 150);
-    const st = [[kills, 'FOES SLAIN'], [bestCombo, 'BEST COMBO'], [gold, 'GOLD'], ['+' + earned, 'EMBERS']];
-    st.forEach((s, i) => { const x = 30 + i * 140; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x - 6, 178, 128, 62); g.fillStyle = '#ffb347'; g.fillRect(x - 6, 178, 3, 62); g.fillStyle = '#fff'; g.font = '700 28px Georgia,serif'; g.fillText(String(s[0]), x + 6, 214); g.fillStyle = '#c9b79c'; g.font = '11px sans-serif'; g.fillText(s[1], x + 6, 232); });
-    g.fillStyle = '#ffd98a'; g.font = '600 15px Georgia,serif'; g.fillText('Can you beat me? greenfrazer.github.io/sword-and-dragon', 26, 316);
-    const beat = rival && wave > rival.w;
-    runCardText = beat ? `I beat your Wave ${rival.w} — reached Wave ${wave} (${rank}) in Sword & Dragon with ${kills} foes slain. Your move.` : `I reached Wave ${wave} (${rank}) in Sword & Dragon — ${kills} foes slain, combo ×${bestCombo}. Tap to take me on:`;
-    $('go-share').textContent = beat ? '⚔ SEND IT BACK' : '⚔ CHALLENGE';
-  } catch (e) {}
-}
 (function () {
   const b = $('go-share'); if (!b) return;
   b.addEventListener('click', async () => {
@@ -337,12 +311,6 @@ function featsHtml() {
 // ---------- game over: a reason to go again, and the Forge right where you fell ----------
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 // the deed toast sits under whatever is pinned to the top (HUD, gear row, boss/rare nameplate, quest tracker), never over it
-function featTop() {
-  let y = 64;
-  if (typeof document === 'undefined' || !document.getElementById) return y;
-  ['hud', 'gear-hud', 'pausebtn', 'boss-hud', 'quest-hud', 'fav-chip'].forEach(id => { const e = document.getElementById(id); if (!e || !e.getBoundingClientRect) return; const r = e.getBoundingClientRect(); if (r.height && r.width && r.top < 260) y = Math.max(y, r.bottom + 8); });
-  return Math.round(y);
-}
 function renderGameOver(earned, prevBest) {
   coachHide();
   const rec = wave > prevBest && prevBest > 0, toBeat = prevBest + 1 - wave, nextDragon = Math.ceil(wave / 3) * 3;
@@ -358,7 +326,9 @@ function renderGameOver(earned, prevBest) {
   $('go-hook').innerHTML = hook;
   renderGoOffer(earned);
 }
-function setClassOn(el, c, on) { if (el && el.classList) el.classList[on ? 'add' : 'remove'](c); }
+// classList.add/remove re-set the attribute even when nothing changes (a mutation and a style
+// invalidation every frame for callers in the HUD loop), so only touch it on a real change.
+function setClassOn(el, c, on) { const l = el && el.classList; if (l && (typeof l.contains !== 'function' || l.contains(c) !== !!on)) l[on ? 'add' : 'remove'](c); }
 function renderGoOffer(earned, bought) {
   const box = $('go-offer'); if (!box) return;
   const opts = FORGE.map((f, i) => ({ i, f, lvl: meta[f.id] || 0 })).filter(o => o.lvl < o.f.max).map(o => Object.assign(o, { cost: o.f.cost(o.lvl) })).sort((a, b) => a.cost - b.cost);

@@ -294,19 +294,6 @@ function pitCountdown() {
   return h + 'h ' + (m < 10 ? '0' : '') + m + 'm';
 }
 function pitDayRdy() { return dailyReady() ? '🌅 FIRST HUNT +' + dailyBonus() + ' EMBERS' : '✔ DAILY BONUS CLAIMED'; }
-function pitPanelHtml() {
-  const b = pitBestToday(), st = streakNow(), fz = meta.freezes || 0, trail = b ? (b.t || '').split('').map(c => PIT_GLYPH[c] || '').join('') : '';
-  return `<div class="tm-ph">THE PIT · ${pitDate(dayNum())}</div>
-    <div class="tm-pd">One arena, wave after wave, and how long can you last. Every wave brings more foes, more health and more bite, and every third wave a curse falls on the pit for good. Same pit for every hunter today.</div>
-    <div class="omen dly"><div class="omen-h"><span>THE RULES OF THE PIT</span><em>${pitDayRdy()}</em></div>
-      <div class="omen-b"><div><small>No villages, quests or blessing screens. One unbreakable merchant's house stands in the arena, in a new place each wave: walk to its door for draughts, extra health, a few low-level blessings and to sell logs. Fell trees for gold and build walls to hold the line.</small></div></div></div>
-    <div class="tm-brief" style="margin-top:12px"><div class="tm-stat"><b>${b ? 'WAVE ' + b.w : '—'}</b><span>BEST TODAY</span></div><div class="tm-stat"><b>${b ? b.k : '—'}</b><span>SLAIN</span></div>
-      <div class="tm-stat"><b>🔥 ${st}</b><span>DAY STREAK</span></div><div class="tm-stat"><b>❄ ${fz} / ${FREEZE_MAX}</b><span>FROST FREEZES</span></div></div>
-    ${b ? `<div class="dly-trail" aria-label="Waves survived">${trail}</div>` : ''}
-    <div class="tm-pd" style="margin-top:10px">Your best descent of the day counts; fall and enter again. A Frost Freeze mends one missed day so your streak holds (one is earned every 7th day). The next pit opens in ${pitCountdown()}.</div>
-    <div class="hire-seg" style="margin-top:12px"><button class="hire-n on" id="pit-go">ENTER THE PIT</button>${b ? '<button class="hire-n" id="pit-share">SHARE RESULT</button>' : ''}</div>
-    <div class="tm-pd" id="pit-msg" style="margin-top:8px;min-height:1.2em"></div>`;
-}
 if (!MENU.some(m => m.id === 'pit')) MENU.splice(MENU.findIndex(m => m.id === 'play') + 1, 0, { id: 'pit', label: 'THE PIT', sub: 'The daily descent: one arena, how long can you last?' }); // right under BEGIN THE HUNT (the old Armoury slot, now the Muster in the briefing); the Hunt Briefing also carries a card that opens it
 renderMenu = (function (orig) {
   return function () {
@@ -499,12 +486,7 @@ const FAV_MAX = 100, FAV_IDLE = 4, FAV_DECAY = 4, FAV_HURT = 0.7, FAV_AFTER = 35
 const FAV_TIERS = [{ at: 0, n: 'QUIET', c: '#a89c88' }, { at: 25, n: 'MURMURING', c: '#ffd76a' }, { at: 50, n: 'CHEERING', c: '#ffa94d' }, { at: 75, n: 'ROARING', c: '#ff6b6b' }];
 var pitFav = 0, favIdle = 0, gifts = [], favThrown = 0, favRolls = 0;
 function favTier() { let t = FAV_TIERS[0]; for (const x of FAV_TIERS) if (pitFav >= x.at) t = x; return t; }
-function favourAdd(n) { if (!pitRun || state !== 'play') return; favIdle = 0; pitFav = Math.min(FAV_MAX, pitFav + n); if (pitFav >= FAV_MAX) favourGifts(); }
 function favourBreak() { if (pitFav > 0) pitFav *= FAV_HURT; }
-function favourSeat(x, y) { // a fan to throw from: the nearest front-row fan on the hero's side
-  let best = null, bd = 1e9; for (let i = 0; i < pitFans.length; i += 3) { const f = pitFans[i], d = Math.hypot(f.x - x, f.y - y) + Math.random() * 260; if (d < bd) { bd = d; best = f; } }
-  return best || { x: WORLD_W / 2, y: 20 };
-}
 function favourGifts(n, cx, cy) {
   cx = cx == null ? player.x : cx; cy = cy == null ? player.y : cy;
   n = n || Math.min(10, 5 + Math.floor(wave / 3)); favRolls++;

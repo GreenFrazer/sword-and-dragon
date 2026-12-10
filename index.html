@@ -26,9 +26,9 @@
   canvas#game { display: block; width: 100%; height: 100%; }
   #hud { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; }
   .panel { background: rgba(18, 22, 16, 0.80); border: 2px solid #8a7346; border-radius: 10px; padding: 8px 14px; color: #f5eedc; box-shadow: 0 4px 12px rgba(0,0,0,0.45); backdrop-filter: blur(2px); }
-  .bar-wrap { width: 190px; height: 16px; background: #2b1818; border: 1px solid #6b4e31; border-radius: 8px; overflow: hidden; margin-top: 4px; }
-  .bar-fill { height: 100%; background: linear-gradient(90deg, #c92a2a, #ff6b6b); transition: width 0.12s; }
-  .stats-row { display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 14px; font-size: 14px; font-weight: bold; margin-top: 6px; color: #ffd43b; }
+  
+  
+  
   #biome-text { font-size: 11px; color: #9ec5a0; letter-spacing: 1px; text-transform: uppercase; margin-top: 3px; }
   #combo { position: absolute; top: 134px; right: 14px; text-align: right; color: #ffd43b; font-weight: 900; font-size: 22px; text-shadow: 0 2px 6px #000; pointer-events: none; z-index: 10; display: none; }
   #combo.frenzy { color: #ff9f1c; font-size: 20px; text-shadow: 0 0 14px #ff6a00, 0 2px 6px #000; animation: fz .5s infinite alternate; transform-origin: right center; }
@@ -84,7 +84,7 @@
   @keyframes pulse { from { box-shadow: 0 0 6px 2px #ffd43b88; } to { box-shadow: 0 0 22px 8px #ffa94dcc; } }
   .skill-btn:active { transform: scale(0.93); }
   .charge { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: rgba(255, 212, 59, 0.38); pointer-events: none; }
-  .cd-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.68); display: flex; align-items: center; justify-content: center; font-size: 18px; color: #ffd43b; pointer-events: none; }
+  
   .modal { position: absolute; inset: 0; background: rgba(8, 12, 8, 0.86); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 30; padding: 20px; text-align: center; color: #f8f9fa; overflow-y: auto; }
   .modal h1 { font-size: 44px; color: #ffd43b; text-shadow: 0 3px 12px #000, 0 0 30px #ff922b; letter-spacing: 2px; margin-bottom: 4px; }
   .modal h2 { font-size: 28px; color: #ffd43b; margin-bottom: 8px; text-shadow: 0 2px 8px #000; }
@@ -92,35 +92,35 @@
   .cards { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; max-width: 780px; }
   .card { width: 210px; background: linear-gradient(180deg, #2b3326, #1b2118); border: 2px solid #c9a227; border-radius: 12px; padding: 16px 14px; cursor: pointer; transition: transform 0.15s, border-color 0.15s; box-shadow: 0 8px 20px rgba(0,0,0,0.6); }
   .card:hover { transform: translateY(-5px); border-color: #ffe066; }
-  .card-icon { font-size: 32px; margin-bottom: 8px; }
+  
   .card-title { font-weight: 800; font-size: 16px; color: #ffd43b; margin-bottom: 6px; }
   .card-desc { font-size: 13px; color: #dee2e6; line-height: 1.35; }
-  .card-lvl { font-size: 11px; color: #8ce99a; margin-top: 6px; font-weight: 700; }
+  
   #buff-hud { position: absolute; top: 178px; right: 14px; z-index: 10; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; pointer-events: none; }
   .buff-chip { background: rgba(20,16,26,0.82); border: 1px solid #8a7346; border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: 700; color: #ffe066; }
   .shop-sec { margin: 14px 0 6px; color: #b8a77a; font-size: 12px; font-weight: 800; letter-spacing: 2px; }
-  .shop-title { margin-top: 22px; margin-bottom: 8px; color: #e9c46a; font-weight: 800; font-size: 14px; letter-spacing: 1px; }
-  .shop-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-  .shop-btn { background: #2b3326; color: #f8f9fa; border: 2px solid #8a7346; border-radius: 10px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; min-width: 170px; }
-  .shop-hire { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+  
+  
+  
+  
   .hire-seg { display: flex; gap: 4px; }
   .hire-n { flex: 1; background: #1d2219; color: #cbbf9a; border: 1px solid #6b5a3a; border-radius: 6px; padding: 8px 4px; font-size: 12px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
   .hire-n.on { background: #6b5a3a; color: #fff; border-color: #ffe066; }
-  .shop-btn small { color: #ffd43b; font-weight: 600; }
-  .shop-btn:hover:not(:disabled) { border-color: #ffe066; }
-  .shop-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  
+  
+  
   .btn-restart { padding: 12px 28px; font-size: 18px; font-weight: 800; border-radius: 10px; border: 2px solid #ffd43b; background: #2b8a3e; color: #fff; cursor: pointer; }
   #hint { position: absolute; bottom: 14px; left: 16px; color: rgba(255,255,255,0.7); font-size: 11px; pointer-events: none; z-index: 10; text-shadow: 0 1px 3px #000; }
   .modal::before, .modal::after { content: ''; margin: auto; }
   .modal { justify-content: flex-start; }
   #gear-hud { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 10; pointer-events: auto; }
   .gslot { width: 38px; height: 38px; border: 2px solid #555; border-radius: 8px; background: rgba(10,14,10,0.7); display: flex; align-items: center; justify-content: center; font-size: 18px; }
-  #cast-pips { font-size: 11px; letter-spacing: 2px; position: relative; color: #d0bfff; }
+  
   .skill-btn.parry { width: 60px; height: 60px; font-size: 11px; background: radial-gradient(circle at 30% 30%, #4c6ef5, #1c2f6b); border-color: #a5d8ff; }
   .skill-btn.parry.up { border-color: #fff; box-shadow: 0 0 18px #a5d8ff; }
   .skill-btn.cast { background: radial-gradient(circle at 30% 30%, #7048e8, #3b1f8f); border-color: #b197fc; }
   .card.evo { border-color: #ff922b; background: linear-gradient(180deg, #4a2a10, #22140a); box-shadow: 0 0 28px rgba(255,146,43,0.7), 0 8px 20px rgba(0,0,0,0.6); animation: pulse 0.9s infinite alternate; }
-  .card.evo .card-title { color: #ffa94d; } .card.evo .card-lvl { color: #ffd43b; }
+  .card.evo .card-title { color: #ffa94d; } 
 /* @@THEME */
   /* ======================= V4 UI THEME: iron, ember & gold ======================= */
   :root { --ember: #ff7a1a; --ember2: #ffb347; --gold: #ffd76a; --iron: #14101a; --iron2: #221a2a; --steel: #8c93a6; --bone: #efe6d2; --serif: 'Cinzel','Trajan Pro','Palatino Linotype','Book Antiqua',Palatino,Georgia,serif; }
@@ -134,8 +134,8 @@
   .card:hover { border-color: var(--gold); box-shadow: 0 0 26px rgba(255,150,50,0.4), 0 8px 20px rgba(0,0,0,0.6); }
   .card-title { font-family: var(--serif); letter-spacing: 0.08em; color: var(--gold); }
   .card-desc { font-family: Georgia, serif; color: #d6cbb8; }
-  .shop-title { font-family: var(--serif); color: var(--ember2); letter-spacing: 0.25em; }
-  .shop-btn { font-family: var(--serif); background: linear-gradient(180deg, #2a2030, #14101a); border: 1px solid #6b5a3a; border-radius: 3px; }
+  
+  
   .recruit-btn { font-family: var(--serif); border-radius: 3px; }
   .panel { background: linear-gradient(180deg, rgba(28,20,34,0.82), rgba(12,8,16,0.82)); border: 1px solid rgba(255,215,106,0.25); border-radius: 4px; font-family: var(--serif); }
 
@@ -298,22 +298,22 @@
   .tm-ph { font-size: 13px; letter-spacing: 0.4em; color: var(--ember2); margin-bottom: 4px; display: flex; align-items: center; gap: 12px; }
   .tm-ph::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,179,71,0.7), transparent); }
   .tm-pd { font-family: Georgia, serif; font-style: italic; font-size: 13px; color: #b5a995; margin-bottom: 16px; line-height: 1.45; }
-  .tm-weps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .tm-w { position: relative; padding: 12px 12px 12px; cursor: pointer; background: linear-gradient(180deg, rgba(40,30,46,0.85), rgba(16,11,22,0.9)); border: 1px solid #4a3d3a; transition: 0.15s; overflow: hidden; }
-  .tm-w:hover, .tm-w.hi { border-color: var(--gold); transform: translateY(-2px); }
-  .tm-w.hi { box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgba(255,200,80,0.3); }
-  .tm-w.eq { border-color: var(--wc); box-shadow: 0 0 22px color-mix(in srgb, var(--wc) 45%, transparent), inset 0 0 24px color-mix(in srgb, var(--wc) 15%, transparent); }
-  .tm-w .ic { width: 58px; height: 58px; float: left; margin: 0 10px 4px 0; filter: drop-shadow(0 0 8px var(--wc)); }
-  .tm-w .nm { font-size: 15px; font-weight: 800; letter-spacing: 0.12em; color: var(--bone); }
-  .tm-w .ds { font-family: Georgia, serif; font-style: italic; font-size: 11px; color: #a89c88; margin: 3px 0 8px; line-height: 1.3; clear: right; }
+  
+  
+  
+  
+  
+  
+  
+  
   .tm-st { display: grid; grid-template-columns: 52px 1fr; gap: 3px 6px; font-size: 9px; letter-spacing: 0.12em; color: #8d8272; clear: both; align-items: center; }
   .tm-pips { display: flex; gap: 2px; } .tm-pips i { flex: 1; height: 5px; background: #2a2230; transform: skewX(-20deg); } .tm-pips i.on { background: var(--wc); box-shadow: 0 0 5px var(--wc); }
-  .tm-tag { position: absolute; top: 8px; right: 8px; background: var(--wc); color: #140c10; font-size: 9px; font-weight: 800; letter-spacing: 0.15em; padding: 3px 8px; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
-  .tm-w.locked { padding-bottom: 46px; }
-  .tm-w.locked > :not(.tm-lock) { opacity: 0.45; filter: grayscale(0.6); }
-  .tm-lock { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 10px; background: linear-gradient(0deg, rgba(8,5,12,0.95), rgba(8,5,12,0.75)); border-top: 1px solid rgba(255,179,71,0.35); display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ember2); font-size: 11px; letter-spacing: 0.14em; font-weight: 800; }
-  .tm-lock svg { width: 16px; height: 16px; }
-  .tm-lock em { font-style: normal; font-size: 9px; opacity: 0.75; letter-spacing: 0.12em; }
+  
+  
+  
+  
+  
+  
   .tm-forge { display: flex; flex-direction: column; gap: 10px; }
   .tm-pv .pv-ico { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 28px; filter: drop-shadow(0 0 6px rgba(255,120,30,0.6)); }
   .tm-f { display: grid; grid-template-columns: 46px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; background: linear-gradient(90deg, rgba(40,26,24,0.8), rgba(16,11,22,0.8)); border: 1px solid #4a3d3a; cursor: pointer; transition: 0.15s; }
@@ -332,12 +332,12 @@
   .mv b { color: #ffd76a; margin-right: 8px; } .mv .mk { font-size: 10px; letter-spacing: 0.12em; color: #ff9a3c; font-weight: 800; } .mv em { display: block; font-style: normal; color: #a89d8b; margin-top: 2px; }
   .tm-tips { font-family: Georgia, serif; font-size: 12px; color: #b5a995; line-height: 1.55; padding-left: 16px; } .tm-tips li { margin-bottom: 4px; } .tm-tips b { color: var(--ember2); }
   .tm-brief { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
-  .tm-brief.b3 { grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; } .tm-brief.b3 .tm-stat { padding: 8px 10px; } .tm-brief.b3 .tm-stat b { font-size: 17px; } .tm-brief.b3 .tm-stat span { font-size: 9px; letter-spacing: 0.18em; }
+     
   /* the Muster: the hero on a plinth with the steel they carry, right above BEGIN */
   .muster { display: grid; grid-template-columns: minmax(130px, 42%) minmax(0, 1fr); gap: 6px 14px; align-items: center; padding: 6px 12px 12px 4px; background: radial-gradient(120% 90% at 22% 100%, color-mix(in srgb, var(--wc) 16%, transparent), transparent 60%), rgba(0,0,0,0.28); border: 1px solid color-mix(in srgb, var(--wc) 40%, #3a2e2a); box-shadow: inset 0 0 30px color-mix(in srgb, var(--wc) 10%, transparent); transition: border-color 0.25s; }
   .ms-stage { position: relative; align-self: stretch; min-height: 200px; padding-bottom: 32px; touch-action: pan-y; }
   #muster-cv { display: block; width: 100%; height: 100%; max-height: 230px; object-fit: contain; cursor: grab; }
-  .muster.slr #muster-cv { animation: msInR 0.28s ease-out; } .muster.sll #muster-cv { animation: msInL 0.28s ease-out; }
+   
   @keyframes msInR { from { transform: translateX(26px); opacity: 0; } } @keyframes msInL { from { transform: translateX(-26px); opacity: 0; } }
   .ms-arr { position: absolute; bottom: 0; width: 34px; height: 30px; border: 1px solid rgba(255,215,106,0.35); background: rgba(10,7,14,0.7); color: var(--gold); font-size: 26px; line-height: 1; cursor: pointer; padding: 0; }
   .ms-arr:hover { border-color: var(--gold); box-shadow: 0 0 12px rgba(255,200,80,0.35); } .ms-arr.l { left: 0; } .ms-arr.r { right: 0; }
@@ -473,7 +473,7 @@
   .fg-k { font-size: 9px; letter-spacing: .26em; color: #c9a87a; margin-bottom: 5px; }
   .fg-sheet { grid-template-columns: repeat(2, 1fr); } .fg-sheet .us-c:last-child { grid-column: 1 / -1; }
   .fg-purse { margin-top: 6px; font-family: Georgia, serif; font-style: italic; font-size: 12px; color: #cbbfae; } .fg-purse b { font-style: normal; color: var(--gold); }
-  .fg-pd { margin: 0 0 10px; }
+  
   .tm-f.fg-r, .tm-f.fg-p { position: relative; }
   .tm-f.rec { border-color: #c98a3a; box-shadow: 0 0 18px rgba(255,122,26,0.18) inset; }
   .fg-rec { position: absolute; top: -8px; left: 10px; padding: 1px 8px; font-size: 9px; font-weight: 800; letter-spacing: .2em; color: #1a0e06; background: linear-gradient(90deg, #ffb347, #ff7a1a); }
@@ -508,7 +508,7 @@
   @keyframes tmOut { to { opacity: 0; transform: scale(1.08); filter: blur(6px); } }
   @keyframes tmZoom { to { transform: scale(1.25); filter: brightness(1.8) saturate(1.5); } }
   @keyframes tmFlash { 0%, 55% { opacity: 0; } 100% { opacity: 1; } }
-  @media (max-width: 960px) { .tm-main { grid-template-columns: 1fr; } #menu-list { flex-direction: row; flex-wrap: wrap; } .tm-item { flex: 1 1 45%; padding: 10px 12px 10px 28px; } .tm-item small { display: none; } .tm-item.sel { transform: none; } .tm-item .tm-lab { font-size: 14px; } .tm-item.primary .tm-lab { font-size: 16px; } .tm-weps { grid-template-columns: 1fr; } .tm-keys-grid { grid-template-columns: 1fr; } #hint { display: none; } }
+  @media (max-width: 960px) { .tm-main { grid-template-columns: 1fr; } #menu-list { flex-direction: row; flex-wrap: wrap; } .tm-item { flex: 1 1 45%; padding: 10px 12px 10px 28px; } .tm-item small { display: none; } .tm-item.sel { transform: none; } .tm-item .tm-lab { font-size: 14px; } .tm-item.primary .tm-lab { font-size: 16px; }  .tm-keys-grid { grid-template-columns: 1fr; } #hint { display: none; } }
   @media (max-height: 640px) { .tm-head { margin-bottom: 1.5vh; } .tm-kicker, .tm-sub { display: none; } }
 
   /* ======================= MOBILE / TOUCH ======================= */
@@ -520,10 +520,10 @@
   .tm-back { display: none; margin-top: 14px; width: 100%; font-family: var(--serif); letter-spacing: 0.2em; padding: 11px; background: rgba(255,120,30,0.15); color: var(--gold); border: 1px solid var(--ember2); cursor: pointer; font-size: 12px; font-weight: 800; }
   .tm-menu-btn { margin-top: 10px; }
   @media (max-width: 960px), (pointer: coarse) { #tm-go { display: block; } .tm-back.show { display: block; } .tm-foot .tm-keys-hint { display: none; } .tm-item { min-height: 48px; } .tm-wrap { padding-bottom: 12px; } }
-  @media (max-width: 600px) { .stats-row { gap: 8px; font-size: 12px; } #hint { display: none; } #controls { right: 8px; bottom: 12px; gap: 8px; } .skill-btn { width: 62px; height: 62px; font-size: 11px; } .skill-btn.ult { width: 70px; height: 70px; } .skill-btn.parry { width: 54px; height: 54px; font-size: 10px; } #build { right: 8px; bottom: 96px; gap: 8px; } .skill-btn.build { width: 50px; height: 50px; font-size: 9px; } }
+  @media (max-width: 600px) {  #hint { display: none; } #controls { right: 8px; bottom: 12px; gap: 8px; } .skill-btn { width: 62px; height: 62px; font-size: 11px; } .skill-btn.ult { width: 70px; height: 70px; } .skill-btn.parry { width: 54px; height: 54px; font-size: 10px; } #build { right: 8px; bottom: 96px; gap: 8px; } .skill-btn.build { width: 50px; height: 50px; font-size: 9px; } }
 
   .tm-xfer { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; } .tm-xfer .tm-buy { flex: 1 1 110px; }
-  #tm-code { width: 100%; background: rgba(0,0,0,0.4); color: #cbbfae; border: 1px solid #4a3d3a; font-family: monospace; font-size: 10px; padding: 6px; resize: none; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
+  
   .omen { margin-top: 14px; padding: 10px 12px; border: 1px solid rgba(255,120,30,0.35); background: linear-gradient(90deg, rgba(120,20,10,0.35), rgba(0,0,0,0.3)); } .omen.on { border-color: #ff7a1a; box-shadow: 0 0 22px rgba(255,100,20,0.3); } .omen-h { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 10px; letter-spacing: 0.22em; color: #ffb347; } .omen-h em { font-style: normal; color: #ffd76a; } .omen-b { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; } .omen-b b { display: block; color: var(--gold); font-size: 17px; letter-spacing: 0.06em; } .omen-b small { color: #b8ac98; font-size: 12px; } .omen-b button { flex: none; min-height: 44px; } .omen-b button small { display: block; font-size: 9px; letter-spacing: 0.2em; color: inherit; opacity: .8; }
   .pact { margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(176,0,26,0.45); background: linear-gradient(90deg, rgba(70,0,12,0.45), rgba(0,0,0,0.3)); } .pact.on { border-color: #e03131; box-shadow: 0 0 22px rgba(224,49,49,0.3); } .omen.dly { border-color: rgba(255,215,106,0.45); background: linear-gradient(90deg, rgba(90,66,10,0.4), rgba(0,0,0,0.3)); } .omen.grv { border-color: rgba(180,160,255,0.45); background: linear-gradient(90deg, rgba(50,36,90,0.4), rgba(0,0,0,0.3)); } .dly-trail { margin-top: 10px; font-size: 20px; letter-spacing: 3px; line-height: 1.5; word-break: break-all; }
   .pk-seg { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; touch-action: manipulation; } .pk-r { min-width: 40px; min-height: 40px; padding: 0 8px; font-family: var(--serif); font-weight: 800; font-size: 13px; color: #d9c7b0; background: rgba(0,0,0,0.45); border: 1px solid #5a2a2a; cursor: pointer; } .pk-r.sealed { color: #ffb3b3; border-color: #8a2a2a; } .pk-r.on { color: #fff3d6; background: linear-gradient(180deg, #a3121f, #5c0710); border-color: #ff6b6b; box-shadow: 0 0 12px rgba(255,80,80,0.5); }
@@ -1065,15 +1065,15 @@
   .bk-purse small, .bk-bar .mc-gold span { font-size: 9.5px; letter-spacing: .18em; color: #b8a77a; }
   .bk-rule { position: relative; display: block; width: min(520px, 100%); height: 1px; margin: 9px 0 7px; background: linear-gradient(90deg, rgba(255,215,106,0), rgba(255,215,106,0.55) 30%, rgba(255,215,106,0.55) 70%, rgba(255,215,106,0)); }
   .bk-rule em { position: absolute; left: 50%; top: -7px; transform: translateX(-50%); padding: 0 8px; background: var(--bk-ink); font-style: normal; font-size: 11px; line-height: 14px; color: var(--ember2); }
-  .bk-rail { display: flex; list-style: none; margin: 0; padding: 0; width: min(440px, 100%); }
-  .bk-rail li { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: var(--serif); font-weight: 800; font-size: 8.5px; letter-spacing: .14em; color: #6f6558; white-space: nowrap; }
-  .bk-rail li::before { content: ''; position: absolute; top: 5px; right: 50%; width: 100%; height: 2px; background: #3a2e2a; }
-  .bk-rail li:first-child::before { display: none; }
-  .bk-rail li i { position: relative; z-index: 1; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; border: 2px solid #4a3d3a; background: var(--bk-ink); }
-  .bk-rail li.done { color: #a89c88; } .bk-rail li.done i { background: #c98a3a; border-color: #ffd76a; }
-  .bk-rail li.done::before, .bk-rail li.on::before { background: linear-gradient(90deg, #c98a3a, #ffb347); }
-  .bk-rail li.on { color: var(--gold); } .bk-rail li.on i { background: var(--ember); border-color: #fff3c4; box-shadow: 0 0 10px var(--ember); animation: bkPulse 1.5s ease-in-out infinite; }
-  .bk-rail li:last-child span { color: #8d8272; }
+  
+  
+  
+  
+  
+   
+  
+   
+  
   @keyframes bkPulse { 50% { box-shadow: 0 0 2px var(--ember); } }
   @keyframes bkDrop { from { opacity: 0; transform: translateY(-10px); } }
   @keyframes bkRise { from { opacity: 0; transform: translateY(14px); } }
@@ -1141,8 +1141,8 @@
   body:not(.st-play) #feat-toast { opacity: 0; }
   #feat-toast { transition: opacity .2s; } /* no slide from above: it used to pass over the hero card */
   body.bk-intro #boss-hud, body.bk-intro #fav-chip, body.bk-intro #quest-hud { visibility: hidden; }
-  @media (prefers-reduced-motion: reduce) { .bk-bar, .bk-page > * { animation: none !important; } .bk-rail li.on i { animation: none; } }
-  @media (max-width: 480px) { .bk-purse small, .bk-bar .mc-gold span { display: none; } .bk-rail li { font-size: 7.5px; letter-spacing: .1em; } }
+  @media (prefers-reduced-motion: reduce) { .bk-bar, .bk-page > * { animation: none !important; }  }
+  @media (max-width: 480px) { .bk-purse small, .bk-bar .mc-gold span { display: none; }  }
   @media (min-width: 900px) { .bk-bar h2, .bk-bar #up-title { font-size: 30px; } }
 
   /* ===== House Heraldry (p9b_arms.js) ===== */
@@ -1492,7 +1492,7 @@
   <div class="pz-dock">
     <button class="btn-restart" id="resume-btn">RESUME</button>
     <div class="pz-row"><button class="btn-restart" id="wt-btn">ARRANGE CONTROLS</button><button class="btn-restart" id="keys-btn">KEYS &amp; PAD</button><button class="btn-restart tm-menu-btn" id="quit-btn">MAIN MENU</button></div>
-    <div class="pz-row pz-lens"><button class="btn-restart" id="photo-btn">📷 PHOTO MODE</button><button class="btn-restart" id="cam-btn">🎥 CAMERA · AUTO</button></div>
+    <div class="pz-row pz-lens"><button class="btn-restart" id="photo-btn">📷 PHOTO MODE</button><button class="btn-restart" id="cam-btn">🎥 CAMERA · AUTO</button><button class="btn-restart" id="gfx-btn">⚙ QUALITY · AUTO</button></div>
     <div id="pz-quit"></div>
   </div>
 </div>
@@ -2671,12 +2671,6 @@ function rollShopOffer() {
 }
 const hireWavesFor = k => { const o = shopOffer.hires.find(h => h.k === k); return o && o.fixed ? o.fixed : Math.max(1, Math.min(HIRE_WAVES, hireSel[k] || HIRE_WAVES)); };
 const hireCost = k => Math.round((HIRES[k].cost + wave * HIRES[k].per) * hireWavesFor(k) / HIRE_WAVES);
-function renderBuffHud() {
-  const parts = [];
-  for (const id in BUFFS) if (hasBuff(id)) parts.push(`<div class="buff-chip">${BUFFS[id].icon} ${BUFFS[id].name} · ${activeBuffs[id]}w</div>`);
-  if (player && player.shieldT > 0) parts.push(`<div class="buff-chip">🛡️ Guardian Shield · ${Math.ceil(player.shieldT)}s</div>`);
-  $('buff-hud').innerHTML = parts.join('');
-}
 function tickWaveTimers() {
   for (const id in activeBuffs) {
     if (activeBuffs[id] > 0 && --activeBuffs[id] <= 0) { delete activeBuffs[id]; addFloatText(player.x, player.y - 70, `${BUFFS[id].name} faded`, '#adb5bd', 16); }
@@ -3195,31 +3189,10 @@ function updateCompanion(c, dt) {
 function updateCompanions(dt) { for (const c of companions) updateCompanion(c, dt); }
 
 // ---------- party HUD ----------
-function rebuildParty() {
-  const box = $('party'); box.innerHTML = '';
-  for (const k of Object.keys(hudCache)) if (k.startsWith('pb-') || k.startsWith('pl-')) delete hudCache[k];
-  companions.forEach((c, i) => {
-    const row = document.createElement('div'); row.className = 'party-row';
-    row.innerHTML = `<span class="pl" id="pl-${i}">${CTYPES[c.type].icon} ${c.name}</span><div class="pbw"><div class="pb" id="pb-${i}"></div></div>`;
-    box.appendChild(row);
-  });
-}
 // ======================= CAMERA / AMBIENT =======================
-function baseScale() { return Math.max(0.65, Math.min(1, W / 1000)); }
 // world point at the centre of the screen (cam.x/cam.y is the top-left of the view at the base zoom)
 function camCX() { return cam.x + W / baseScale() / 2; }
 function camCY() { return cam.y + H / baseScale() / 2; }
-function updateCamera(dt, snap) {
-  const z = baseScale(), vw = W / z, vh = H / z;
-  let tx = player.x + player.vx * 0.25 - vw / 2, ty = player.y + player.vy * 0.25 - vh / 2 - 20;
-  if (introT > 0) { const bo = enemies.find(e => e.type === 'dragon'); if (bo) { tx = bo.x - vw / 2; ty = bo.y - vh / 2 - 40; } }
-  tx = vw >= WORLD_W ? (WORLD_W - vw) / 2 : Math.max(0, Math.min(WORLD_W - vw, tx));
-  // on phones let the camera scroll past the world edge so action near it clears the HUD (top) and controls (bottom)
-  const padT = W < 900 ? 130 / z : 0, padB = W < 900 ? 250 / z : 0, lo = -padT, hi = WORLD_H - vh + padB;
-  ty = hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, ty));
-  const k = snap ? 1 : 1 - Math.pow(0.0004, dt);
-  cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
-}
 function initAmbient() {
   ambient = [];
   const n = biome.amb === 'snow' ? 90 : (biome.amb === 'ember' ? 55 : 32);
@@ -3523,22 +3496,6 @@ function stepSimulation(dt) {
   for (let i = floatTexts.length - 1; i >= 0; i--) { const f = floatTexts[i]; f.y -= 38 * dt; f.life -= dt; if (f.life <= 0) floatTexts.splice(i, 1); }
 }
 
-function separateEnemies() {
-  for (let i = 0; i < enemies.length; i++) {
-    const a = enemies[i]; if (a.flying) continue;
-    for (let j = i + 1; j < enemies.length; j++) {
-      const b = enemies[j]; if (b.flying) continue;
-      let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-      const min = (a.r + b.r) * 0.85;
-      if (d < min) {
-        if (d < 0.001) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy); }
-        const push = (min - d) / 2, nx = dx / d, ny = dy / d;
-        const wa = a.type === 'dragon' ? 0.1 : 1, wb = b.type === 'dragon' ? 0.1 : 1;
-        a.x -= nx * push * wa; a.y -= ny * push * wa; b.x += nx * push * wb; b.y += ny * push * wb;
-      }
-    }
-  }
-}
 function pushOutOfTrees(ent, radius) {
   for (const t of trees) {
     if (!treeAlive(t)) continue;
@@ -4466,16 +4423,6 @@ function drawCamp() {
   // little fire
   drawGlow(-62, -2, 26, '#ff9f43', 0.35 + 0.1 * Math.sin(time * 9));
   ctx.fillStyle = '#ff922b'; ctx.beginPath(); ctx.ellipse(-62, -4, 4, 7 + Math.sin(time * 11) * 1.5, 0, 0, TAU); ctx.fill();
-  ctx.restore();
-}
-function drawGrave(c) {
-  ctx.save(); ctx.translate(c.gx, c.gy);
-  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0, 4, 16, 7, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#adb5bd'; ctx.beginPath(); ctx.moveTo(-10, 2); ctx.lineTo(-10, -22); ctx.arc(0, -22, 10, Math.PI, 0); ctx.lineTo(10, 2); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#495057'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#495057'; ctx.fillRect(-1.5, -26, 3, 12); ctx.fillRect(-5, -22, 10, 3);
-  drawGlow(0, -16, 34, '#b2f2bb', 0.35 + 0.2 * Math.sin(time * 4));
-  if (c.rev > 0) { ctx.strokeStyle = '#69db7c'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -14, 24, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, c.rev / 2.5)); ctx.stroke(); }
-  if (Math.hypot(player.x - c.gx, player.y - c.gy) < 170) { ctx.fillStyle = '#d3f9d8'; ctx.font = 'bold 11px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText(`Stand near to revive ${c.name}`, 0, -42); }
   ctx.restore();
 }
 function worldToScreen(wx, wy) { const z = baseScale() * (1 + zoomKick); return { x: (wx - camCX()) * z + W / 2, y: (wy - camCY()) * z + H / 2 }; }
@@ -7833,19 +7780,6 @@ function drawBloodMoon() {
 }
 
 // ---------- boss intro cinematic ----------
-function drawIntro() {
-  if (introT <= 0) return;
-  const k = Math.min(1, introT / 0.5, (2.8 - introT) / 0.35), bar = H * 0.11 * Math.max(0, k);
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
-  const b = enemies.find(e => e.type === 'dragon'); if (!b) return;
-  ctx.globalAlpha = Math.max(0, Math.min(1, (2.5 - introT) / 0.4, introT / 0.5)); ctx.textAlign = 'center';
-  const small = W < 900, ny = small ? H * 0.66 : H - bar - 24; // on phones the bottom corners hold the minimap and buttons
-  let fz = small ? 34 : Math.min(44, W / 16); ctx.font = `700 ${fz}px Georgia, serif`;
-  const tw = ctx.measureText(b.skin.name).width; if (tw > W * 0.9) { fz *= W * 0.9 / tw; ctx.font = `700 ${fz}px Georgia, serif`; }
-  ctx.lineWidth = 7; ctx.strokeStyle = '#000';
-  ctx.strokeText(b.skin.name, W / 2, ny); ctx.fillStyle = '#ff6b6b'; ctx.fillText(b.skin.name, W / 2, ny);
-  ctx.globalAlpha = 1;
-}
 
 // ---------- drawing helpers for new entities ----------
 function drawEliteAura(ent) {
@@ -10179,8 +10113,27 @@ drawFlyingWyrms = (function (orig) { return function () { orig(); drawSkyWyrms()
 // expands: the frame is copied once, and an annulus of it is re-drawn magnified about the blast,
 // so the world swells like heat or glass, with a bright crest and a cool/warm colour fringe.
 const REF_MIN_R = 100, REF_MAX = 4;
-var refWaves = [], refCv = null, refCtx = null;
-function refReduced() { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+var refWaves = [];
+// One MediaQueryList, read on change, instead of parsing the query on every frame.
+var reducedMQ = null, reducedNow = false;
+function refReduced() {
+  if (reducedMQ === null) {
+    reducedMQ = false;
+    try { if (typeof matchMedia === 'function') { reducedMQ = matchMedia('(prefers-reduced-motion: reduce)'); reducedNow = !!reducedMQ.matches; const f = e => { reducedNow = !!e.matches; }; if (reducedMQ.addEventListener) reducedMQ.addEventListener('change', f); else if (reducedMQ.addListener) reducedMQ.addListener(f); } } catch (e) {}
+  }
+  return reducedNow;
+}
+// One full-size scratch canvas shared by every post pass (haze, refraction, lens split) instead
+// of four: at DPR 2 each full-frame canvas is 12MB of GPU memory, which iPhone Safari counts.
+var postCv = null, postCtx = null;
+function postGrab() {
+  if (!postCv) { postCv = document.createElement('canvas'); postCtx = postCv.getContext('2d'); }
+  if (!postCtx) return null;
+  if (postCv.width !== canvas.width || postCv.height !== canvas.height) { postCv.width = canvas.width; postCv.height = canvas.height; }
+  postCtx.setTransform(1, 0, 0, 1, 0, 0); postCtx.globalAlpha = 1; postCtx.globalCompositeOperation = 'copy'; postCtx.drawImage(canvas, 0, 0);
+  postCtx.globalCompositeOperation = 'source-over';
+  return postCv;
+}
 function addRefract(x, y, maxR, life, col) {
   if (refReduced() || state === 'title') return;
   if (refWaves.length >= REF_MAX) refWaves.shift();
@@ -10199,10 +10152,7 @@ updateFx = (function (orig) {
 startWave = (function (orig) { return function (w) { refWaves.length = 0; return orig(w); }; })(startWave);
 function refractPass() {
   if (!refWaves.length || !canvas || !canvas.width || !canvas.height) return;
-  if (!refCv) { refCv = document.createElement('canvas'); refCtx = refCv.getContext('2d'); }
-  if (!refCtx) return;
-  if (refCv.width !== canvas.width || refCv.height !== canvas.height) { refCv.width = canvas.width; refCv.height = canvas.height; }
-  refCtx.setTransform(1, 0, 0, 1, 0, 0); refCtx.globalCompositeOperation = 'copy'; refCtx.drawImage(canvas, 0, 0);
+  const refCv = postGrab(); if (!refCv) return;
   const z = baseScale() * (1 + zoomKick);
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   for (const wv of refWaves) {
@@ -10265,7 +10215,6 @@ bloomPass = (function (orig) { return function () { const r = orig.apply(this, a
 // lava lands, the finished frame is re-drawn in thin rippling slices (rising, wobbling sideways),
 // so scenery wavers behind the flames. One frame copy, at most HAZE_MAX shimmer zones, no filters.
 const HAZE_MAX = 4, HAZE_SLICE = 5;
-var hazeCv = null, hazeCtx = null;
 function hazeSources() {
   const out = [], z = baseScale() * (1 + zoomKick);
   const add = (x, y, r, a) => {
@@ -10288,10 +10237,7 @@ function hazeSources() {
 function hazePass() {
   if (!canvas || !canvas.width || state === 'title' || refReduced() || (typeof meta !== 'undefined' && meta && meta.haze === false)) return;
   const src = hazeSources(); if (!src.length) return;
-  if (!hazeCv) { hazeCv = document.createElement('canvas'); hazeCtx = hazeCv.getContext('2d'); }
-  if (!hazeCtx) return;
-  if (hazeCv.width !== canvas.width || hazeCv.height !== canvas.height) { hazeCv.width = canvas.width; hazeCv.height = canvas.height; }
-  hazeCtx.setTransform(1, 0, 0, 1, 0, 0); hazeCtx.globalCompositeOperation = 'copy'; hazeCtx.drawImage(canvas, 0, 0);
+  const hazeCv = postGrab(); if (!hazeCv) return;
   const k = canvas.width / W;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (const s of src) {
@@ -10312,7 +10258,7 @@ bloomPass = (function (orig) { return function () { try { hazePass(); } catch (e
 // Hard moments tear the lens: red and cyan split radially from the centre of the frame on a
 // wound, a roar or a heavy shake, and a faint pulse lingers when the hero is near death. The
 // frame is split into a red copy and a cyan copy (multiply tints) and added back scaled apart.
-var abT = 0, abR = null, abC = null;
+var abT = 0;
 function abAmount() {
   const sh = typeof shake === 'number' ? Math.min(1, shake / 28) : 0;
   const low = player.maxHp && state === 'play' ? Math.max(0, (0.3 - player.hp / player.maxHp) / 0.3) * (0.18 + 0.08 * Math.sin(time * 6)) : 0;
@@ -10329,17 +10275,17 @@ updateFx = (function (orig) { return function (dt) { orig(dt); abT = Math.max(0,
 function abPass() {
   if (!canvas || !canvas.width || state === 'title' || refReduced() || (typeof meta !== 'undefined' && meta && meta.lensSplit === false)) return;
   const a = abAmount(); if (a < 0.04) return;
-  if (!abR) { abR = document.createElement('canvas'); abC = document.createElement('canvas'); }
-  const w = canvas.width, h = canvas.height;
-  for (const cv of [abR, abC]) if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  const rc = abR.getContext('2d'), cc = abC.getContext('2d'); if (!rc || !cc) return;
-  rc.globalCompositeOperation = 'copy'; rc.drawImage(canvas, 0, 0); rc.globalCompositeOperation = 'multiply'; rc.fillStyle = '#ff0000'; rc.fillRect(0, 0, w, h);
-  cc.globalCompositeOperation = 'copy'; cc.drawImage(canvas, 0, 0); cc.globalCompositeOperation = 'multiply'; cc.fillStyle = '#00ffff'; cc.fillRect(0, 0, w, h);
-  const k = 0.016 * a, cx = w / 2, cy = h / 2;
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+  // One scratch copy: the frame is drawn back enlarged and multiplied to its red channel, then the
+  // same copy is multiplied to cyan in place and added back shrunk. Same picture as two copies.
+  const src = postGrab(); if (!src) return;
+  const w = canvas.width, h = canvas.height, k = 0.016 * a, cx = w / 2, cy = h / 2;
+  ctx.save(); ctx.globalAlpha = 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+  ctx.setTransform(1 + k, 0, 0, 1 + k, cx * -k, cy * -k); ctx.drawImage(src, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#ff0000'; ctx.fillRect(0, 0, w, h);
+  postCtx.globalCompositeOperation = 'multiply'; postCtx.fillStyle = '#00ffff'; postCtx.fillRect(0, 0, w, h); postCtx.globalCompositeOperation = 'source-over';
   ctx.globalCompositeOperation = 'lighter';
-  ctx.setTransform(1 + k, 0, 0, 1 + k, cx * -k, cy * -k); ctx.drawImage(abR, 0, 0);
-  ctx.setTransform(1 - k, 0, 0, 1 - k, cx * k, cy * k); ctx.drawImage(abC, 0, 0);
+  ctx.setTransform(1 - k, 0, 0, 1 - k, cx * k, cy * k); ctx.drawImage(src, 0, 0);
   ctx.restore();
 }
 bloomPass = (function (orig) { return function () { try { abPass(); } catch (e) {} return orig.apply(this, arguments); }; })(bloomPass);
@@ -10901,11 +10847,6 @@ function loadCode(str) {
   } catch (e) { return false; }
 }
 function saveLink() { const base = /^https?:/.test(location.protocol) ? location.origin + location.pathname : 'https://greenfrazer.github.io/sword-and-dragon/'; return base + '#save=' + encodeURIComponent(metaCode()); }
-async function shareSaveLink(msg) {
-  const url = saveLink();
-  try { if (navigator.share) { await navigator.share({ title: 'Sword & Dragon save', text: 'Open this on any device to continue your Sword & Dragon progress.', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(url); msg('✔ Link copied — open it on any device to continue.'); } catch (e) { msg('Copy blocked — use the save code below.'); }
-}
 function goSaveUI() {
   const lk = $('go-link'); if (!lk) return;
   const show = storageOK ? 'none' : '';
@@ -10992,27 +10933,6 @@ function showTitle() {
 
 // ======================= SHAREABLE RUN CARD =======================
 var runCardText = '';
-function drawRunCard(earned) {
-  try {
-    const c = $('go-card'); if (!c || !c.getContext) return; const g = c.getContext('2d'), W = 600, H = 340;
-    const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#1a0a0c'); grd.addColorStop(0.6, '#3a1208'); grd.addColorStop(1, '#8a2a08');
-    g.fillStyle = grd; g.fillRect(0, 0, W, H);
-    const mg = g.createRadialGradient(440, 110, 10, 440, 110, 120); mg.addColorStop(0, 'rgba(255,200,120,.9)'); mg.addColorStop(1, 'rgba(255,120,40,0)');
-    g.fillStyle = mg; g.fillRect(300, 0, 300, 260);
-    g.fillStyle = '#0c0506'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, 270); for (let x = 0; x <= W; x += 30) g.lineTo(x, 270 - 24 * Math.abs(Math.sin(x * 0.021 + 1)) - 10); g.lineTo(W, H); g.fill();
-    g.fillStyle = '#ffb347'; g.font = '600 13px Georgia,serif'; g.fillText('S W O R D  &  D R A G O N  —  A S H E S  O F  T H E  W Y R M', 26, 34);
-    g.fillStyle = '#fff3d6'; g.font = '700 74px Georgia,serif'; g.fillText('WAVE ' + wave, 26, 118);
-    g.fillStyle = '#ffd98a'; g.font = 'italic 20px Georgia,serif';
-    const rank = wave >= 15 ? 'Wyrm-Bane' : wave >= 9 ? 'Dragon Slayer' : wave >= 6 ? 'Veteran' : wave >= 3 ? 'Squire' : 'Recruit';
-    g.fillText(rank + ' · ' + WEAPONS[selectedWeapon].name, 30, 150);
-    const st = [[kills, 'FOES SLAIN'], [bestCombo, 'BEST COMBO'], [gold, 'GOLD'], ['+' + earned, 'EMBERS']];
-    st.forEach((s, i) => { const x = 30 + i * 140; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x - 6, 178, 128, 62); g.fillStyle = '#ffb347'; g.fillRect(x - 6, 178, 3, 62); g.fillStyle = '#fff'; g.font = '700 28px Georgia,serif'; g.fillText(String(s[0]), x + 6, 214); g.fillStyle = '#c9b79c'; g.font = '11px sans-serif'; g.fillText(s[1], x + 6, 232); });
-    g.fillStyle = '#ffd98a'; g.font = '600 15px Georgia,serif'; g.fillText('Can you beat me? greenfrazer.github.io/sword-and-dragon', 26, 316);
-    const beat = rival && wave > rival.w;
-    runCardText = beat ? `I beat your Wave ${rival.w} — reached Wave ${wave} (${rank}) in Sword & Dragon with ${kills} foes slain. Your move.` : `I reached Wave ${wave} (${rank}) in Sword & Dragon — ${kills} foes slain, combo ×${bestCombo}. Tap to take me on:`;
-    $('go-share').textContent = beat ? '⚔ SEND IT BACK' : '⚔ CHALLENGE';
-  } catch (e) {}
-}
 (function () {
   const b = $('go-share'); if (!b) return;
   b.addEventListener('click', async () => {
@@ -11072,12 +10992,6 @@ function featsHtml() {
 // ---------- game over: a reason to go again, and the Forge right where you fell ----------
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 // the deed toast sits under whatever is pinned to the top (HUD, gear row, boss/rare nameplate, quest tracker), never over it
-function featTop() {
-  let y = 64;
-  if (typeof document === 'undefined' || !document.getElementById) return y;
-  ['hud', 'gear-hud', 'pausebtn', 'boss-hud', 'quest-hud', 'fav-chip'].forEach(id => { const e = document.getElementById(id); if (!e || !e.getBoundingClientRect) return; const r = e.getBoundingClientRect(); if (r.height && r.width && r.top < 260) y = Math.max(y, r.bottom + 8); });
-  return Math.round(y);
-}
 function renderGameOver(earned, prevBest) {
   coachHide();
   const rec = wave > prevBest && prevBest > 0, toBeat = prevBest + 1 - wave, nextDragon = Math.ceil(wave / 3) * 3;
@@ -11093,7 +11007,9 @@ function renderGameOver(earned, prevBest) {
   $('go-hook').innerHTML = hook;
   renderGoOffer(earned);
 }
-function setClassOn(el, c, on) { if (el && el.classList) el.classList[on ? 'add' : 'remove'](c); }
+// classList.add/remove re-set the attribute even when nothing changes (a mutation and a style
+// invalidation every frame for callers in the HUD loop), so only touch it on a real change.
+function setClassOn(el, c, on) { const l = el && el.classList; if (l && (typeof l.contains !== 'function' || l.contains(c) !== !!on)) l[on ? 'add' : 'remove'](c); }
 function renderGoOffer(earned, bought) {
   const box = $('go-offer'); if (!box) return;
   const opts = FORGE.map((f, i) => ({ i, f, lvl: meta[f.id] || 0 })).filter(o => o.lvl < o.f.max).map(o => Object.assign(o, { cost: o.f.cost(o.lvl) })).sort((a, b) => a.cost - b.cost);
@@ -11338,12 +11254,6 @@ renderMenu = function () { syncSagaMenu(); _renderMenuSaga(); };
 
 // ---------- carry a saga between devices ----------
 function sagaLink(s) { const base = typeof location !== 'undefined' && /^https?:/.test(location.protocol) ? location.origin + location.pathname : BASE_URL; return base + '#run=' + encodeURIComponent(sagaCode(s)); }
-async function shareSagaLink(s, msg) {
-  if (!s) { msg('No saga to carry yet.'); return; }
-  const url = sagaLink(s);
-  try { if (navigator.share) { await navigator.share({ title: 'Sword & Dragon — wave ' + s.w, text: 'Open this to continue my Sword & Dragon run at wave ' + s.w + '.', url }); msg('✔ Saga sent.'); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(url); msg('✔ Link copied. Open it on any device to continue at wave ' + s.w + '.'); } catch (e) { msg('Copy blocked by this viewer.'); }
-}
 function importSagaFromHash() {
   if (typeof location === 'undefined') return;
   const m = /[#&]run=([^&]+)/.exec(location.hash || ''); if (!m) return;
@@ -11397,10 +11307,6 @@ function scrollBundle() {
   return { game: 'sword-and-dragon', v: 2, t: Date.now(), code: metaCode(), saga: s ? sagaCode(s) : '' };
 }
 function scrollCode() { try { return 'SD2:' + btoa(unescape(encodeURIComponent(JSON.stringify(scrollBundle())))); } catch (e) { return ''; } }
-function scrollName() {
-  const s = readSaga(), d = new Date(), p = n => String(n).padStart(2, '0');
-  return 'sword-and-dragon-' + (s ? 'wave' + s.w : 'progress') + '-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '.json';
-}
 function scrollLastT() { let t = scrollMemT; try { t = Math.max(t, +localStorage.getItem(SCROLL_T_KEY) || 0); } catch (e) {} return t; }
 function noteScrollSaved() { scrollMemT = Date.now(); try { localStorage.setItem(SCROLL_T_KEY, String(scrollMemT)); } catch (e) {} }
 const scrollTouch = () => { try { return !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches); } catch (e) { return false; } };
@@ -12443,7 +12349,6 @@ function keysToTable() {
   openWarTable();
 }
 function keysStart(a, s) { keysCap = s < 0 ? { a, s: 0, pad: true } : { a, s }; keysMsg = ''; uiTone(620); keysRefresh(); }
-function keysOnTitle() { return state === 'title' && MENU[menuIdx] && MENU[menuIdx].id === 'keys'; }
 function keysRefresh() {
   if (keysModal) { const b = $('keys-body'); if (b) { b.innerHTML = keysHtml(-2); keysBind(b); } }
   else if (keysOnTitle()) renderMenu();
@@ -13300,19 +13205,6 @@ function pitCountdown() {
   return h + 'h ' + (m < 10 ? '0' : '') + m + 'm';
 }
 function pitDayRdy() { return dailyReady() ? '🌅 FIRST HUNT +' + dailyBonus() + ' EMBERS' : '✔ DAILY BONUS CLAIMED'; }
-function pitPanelHtml() {
-  const b = pitBestToday(), st = streakNow(), fz = meta.freezes || 0, trail = b ? (b.t || '').split('').map(c => PIT_GLYPH[c] || '').join('') : '';
-  return `<div class="tm-ph">THE PIT · ${pitDate(dayNum())}</div>
-    <div class="tm-pd">One arena, wave after wave, and how long can you last. Every wave brings more foes, more health and more bite, and every third wave a curse falls on the pit for good. Same pit for every hunter today.</div>
-    <div class="omen dly"><div class="omen-h"><span>THE RULES OF THE PIT</span><em>${pitDayRdy()}</em></div>
-      <div class="omen-b"><div><small>No villages, quests or blessing screens. One unbreakable merchant's house stands in the arena, in a new place each wave: walk to its door for draughts, extra health, a few low-level blessings and to sell logs. Fell trees for gold and build walls to hold the line.</small></div></div></div>
-    <div class="tm-brief" style="margin-top:12px"><div class="tm-stat"><b>${b ? 'WAVE ' + b.w : '—'}</b><span>BEST TODAY</span></div><div class="tm-stat"><b>${b ? b.k : '—'}</b><span>SLAIN</span></div>
-      <div class="tm-stat"><b>🔥 ${st}</b><span>DAY STREAK</span></div><div class="tm-stat"><b>❄ ${fz} / ${FREEZE_MAX}</b><span>FROST FREEZES</span></div></div>
-    ${b ? `<div class="dly-trail" aria-label="Waves survived">${trail}</div>` : ''}
-    <div class="tm-pd" style="margin-top:10px">Your best descent of the day counts; fall and enter again. A Frost Freeze mends one missed day so your streak holds (one is earned every 7th day). The next pit opens in ${pitCountdown()}.</div>
-    <div class="hire-seg" style="margin-top:12px"><button class="hire-n on" id="pit-go">ENTER THE PIT</button>${b ? '<button class="hire-n" id="pit-share">SHARE RESULT</button>' : ''}</div>
-    <div class="tm-pd" id="pit-msg" style="margin-top:8px;min-height:1.2em"></div>`;
-}
 if (!MENU.some(m => m.id === 'pit')) MENU.splice(MENU.findIndex(m => m.id === 'play') + 1, 0, { id: 'pit', label: 'THE PIT', sub: 'The daily descent: one arena, how long can you last?' }); // right under BEGIN THE HUNT (the old Armoury slot, now the Muster in the briefing); the Hunt Briefing also carries a card that opens it
 renderMenu = (function (orig) {
   return function () {
@@ -13505,12 +13397,7 @@ const FAV_MAX = 100, FAV_IDLE = 4, FAV_DECAY = 4, FAV_HURT = 0.7, FAV_AFTER = 35
 const FAV_TIERS = [{ at: 0, n: 'QUIET', c: '#a89c88' }, { at: 25, n: 'MURMURING', c: '#ffd76a' }, { at: 50, n: 'CHEERING', c: '#ffa94d' }, { at: 75, n: 'ROARING', c: '#ff6b6b' }];
 var pitFav = 0, favIdle = 0, gifts = [], favThrown = 0, favRolls = 0;
 function favTier() { let t = FAV_TIERS[0]; for (const x of FAV_TIERS) if (pitFav >= x.at) t = x; return t; }
-function favourAdd(n) { if (!pitRun || state !== 'play') return; favIdle = 0; pitFav = Math.min(FAV_MAX, pitFav + n); if (pitFav >= FAV_MAX) favourGifts(); }
 function favourBreak() { if (pitFav > 0) pitFav *= FAV_HURT; }
-function favourSeat(x, y) { // a fan to throw from: the nearest front-row fan on the hero's side
-  let best = null, bd = 1e9; for (let i = 0; i < pitFans.length; i += 3) { const f = pitFans[i], d = Math.hypot(f.x - x, f.y - y) + Math.random() * 260; if (d < bd) { bd = d; best = f; } }
-  return best || { x: WORLD_W / 2, y: 20 };
-}
 function favourGifts(n, cx, cy) {
   cx = cx == null ? player.x : cx; cy = cy == null ? player.y : cy;
   n = n || Math.min(10, 5 + Math.floor(wave / 3)); favRolls++;
@@ -15161,7 +15048,7 @@ const WR_S = 78, WR_H = 104, WR_WALK = 1.5, WR_WAIT = 0.45;
 const WR_INK = ['#4d6e26', '#a9531c', '#4f7898', '#8c2a14']; // meadow, autumn, tundra, volcano
 var wrT0 = 0;
 function wrNow() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() / 1000 : time; }
-function wrCalm() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
+function wrCalm() { return refReduced(); }
 function wrBiome(w) { return Math.floor((Math.max(1, w) - 1) / 3) % 4; }
 function wrY(xw, h) { return h * 0.54 + Math.sin(xw * 0.9) * 7 + Math.sin(xw * 2.3 + 1) * 3; }
 function wrRnd(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
@@ -16590,6 +16477,150 @@ function ribDispatchHtml() {
   return rows.length ? `<div class="pz-disp"><div class="pd-h">THE FIELD</div>${rows.join('')}</div>` : '';
 }
 if (typeof pzCampHtml === 'function') pzCampHtml = (function (orig) { return function () { return ribDispatchHtml() + orig.apply(this, arguments); }; })(pzCampHtml);
+// ======================= THE FRAME GOVERNOR (adaptive quality) =======================
+// The game draws every frame at up to 2× pixel density and then runs up to five full-screen
+// post passes (lens split, heat haze, refraction, bloom, tilt-shift). A desktop shrugs that off;
+// an older iPhone does not, and the fight stutters exactly when the screen is busiest. The
+// governor watches the real frame interval while playing and steps quality down one rung at a
+// time when frames run long, and back up after a long smooth stretch. It never fights a display
+// cap: a step that does not shorten the frame (Low Power Mode's 30 fps, a 30 Hz screen) is undone.
+// A step up that brings the stutter back bans that rung for the session. The rung reached is
+// remembered per device (localStorage 'swordDragonGov'), so the next session starts there.
+// Pause → QUALITY cycles AUTO / HIGH / LOW. Everything here is canvas-only and local.
+const GOV_LV = [
+  //  name     pixel density  passes                                         bloom (0 off, n = refresh every n frames)
+  { n: 'HIGH', dpr: 2, haze: 1, refract: 1, lens: 1, tilt: 1, bloom: 1 },
+  { n: 'FINE', dpr: 2, haze: 0, refract: 0, lens: 1, tilt: 1, bloom: 1 },
+  { n: 'SWIFT', dpr: 2, haze: 0, refract: 0, lens: 0, tilt: 0, bloom: 2 },
+  { n: 'LEAN', dpr: 1.5, haze: 0, refract: 0, lens: 0, tilt: 0, bloom: 2 },
+  { n: 'LOW', dpr: 1, haze: 0, refract: 0, lens: 0, tilt: 0, bloom: 0 },
+];
+const GOV_KEY = 'swordDragonGov', GOV_WIN = 1.5, GOV_SLOW = 20.5, GOV_FAST = 17.5, GOV_UP_AFTER = 6, GOV_RELAPSE = 12;
+var gov = null; // { mode, lv, ceil, win[], sum, slowN, fastN, last, upAt, prevM, check, hold, log }
+function govInit() {
+  if (gov) return gov;
+  let saved = null;
+  try { if (typeof localStorage !== 'undefined' && typeof storageOK !== 'undefined' && storageOK) saved = JSON.parse(localStorage.getItem(GOV_KEY) || 'null'); } catch (e) {}
+  const mode = saved && (saved.mode === 'high' || saved.mode === 'low') ? saved.mode : 'auto';
+  const lv = saved && saved.lv >= 0 && saved.lv < GOV_LV.length ? saved.lv | 0 : 0;
+  gov = { mode, lv: mode === 'high' ? 0 : mode === 'low' ? GOV_LV.length - 1 : lv, ceil: 0, t: 0, n: 0, sum: 0, slowN: 0, fastN: 0, last: 0, upAt: -1, check: null, hold: 0, log: [] };
+  return gov;
+}
+function govSave() {
+  try { if (typeof localStorage !== 'undefined' && typeof storageOK !== 'undefined' && storageOK) localStorage.setItem(GOV_KEY, JSON.stringify({ mode: gov.mode, lv: gov.lv })); } catch (e) {}
+}
+function govLevel() { return GOV_LV[(gov || govInit()).lv]; }
+function govOn(fx) { return !!govLevel()[fx]; }
+function govDpr() { return gov ? GOV_LV[gov.lv].dpr : 2; } // before start-up finishes: the old cap
+
+// The canvas size follows the rung. A later declaration replaces p1_core's (the resize listener
+// is bound to this one through hoisting), so every caller gets the capped density.
+function resizeCanvas() {
+  DPR = Math.min(govDpr(), window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  vig = document.createElement('canvas');
+  vig.width = Math.max(2, Math.round(W / 3)); vig.height = Math.max(2, Math.round(H / 3));
+  const g = vig.getContext('2d');
+  if (g) {
+    const gr = g.createRadialGradient(vig.width / 2, vig.height / 2, Math.min(vig.width, vig.height) * 0.38,
+      vig.width / 2, vig.height / 2, Math.hypot(vig.width, vig.height) * 0.55);
+    gr.addColorStop(0, 'rgba(0,0,0,0)');
+    gr.addColorStop(1, 'rgba(0,0,0,0.6)');
+    g.fillStyle = gr; g.fillRect(0, 0, vig.width, vig.height);
+  }
+  fxDirty = true;
+}
+
+// Bloom (replaces p6_fx's; every wrapper above still runs round it): on lighter rungs the
+// downsampled glow is refreshed every other frame and only composited in between, which halves
+// the full-frame read; on LOW it is skipped.
+var bloomTick = 0;
+function bloomPass() {
+  if (!bloomCv || !canvas.width || !canvas.height || !bloomCv.width || !bloomCv.height) return; // a zero-size canvas (mid-resize) would throw and stop the loop
+  const every = govLevel().bloom; if (!every) return;
+  if (++bloomTick >= every) {
+    bloomTick = 0;
+    bloomCtx.globalCompositeOperation = 'copy'; bloomCtx.filter = 'contrast(1.7) brightness(0.9) saturate(1.25)';
+    bloomCtx.drawImage(canvas, 0, 0, bloomCv.width, bloomCv.height); bloomCtx.filter = 'none';
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.34; ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(bloomCv, 0, 0, canvas.width, canvas.height); ctx.restore();
+}
+// The other passes are looked up by name from their bloomPass wrappers, so gating the names gates them.
+hazePass = (function (orig) { return function () { if (govOn('haze')) return orig.apply(this, arguments); }; })(hazePass);
+refractPass = (function (orig) { return function () { if (govOn('refract')) return orig.apply(this, arguments); }; })(refractPass);
+abPass = (function (orig) { return function () { if (govOn('lens')) return orig.apply(this, arguments); }; })(abPass);
+tiltPass = (function (orig) { return function () { if (govOn('tilt')) return orig.apply(this, arguments); }; })(tiltPass);
+
+function govSet(lv, why) {
+  lv = Math.max(0, Math.min(GOV_LV.length - 1, lv));
+  if (lv === gov.lv) return;
+  const dprWas = govDpr();
+  gov.log.push({ t: +gov.t.toFixed(1), from: gov.lv, to: lv, why });
+  if (gov.log.length > 40) gov.log.shift();
+  gov.lv = lv; gov.n = 0; gov.sum = 0; gov.slowN = 0; gov.fastN = 0; gov.hold = 1; // let the next window settle
+  if (govDpr() !== dprWas) { try { window.dispatchEvent(new Event('resize')); } catch (e) { resizeCanvas(); } }
+  govSave(); govBtnSync();
+}
+// One measured window: mean frame interval m (ms).
+function govJudge(m) {
+  if (gov.hold > 0) { gov.hold--; return; }
+  if (gov.check) { // the last step down: did it shorten the frame at all?
+    const c = gov.check; gov.check = null;
+    if (m > c.m * 0.95 && m > GOV_SLOW) { gov.ceil = Math.max(gov.ceil, c.from); govSet(c.from, 'cap'); gov.capT = gov.t; return; } // a display cap, not load: undo it
+  }
+  if (m > GOV_SLOW) {
+    gov.fastN = 0;
+    if (++gov.slowN >= 2 && gov.lv < GOV_LV.length - 1 && !(gov.capT != null && gov.t - gov.capT < 30)) {
+      if (gov.upAt >= 0 && gov.t - gov.upAt < GOV_RELAPSE) gov.ceil = Math.max(gov.ceil, gov.lv + 1); // that rung was too much: stay off it
+      gov.upAt = -1;
+      const from = gov.lv; govSet(gov.lv + 1, 'slow ' + m.toFixed(1)); gov.check = { from, m };
+    }
+  } else if (m < GOV_FAST) {
+    gov.slowN = 0;
+    if (++gov.fastN >= GOV_UP_AFTER && gov.lv > gov.ceil) { govSet(gov.lv - 1, 'smooth ' + m.toFixed(1)); gov.upAt = gov.t; }
+  } else { gov.slowN = 0; gov.fastN = 0; }
+}
+// Fed from the loop with the real interval since the last frame.
+function govFrame(ms) {
+  govInit();
+  if (gov.mode !== 'auto' || state !== 'play') return;
+  if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return;
+  if (!(ms > 3 && ms < 120)) return; // hitches, tab switches and the first frame say nothing about load
+  gov.t += ms / 1000; gov.sum += ms; gov.n++;
+  if (gov.sum >= GOV_WIN * 1000) { const m = gov.sum / gov.n; gov.sum = 0; gov.n = 0; govJudge(m); }
+}
+update = (function (orig) {
+  var prev = 0;
+  return function (now) {
+    if (prev && typeof now === 'number') { try { govFrame(now - prev); } catch (e) {} }
+    if (typeof now === 'number') prev = now;
+    return orig.apply(this, arguments);
+  };
+})(update);
+
+// Pause → QUALITY: AUTO (shows the rung it chose) → HIGH → LOW.
+function govBtnSync() {
+  const b = typeof $ === 'function' ? $('gfx-btn') : null; if (!b || !gov) return;
+  b.textContent = gov.mode === 'auto' ? '⚙ QUALITY · AUTO (' + GOV_LV[gov.lv].n + ')' : gov.mode === 'high' ? '⚙ QUALITY · HIGH' : '⚙ QUALITY · LOW';
+}
+function govCycle() {
+  govInit();
+  const next = gov.mode === 'auto' ? 'high' : gov.mode === 'high' ? 'low' : 'auto';
+  gov.mode = next; gov.ceil = 0; gov.check = null; gov.upAt = -1; gov.capT = null;
+  govSet(next === 'low' ? GOV_LV.length - 1 : 0, 'player ' + next); // AUTO starts from the top and finds its rung again
+  govSave(); govBtnSync();
+  if (typeof uiTone === 'function') uiTone(next === 'low' ? 420 : 640);
+}
+togglePause = (function (orig) { return function () { const r = orig.apply(this, arguments); try { govInit(); govBtnSync(); } catch (e) {} return r; }; })(togglePause);
+(function () {
+  govInit();
+  if (govDpr() < 2) resizeCanvas(); // a device that settled lower last time starts there
+  const b = typeof $ === 'function' ? $('gfx-btn') : null;
+  if (b) b.onclick = govCycle;
+  govBtnSync();
+})();
 // ======================= START =======================
 resetGame();
 showTitle();

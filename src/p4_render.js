@@ -735,16 +735,6 @@ function drawCamp() {
   ctx.fillStyle = '#ff922b'; ctx.beginPath(); ctx.ellipse(-62, -4, 4, 7 + Math.sin(time * 11) * 1.5, 0, 0, TAU); ctx.fill();
   ctx.restore();
 }
-function drawGrave(c) {
-  ctx.save(); ctx.translate(c.gx, c.gy);
-  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0, 4, 16, 7, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#adb5bd'; ctx.beginPath(); ctx.moveTo(-10, 2); ctx.lineTo(-10, -22); ctx.arc(0, -22, 10, Math.PI, 0); ctx.lineTo(10, 2); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#495057'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#495057'; ctx.fillRect(-1.5, -26, 3, 12); ctx.fillRect(-5, -22, 10, 3);
-  drawGlow(0, -16, 34, '#b2f2bb', 0.35 + 0.2 * Math.sin(time * 4));
-  if (c.rev > 0) { ctx.strokeStyle = '#69db7c'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -14, 24, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, c.rev / 2.5)); ctx.stroke(); }
-  if (Math.hypot(player.x - c.gx, player.y - c.gy) < 170) { ctx.fillStyle = '#d3f9d8'; ctx.font = 'bold 11px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText(`Stand near to revive ${c.name}`, 0, -42); }
-  ctx.restore();
-}
 function worldToScreen(wx, wy) { const z = baseScale() * (1 + zoomKick); return { x: (wx - camCX()) * z + W / 2, y: (wy - camCY()) * z + H / 2 }; }
 function drawVillageIndicator() {
   if (!village || housesAlive() === 0 || state === 'title') return;

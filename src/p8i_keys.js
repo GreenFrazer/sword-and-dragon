@@ -129,7 +129,6 @@ function keysToTable() {
   openWarTable();
 }
 function keysStart(a, s) { keysCap = s < 0 ? { a, s: 0, pad: true } : { a, s }; keysMsg = ''; uiTone(620); keysRefresh(); }
-function keysOnTitle() { return state === 'title' && MENU[menuIdx] && MENU[menuIdx].id === 'keys'; }
 function keysRefresh() {
   if (keysModal) { const b = $('keys-body'); if (b) { b.innerHTML = keysHtml(-2); keysBind(b); } }
   else if (keysOnTitle()) renderMenu();

@@ -3,8 +3,27 @@
 // expands: the frame is copied once, and an annulus of it is re-drawn magnified about the blast,
 // so the world swells like heat or glass, with a bright crest and a cool/warm colour fringe.
 const REF_MIN_R = 100, REF_MAX = 4;
-var refWaves = [], refCv = null, refCtx = null;
-function refReduced() { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+var refWaves = [];
+// One MediaQueryList, read on change, instead of parsing the query on every frame.
+var reducedMQ = null, reducedNow = false;
+function refReduced() {
+  if (reducedMQ === null) {
+    reducedMQ = false;
+    try { if (typeof matchMedia === 'function') { reducedMQ = matchMedia('(prefers-reduced-motion: reduce)'); reducedNow = !!reducedMQ.matches; const f = e => { reducedNow = !!e.matches; }; if (reducedMQ.addEventListener) reducedMQ.addEventListener('change', f); else if (reducedMQ.addListener) reducedMQ.addListener(f); } } catch (e) {}
+  }
+  return reducedNow;
+}
+// One full-size scratch canvas shared by every post pass (haze, refraction, lens split) instead
+// of four: at DPR 2 each full-frame canvas is 12MB of GPU memory, which iPhone Safari counts.
+var postCv = null, postCtx = null;
+function postGrab() {
+  if (!postCv) { postCv = document.createElement('canvas'); postCtx = postCv.getContext('2d'); }
+  if (!postCtx) return null;
+  if (postCv.width !== canvas.width || postCv.height !== canvas.height) { postCv.width = canvas.width; postCv.height = canvas.height; }
+  postCtx.setTransform(1, 0, 0, 1, 0, 0); postCtx.globalAlpha = 1; postCtx.globalCompositeOperation = 'copy'; postCtx.drawImage(canvas, 0, 0);
+  postCtx.globalCompositeOperation = 'source-over';
+  return postCv;
+}
 function addRefract(x, y, maxR, life, col) {
   if (refReduced() || state === 'title') return;
   if (refWaves.length >= REF_MAX) refWaves.shift();
@@ -23,10 +42,7 @@ updateFx = (function (orig) {
 startWave = (function (orig) { return function (w) { refWaves.length = 0; return orig(w); }; })(startWave);
 function refractPass() {
   if (!refWaves.length || !canvas || !canvas.width || !canvas.height) return;
-  if (!refCv) { refCv = document.createElement('canvas'); refCtx = refCv.getContext('2d'); }
-  if (!refCtx) return;
-  if (refCv.width !== canvas.width || refCv.height !== canvas.height) { refCv.width = canvas.width; refCv.height = canvas.height; }
-  refCtx.setTransform(1, 0, 0, 1, 0, 0); refCtx.globalCompositeOperation = 'copy'; refCtx.drawImage(canvas, 0, 0);
+  const refCv = postGrab(); if (!refCv) return;
   const z = baseScale() * (1 + zoomKick);
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   for (const wv of refWaves) {

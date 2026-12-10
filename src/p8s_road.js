@@ -12,7 +12,7 @@ const WR_S = 78, WR_H = 104, WR_WALK = 1.5, WR_WAIT = 0.45;
 const WR_INK = ['#4d6e26', '#a9531c', '#4f7898', '#8c2a14']; // meadow, autumn, tundra, volcano
 var wrT0 = 0;
 function wrNow() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() / 1000 : time; }
-function wrCalm() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
+function wrCalm() { return refReduced(); }
 function wrBiome(w) { return Math.floor((Math.max(1, w) - 1) / 3) % 4; }
 function wrY(xw, h) { return h * 0.54 + Math.sin(xw * 0.9) * 7 + Math.sin(xw * 2.3 + 1) * 3; }
 function wrRnd(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }

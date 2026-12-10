@@ -645,12 +645,6 @@ function rollShopOffer() {
 }
 const hireWavesFor = k => { const o = shopOffer.hires.find(h => h.k === k); return o && o.fixed ? o.fixed : Math.max(1, Math.min(HIRE_WAVES, hireSel[k] || HIRE_WAVES)); };
 const hireCost = k => Math.round((HIRES[k].cost + wave * HIRES[k].per) * hireWavesFor(k) / HIRE_WAVES);
-function renderBuffHud() {
-  const parts = [];
-  for (const id in BUFFS) if (hasBuff(id)) parts.push(`<div class="buff-chip">${BUFFS[id].icon} ${BUFFS[id].name} · ${activeBuffs[id]}w</div>`);
-  if (player && player.shieldT > 0) parts.push(`<div class="buff-chip">🛡️ Guardian Shield · ${Math.ceil(player.shieldT)}s</div>`);
-  $('buff-hud').innerHTML = parts.join('');
-}
 function tickWaveTimers() {
   for (const id in activeBuffs) {
     if (activeBuffs[id] > 0 && --activeBuffs[id] <= 0) { delete activeBuffs[id]; addFloatText(player.x, player.y - 70, `${BUFFS[id].name} faded`, '#adb5bd', 16); }

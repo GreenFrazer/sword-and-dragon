@@ -137,12 +137,6 @@ renderMenu = function () { syncSagaMenu(); _renderMenuSaga(); };
 
 // ---------- carry a saga between devices ----------
 function sagaLink(s) { const base = typeof location !== 'undefined' && /^https?:/.test(location.protocol) ? location.origin + location.pathname : BASE_URL; return base + '#run=' + encodeURIComponent(sagaCode(s)); }
-async function shareSagaLink(s, msg) {
-  if (!s) { msg('No saga to carry yet.'); return; }
-  const url = sagaLink(s);
-  try { if (navigator.share) { await navigator.share({ title: 'Sword & Dragon — wave ' + s.w, text: 'Open this to continue my Sword & Dragon run at wave ' + s.w + '.', url }); msg('✔ Saga sent.'); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(url); msg('✔ Link copied. Open it on any device to continue at wave ' + s.w + '.'); } catch (e) { msg('Copy blocked by this viewer.'); }
-}
 function importSagaFromHash() {
   if (typeof location === 'undefined') return;
   const m = /[#&]run=([^&]+)/.exec(location.hash || ''); if (!m) return;

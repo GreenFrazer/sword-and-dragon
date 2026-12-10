@@ -12,10 +12,6 @@ function scrollBundle() {
   return { game: 'sword-and-dragon', v: 2, t: Date.now(), code: metaCode(), saga: s ? sagaCode(s) : '' };
 }
 function scrollCode() { try { return 'SD2:' + btoa(unescape(encodeURIComponent(JSON.stringify(scrollBundle())))); } catch (e) { return ''; } }
-function scrollName() {
-  const s = readSaga(), d = new Date(), p = n => String(n).padStart(2, '0');
-  return 'sword-and-dragon-' + (s ? 'wave' + s.w : 'progress') + '-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '.json';
-}
 function scrollLastT() { let t = scrollMemT; try { t = Math.max(t, +localStorage.getItem(SCROLL_T_KEY) || 0); } catch (e) {} return t; }
 function noteScrollSaved() { scrollMemT = Date.now(); try { localStorage.setItem(SCROLL_T_KEY, String(scrollMemT)); } catch (e) {} }
 const scrollTouch = () => { try { return !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches); } catch (e) { return false; } };

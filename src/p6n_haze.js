@@ -3,7 +3,6 @@
 // lava lands, the finished frame is re-drawn in thin rippling slices (rising, wobbling sideways),
 // so scenery wavers behind the flames. One frame copy, at most HAZE_MAX shimmer zones, no filters.
 const HAZE_MAX = 4, HAZE_SLICE = 5;
-var hazeCv = null, hazeCtx = null;
 function hazeSources() {
   const out = [], z = baseScale() * (1 + zoomKick);
   const add = (x, y, r, a) => {
@@ -26,10 +25,7 @@ function hazeSources() {
 function hazePass() {
   if (!canvas || !canvas.width || state === 'title' || refReduced() || (typeof meta !== 'undefined' && meta && meta.haze === false)) return;
   const src = hazeSources(); if (!src.length) return;
-  if (!hazeCv) { hazeCv = document.createElement('canvas'); hazeCtx = hazeCv.getContext('2d'); }
-  if (!hazeCtx) return;
-  if (hazeCv.width !== canvas.width || hazeCv.height !== canvas.height) { hazeCv.width = canvas.width; hazeCv.height = canvas.height; }
-  hazeCtx.setTransform(1, 0, 0, 1, 0, 0); hazeCtx.globalCompositeOperation = 'copy'; hazeCtx.drawImage(canvas, 0, 0);
+  const hazeCv = postGrab(); if (!hazeCv) return;
   const k = canvas.width / W;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (const s of src) {

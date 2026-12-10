@@ -77,6 +77,7 @@ drawVillager = (function (orig) {
 // the hunt's top centre is busy (quest tracker, boss and rare nameplates): the ribbon sits under whichever is lowest
 function cheerDodge(el) {
   if (typeof document === 'undefined' || !el.getBoundingClientRect) return;
+  if (document.body && document.body.classList && document.body.classList.contains && document.body.classList.contains('rib')) return; // hidden under the ribbon
   let low = 0;
   for (const id of ['boss-hud', 'quest-hud']) {
     const q = $(id); if (!q || !q.getBoundingClientRect) continue;
@@ -92,10 +93,9 @@ updateHUD = (function (orig) {
     if (pitRun) return;
     const el = favEnsure(); if (!el) return;
     const on = (state === 'play' || state === 'paused') && cheerOn();
-    el.style.display = on ? 'block' : 'none'; if (!on) return;
-    const t = favTier(); el.style.setProperty && el.style.setProperty('--fc', t.c);
-    const b = el.querySelector && el.querySelector('b'), u = el.querySelector && el.querySelector('u');
-    if (b) b.textContent = (typeof innerWidth !== 'undefined' && innerWidth < 720 ? '' : cheerWho() + ' · ') + t.n; // on a phone the half-width ribbon shows just the mood if (u) u.style.width = Math.round(pitFav) + '%';
+    const t = on ? favTier() : null;
+    // on a phone the half-width ribbon shows just the mood; the meter width used to sit inside this comment and never moved
+    favPaint(el, on, on && (typeof innerWidth !== 'undefined' && innerWidth < 720 ? '' : cheerWho() + ' · ') + t.n, pitFav, on && t.c); if (!on) return;
     cheerDodge(el);
     if (t.n !== el._tier) { if (el._tier && el.classList) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } el._tier = t.n; }
   };

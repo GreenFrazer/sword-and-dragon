@@ -137,6 +137,9 @@ function updateQuestHud() {
   // keep clear of the boss / rare nameplate where they share the top-left (phones, narrow windows)
   const qh = $('quest-hud'), bh = $('boss-hud');
   let dy = 0;
+  // under the War Ribbon the tracker is hidden and the ribbon places the party: no dodging, and no pushing
+  // the party down by the height of a tracker nobody can see
+  if (typeof document !== 'undefined' && document.body && document.body.classList && document.body.classList.contains && document.body.classList.contains('rib')) { setStyle('quest-hud', 'transform', ''); setStyle('party', 'transform', ''); return; }
   if (show && hudCache['boss-huddisplay'] === 'flex' && bh.getBoundingClientRect && qh.getBoundingClientRect) {
     const b = bh.getBoundingClientRect(), q = qh.getBoundingClientRect();
     if (b.left < q.right && b.right > q.left) dy = Math.max(0, Math.ceil(b.bottom + 8 - qh.offsetTop));

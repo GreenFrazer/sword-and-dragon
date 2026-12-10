@@ -18,8 +18,19 @@ var ribEl = null, ribOpen = null, ribSig = {}, ribCryK = '', ribCryT0 = 0;
 function ribOn() { return typeof document !== 'undefined' && !!document.body; }
 function ribWide() { return typeof innerWidth !== 'undefined' && innerWidth >= 720; }
 function ribSrc(id) {
-  const e = $(id); if (!e || typeof getComputedStyle !== 'function') return null;
+  const e = $(id); if (!e) return null;
+  // every source panel is shown and hidden by an inline display (setStyle), so read that: getComputedStyle
+  // here forced a style pass after the frame's writes, five times a frame
+  const d = e.style && e.style.display;
+  if (d) return d !== 'none' ? e : null;
+  if (typeof getComputedStyle !== 'function') return null;
   const cs = getComputedStyle(e); return cs && cs.display !== 'none' ? e : null;
+}
+// the ribbon's own height, reported by a ResizeObserver after layout instead of read back mid-frame
+var ribH = -1, ribRO = null;
+function ribWatch(el) {
+  if (ribRO || typeof ResizeObserver !== 'function') return;
+  try { ribRO = new ResizeObserver(es => { for (const en of es) { const b = en.borderBoxSize && en.borderBoxSize[0]; ribH = b ? b.blockSize : en.target.offsetHeight; } }); ribRO.observe(el); } catch (e) { ribRO = null; }
 }
 function ribW(el) { const w = el && el.style && el.style.width; const n = parseFloat(w); return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0; }
 function ribEsc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -91,14 +102,7 @@ function ribFit(s, n) {
 }
 // where it sits: wide screens between the hero card and the round buttons, else under them
 function ribPlace(el) {
-  let top = 0, hudR = 0, hudT = 8, btnL = innerWidth;
-  for (const id of ['hud', 'gear-hud', 'pausebtn', 'music-btn', 'mute']) {
-    const e = $(id); if (!e || !e.getBoundingClientRect) continue; const r = e.getBoundingClientRect(); if (!r || !r.height) continue;
-    top = Math.max(top, r.bottom);
-    if (id === 'hud') hudT = r.top;
-    if (id === 'hud' || id === 'gear-hud') hudR = Math.max(hudR, r.right); else btnL = Math.min(btnL, r.left);
-  }
-  const fo = $('hud-foes'); if (fo && fo.getBoundingClientRect) { const r = fo.getBoundingClientRect(); if (r && r.width && r.left > innerWidth / 2) btnL = Math.min(btnL, r.left); }
+  const F = layFurn(), top = F.top, hudR = F.hudR, hudT = F.hudT, btnL = F.btnL;
   let L = 10, R = 10, T = top + 5, beside = false;
   if (ribWide()) {
     const w = Math.min(640, btnL - hudR - 32);
@@ -107,7 +111,7 @@ function ribPlace(el) {
   }
   const s = el.style, px = v => Math.round(v) + 'px';
   if (s.left !== px(L)) s.left = px(L); if (s.right !== px(R)) s.right = px(R); if (s.top !== px(T)) s.top = px(T);
-  return { top, beside };
+  return { top, beside, T, w: innerWidth - L - R };
 }
 function ribUpdate() {
   const on = ribOn() && state === 'play';
@@ -138,12 +142,12 @@ function ribUpdate() {
       ribCryK = k; ribCryT0 = time;
     }
     cx.classList.toggle('big', time - ribCryT0 < 1.2);
-    cx.style.opacity = String(cry.fade); cx.classList.add('on'); if (row) row.classList.add('off');
-  } else if (cx) { if (cx.classList.contains('on')) { cx.classList.remove('on', 'big'); ribCryK = ''; } if (row) row.classList.remove('off'); }
+    const op = String(cry.fade); if (cx.style.opacity !== op) cx.style.opacity = op; cx.classList.toggle('on', true); if (row) row.classList.toggle('off', true); // toggle with force leaves an unchanged class alone (add re-sets it)
+  } else if (cx) { if (cx.classList.contains('on')) { cx.classList.remove('on', 'big'); ribCryK = ''; } if (row) row.classList.toggle('off', false); }
   if (row) {
     const chips = ribChips();
     // full lines when they all fit the strip (wide screens), else short chips that open themselves
-    const rw = el.getBoundingClientRect().width || 0, fz = wide ? 7.1 : 6.2;
+    const rw = pl.w || 0, fz = wide ? 7.1 : 6.2;
     const roomy = wide && chips.reduce((a, c) => a + c.l.length * fz + 30, 0) <= rw;
     if (el.classList) el.classList.toggle('roomy', roomy);
     for (const c of chips) if (c.sig !== null) {
@@ -163,7 +167,8 @@ function ribUpdate() {
     if (row.querySelectorAll) row.querySelectorAll('.rc').forEach((b, i) => { const u = b.querySelector('u'); if (u && chips[i]) { const ws = chips[i].p + '%'; if (u.style.width !== ws) u.style.width = ws; } });
   }
   // the side panels sit under the ribbon on a phone, under the furniture when it sits beside it
-  const foot = Math.round(el.getBoundingClientRect().bottom);
+  ribWatch(el);
+  const foot = Math.round(ribH >= 0 ? pl.T + ribH : el.getBoundingClientRect().bottom); // no observer (old browsers, tests): measure
   const sideTop = Math.round(pl.beside ? pl.top : Math.max(pl.top, foot)) + 8;
   hfBottom = Math.max(pl.top, foot);
   for (const id of ['party', 'buff-hud']) { const p = $(id); if (p && p.style && p.style.top !== sideTop + 'px') p.style.top = sideTop + 'px'; }

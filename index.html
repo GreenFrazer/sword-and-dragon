@@ -5429,6 +5429,9 @@ function updateQuestHud() {
   // keep clear of the boss / rare nameplate where they share the top-left (phones, narrow windows)
   const qh = $('quest-hud'), bh = $('boss-hud');
   let dy = 0;
+  // under the War Ribbon the tracker is hidden and the ribbon places the party: no dodging, and no pushing
+  // the party down by the height of a tracker nobody can see
+  if (typeof document !== 'undefined' && document.body && document.body.classList && document.body.classList.contains && document.body.classList.contains('rib')) { setStyle('quest-hud', 'transform', ''); setStyle('party', 'transform', ''); return; }
   if (show && hudCache['boss-huddisplay'] === 'flex' && bh.getBoundingClientRect && qh.getBoundingClientRect) {
     const b = bh.getBoundingClientRect(), q = qh.getBoundingClientRect();
     if (b.left < q.right && b.right > q.left) dy = Math.max(0, Math.ceil(b.bottom + 8 - qh.offsetTop));
@@ -13447,6 +13450,16 @@ stepSimulation = (function (orig) {
 })(stepSimulation);
 resetGame = (function (orig) { return function () { pitFav = 0; favIdle = 0; gifts = []; favThrown = 0; favRolls = 0; return orig.apply(this, arguments); }; })(resetGame);
 // the meter: a ribbon under the top bar (built here so the whole feature is one file), fed from the HUD tick
+// writes the chip only where something changed: it is updated every frame, and every style or text write
+// is a DOM mutation and a fresh style pass for the page
+function favPaint(el, on, label, pct, col) {
+  const d = on ? 'block' : 'none'; if (el._d !== d) { el.style.display = d; el._d = d; }
+  if (!on) return;
+  if (el._c !== col) { if (el.style.setProperty) el.style.setProperty('--fc', col); el._c = col; }
+  const b = el.querySelector && el.querySelector('b'), u = el.querySelector && el.querySelector('u'), w = Math.round(pct) + '%';
+  if (b && b.textContent !== label) b.textContent = label;
+  if (u && u.style.width !== w) u.style.width = w;
+}
 function favEnsure() {
   if (typeof document === 'undefined' || !document.createElement) return null;
   let el = $('fav-chip'); if (el && el.firstChild !== undefined && el.id === 'fav-chip') return el;
@@ -13459,12 +13472,10 @@ function favEnsure() {
 updateHUD = (function (orig) {
   return function () {
     orig.apply(this, arguments);
+    if (!pitRun) return; // the hunt's crowd (p8q_cheer.js) owns the chip outside the Pit: two writers used to flip it every frame
     const el = favEnsure(); if (!el) return;
-    const on = pitRun && state !== 'title' && state !== 'gameover';
-    el.style.display = on ? 'block' : 'none'; if (!on) return;
-    const t = favTier(); el.style.setProperty && el.style.setProperty('--fc', t.c);
-    const b = el.querySelector && el.querySelector('b'), u = el.querySelector && el.querySelector('u');
-    if (b) b.textContent = 'CROWD · ' + t.n; if (u) u.style.width = Math.round(pitFav) + '%';
+    const on = state !== 'title' && state !== 'gameover', t = on ? favTier() : null;
+    favPaint(el, on, on && 'CROWD · ' + t.n, pitFav, on && t.c); if (!on) return;
     if (t.n !== el._tier) { if (el._tier && el.classList) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } el._tier = t.n; }
   };
 })(updateHUD);
@@ -14903,6 +14914,7 @@ drawVillager = (function (orig) {
 // the hunt's top centre is busy (quest tracker, boss and rare nameplates): the ribbon sits under whichever is lowest
 function cheerDodge(el) {
   if (typeof document === 'undefined' || !el.getBoundingClientRect) return;
+  if (document.body && document.body.classList && document.body.classList.contains && document.body.classList.contains('rib')) return; // hidden under the ribbon
   let low = 0;
   for (const id of ['boss-hud', 'quest-hud']) {
     const q = $(id); if (!q || !q.getBoundingClientRect) continue;
@@ -14918,10 +14930,9 @@ updateHUD = (function (orig) {
     if (pitRun) return;
     const el = favEnsure(); if (!el) return;
     const on = (state === 'play' || state === 'paused') && cheerOn();
-    el.style.display = on ? 'block' : 'none'; if (!on) return;
-    const t = favTier(); el.style.setProperty && el.style.setProperty('--fc', t.c);
-    const b = el.querySelector && el.querySelector('b'), u = el.querySelector && el.querySelector('u');
-    if (b) b.textContent = (typeof innerWidth !== 'undefined' && innerWidth < 720 ? '' : cheerWho() + ' · ') + t.n; // on a phone the half-width ribbon shows just the mood if (u) u.style.width = Math.round(pitFav) + '%';
+    const t = on ? favTier() : null;
+    // on a phone the half-width ribbon shows just the mood; the meter width used to sit inside this comment and never moved
+    favPaint(el, on, on && (typeof innerWidth !== 'undefined' && innerWidth < 720 ? '' : cheerWho() + ' · ') + t.n, pitFav, on && t.c); if (!on) return;
     cheerDodge(el);
     if (t.n !== el._tier) { if (el._tier && el.classList) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } el._tier = t.n; }
   };
@@ -16248,11 +16259,34 @@ function hfShown(el) {
 }
 function hfPut(el, o) { if (!el || !el.style) return; for (const k in o) if (el.style[k] !== o[k]) el.style[k] = o[k]; }
 function hfH(el) { const r = el.getBoundingClientRect(); return r ? r.height : 0; }
+// ---- one layout a frame ----
+// Reading a box's size right after writing a style forces the browser to lay the page out there and then,
+// and the HUD used to do that about forty times a frame (the hero card and round buttons were measured
+// three times each). The furniture barely moves, so its boxes are measured once and kept until the window,
+// the body's classes (grip, input, ribbon) or a half-second tick say otherwise. `layFurn()` is the one source.
+var layF = null;
+function layFurn() {
+  const now = typeof performance !== 'undefined' ? performance.now() : 0, body = typeof document !== 'undefined' ? document.body : null;
+  const sig = innerWidth + 'x' + innerHeight + '|' + (body ? body.className : '');
+  if (layF && layF.sig === sig && now - layF.t < 500) return layF;
+  let top = 0, hudR = 0, hudT = 8, btnL = innerWidth, any = false;
+  for (const id of ['hud', 'gear-hud', 'pausebtn', 'music-btn', 'mute']) {
+    const e = $(id); if (!e || !e.getBoundingClientRect) continue; const r = e.getBoundingClientRect(); if (!r || !r.height || !r.width) continue;
+    any = true; top = Math.max(top, r.bottom);
+    if (id === 'hud') hudT = r.top;
+    if (id === 'hud' || id === 'gear-hud') hudR = Math.max(hudR, r.right); else btnL = Math.min(btnL, r.left);
+  }
+  const fo = $('hud-foes'); if (fo && fo.getBoundingClientRect) { const r = fo.getBoundingClientRect(); if (r && r.width && r.left > innerWidth / 2) btnL = Math.min(btnL, r.left); }
+  layF = { sig, t: any ? now : -1e9, top, hudR, hudT, btnL }; // an unlaid page (start-up) is measured again next frame
+  return layF;
+}
+function layDirty() { layF = null; }
 function hudFlow() {
   if (typeof document === 'undefined' || !document.body || typeof innerWidth === 'undefined' || typeof getComputedStyle !== 'function') return;
+  // under the War Ribbon these panels are hidden and the ribbon places the party and buffs: nothing to lay out
+  if (document.body.classList && document.body.classList.contains('rib')) return;
   const W = innerWidth, phone = W < 720, pad = phone ? 10 : 14;
-  let top = 0;
-  for (const id of ['hud', 'gear-hud', 'pausebtn', 'music-btn', 'mute']) { const e = $(id); if (hfShown(e)) top = Math.max(top, e.getBoundingClientRect().bottom); }
+  const top = layFurn().top;
   let y = Math.round(top + HF_GAP);
   // the centre: the nameplate, then the village's charge (a thin line under it)
   for (const id of ['boss-hud', 'village-hud']) {
@@ -16309,8 +16343,19 @@ var ribEl = null, ribOpen = null, ribSig = {}, ribCryK = '', ribCryT0 = 0;
 function ribOn() { return typeof document !== 'undefined' && !!document.body; }
 function ribWide() { return typeof innerWidth !== 'undefined' && innerWidth >= 720; }
 function ribSrc(id) {
-  const e = $(id); if (!e || typeof getComputedStyle !== 'function') return null;
+  const e = $(id); if (!e) return null;
+  // every source panel is shown and hidden by an inline display (setStyle), so read that: getComputedStyle
+  // here forced a style pass after the frame's writes, five times a frame
+  const d = e.style && e.style.display;
+  if (d) return d !== 'none' ? e : null;
+  if (typeof getComputedStyle !== 'function') return null;
   const cs = getComputedStyle(e); return cs && cs.display !== 'none' ? e : null;
+}
+// the ribbon's own height, reported by a ResizeObserver after layout instead of read back mid-frame
+var ribH = -1, ribRO = null;
+function ribWatch(el) {
+  if (ribRO || typeof ResizeObserver !== 'function') return;
+  try { ribRO = new ResizeObserver(es => { for (const en of es) { const b = en.borderBoxSize && en.borderBoxSize[0]; ribH = b ? b.blockSize : en.target.offsetHeight; } }); ribRO.observe(el); } catch (e) { ribRO = null; }
 }
 function ribW(el) { const w = el && el.style && el.style.width; const n = parseFloat(w); return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0; }
 function ribEsc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -16382,14 +16427,7 @@ function ribFit(s, n) {
 }
 // where it sits: wide screens between the hero card and the round buttons, else under them
 function ribPlace(el) {
-  let top = 0, hudR = 0, hudT = 8, btnL = innerWidth;
-  for (const id of ['hud', 'gear-hud', 'pausebtn', 'music-btn', 'mute']) {
-    const e = $(id); if (!e || !e.getBoundingClientRect) continue; const r = e.getBoundingClientRect(); if (!r || !r.height) continue;
-    top = Math.max(top, r.bottom);
-    if (id === 'hud') hudT = r.top;
-    if (id === 'hud' || id === 'gear-hud') hudR = Math.max(hudR, r.right); else btnL = Math.min(btnL, r.left);
-  }
-  const fo = $('hud-foes'); if (fo && fo.getBoundingClientRect) { const r = fo.getBoundingClientRect(); if (r && r.width && r.left > innerWidth / 2) btnL = Math.min(btnL, r.left); }
+  const F = layFurn(), top = F.top, hudR = F.hudR, hudT = F.hudT, btnL = F.btnL;
   let L = 10, R = 10, T = top + 5, beside = false;
   if (ribWide()) {
     const w = Math.min(640, btnL - hudR - 32);
@@ -16398,7 +16436,7 @@ function ribPlace(el) {
   }
   const s = el.style, px = v => Math.round(v) + 'px';
   if (s.left !== px(L)) s.left = px(L); if (s.right !== px(R)) s.right = px(R); if (s.top !== px(T)) s.top = px(T);
-  return { top, beside };
+  return { top, beside, T, w: innerWidth - L - R };
 }
 function ribUpdate() {
   const on = ribOn() && state === 'play';
@@ -16429,12 +16467,12 @@ function ribUpdate() {
       ribCryK = k; ribCryT0 = time;
     }
     cx.classList.toggle('big', time - ribCryT0 < 1.2);
-    cx.style.opacity = String(cry.fade); cx.classList.add('on'); if (row) row.classList.add('off');
-  } else if (cx) { if (cx.classList.contains('on')) { cx.classList.remove('on', 'big'); ribCryK = ''; } if (row) row.classList.remove('off'); }
+    const op = String(cry.fade); if (cx.style.opacity !== op) cx.style.opacity = op; cx.classList.toggle('on', true); if (row) row.classList.toggle('off', true); // toggle with force leaves an unchanged class alone (add re-sets it)
+  } else if (cx) { if (cx.classList.contains('on')) { cx.classList.remove('on', 'big'); ribCryK = ''; } if (row) row.classList.toggle('off', false); }
   if (row) {
     const chips = ribChips();
     // full lines when they all fit the strip (wide screens), else short chips that open themselves
-    const rw = el.getBoundingClientRect().width || 0, fz = wide ? 7.1 : 6.2;
+    const rw = pl.w || 0, fz = wide ? 7.1 : 6.2;
     const roomy = wide && chips.reduce((a, c) => a + c.l.length * fz + 30, 0) <= rw;
     if (el.classList) el.classList.toggle('roomy', roomy);
     for (const c of chips) if (c.sig !== null) {
@@ -16454,7 +16492,8 @@ function ribUpdate() {
     if (row.querySelectorAll) row.querySelectorAll('.rc').forEach((b, i) => { const u = b.querySelector('u'); if (u && chips[i]) { const ws = chips[i].p + '%'; if (u.style.width !== ws) u.style.width = ws; } });
   }
   // the side panels sit under the ribbon on a phone, under the furniture when it sits beside it
-  const foot = Math.round(el.getBoundingClientRect().bottom);
+  ribWatch(el);
+  const foot = Math.round(ribH >= 0 ? pl.T + ribH : el.getBoundingClientRect().bottom); // no observer (old browsers, tests): measure
   const sideTop = Math.round(pl.beside ? pl.top : Math.max(pl.top, foot)) + 8;
   hfBottom = Math.max(pl.top, foot);
   for (const id of ['party', 'buff-hud']) { const p = $(id); if (p && p.style && p.style.top !== sideTop + 'px') p.style.top = sideTop + 'px'; }

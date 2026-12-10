@@ -17,11 +17,34 @@ function hfShown(el) {
 }
 function hfPut(el, o) { if (!el || !el.style) return; for (const k in o) if (el.style[k] !== o[k]) el.style[k] = o[k]; }
 function hfH(el) { const r = el.getBoundingClientRect(); return r ? r.height : 0; }
+// ---- one layout a frame ----
+// Reading a box's size right after writing a style forces the browser to lay the page out there and then,
+// and the HUD used to do that about forty times a frame (the hero card and round buttons were measured
+// three times each). The furniture barely moves, so its boxes are measured once and kept until the window,
+// the body's classes (grip, input, ribbon) or a half-second tick say otherwise. `layFurn()` is the one source.
+var layF = null;
+function layFurn() {
+  const now = typeof performance !== 'undefined' ? performance.now() : 0, body = typeof document !== 'undefined' ? document.body : null;
+  const sig = innerWidth + 'x' + innerHeight + '|' + (body ? body.className : '');
+  if (layF && layF.sig === sig && now - layF.t < 500) return layF;
+  let top = 0, hudR = 0, hudT = 8, btnL = innerWidth, any = false;
+  for (const id of ['hud', 'gear-hud', 'pausebtn', 'music-btn', 'mute']) {
+    const e = $(id); if (!e || !e.getBoundingClientRect) continue; const r = e.getBoundingClientRect(); if (!r || !r.height || !r.width) continue;
+    any = true; top = Math.max(top, r.bottom);
+    if (id === 'hud') hudT = r.top;
+    if (id === 'hud' || id === 'gear-hud') hudR = Math.max(hudR, r.right); else btnL = Math.min(btnL, r.left);
+  }
+  const fo = $('hud-foes'); if (fo && fo.getBoundingClientRect) { const r = fo.getBoundingClientRect(); if (r && r.width && r.left > innerWidth / 2) btnL = Math.min(btnL, r.left); }
+  layF = { sig, t: any ? now : -1e9, top, hudR, hudT, btnL }; // an unlaid page (start-up) is measured again next frame
+  return layF;
+}
+function layDirty() { layF = null; }
 function hudFlow() {
   if (typeof document === 'undefined' || !document.body || typeof innerWidth === 'undefined' || typeof getComputedStyle !== 'function') return;
+  // under the War Ribbon these panels are hidden and the ribbon places the party and buffs: nothing to lay out
+  if (document.body.classList && document.body.classList.contains('rib')) return;
   const W = innerWidth, phone = W < 720, pad = phone ? 10 : 14;
-  let top = 0;
-  for (const id of ['hud', 'gear-hud', 'pausebtn', 'music-btn', 'mute']) { const e = $(id); if (hfShown(e)) top = Math.max(top, e.getBoundingClientRect().bottom); }
+  const top = layFurn().top;
   let y = Math.round(top + HF_GAP);
   // the centre: the nameplate, then the village's charge (a thin line under it)
   for (const id of ['boss-hud', 'village-hud']) {

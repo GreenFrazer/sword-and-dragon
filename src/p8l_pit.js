@@ -536,6 +536,16 @@ stepSimulation = (function (orig) {
 })(stepSimulation);
 resetGame = (function (orig) { return function () { pitFav = 0; favIdle = 0; gifts = []; favThrown = 0; favRolls = 0; return orig.apply(this, arguments); }; })(resetGame);
 // the meter: a ribbon under the top bar (built here so the whole feature is one file), fed from the HUD tick
+// writes the chip only where something changed: it is updated every frame, and every style or text write
+// is a DOM mutation and a fresh style pass for the page
+function favPaint(el, on, label, pct, col) {
+  const d = on ? 'block' : 'none'; if (el._d !== d) { el.style.display = d; el._d = d; }
+  if (!on) return;
+  if (el._c !== col) { if (el.style.setProperty) el.style.setProperty('--fc', col); el._c = col; }
+  const b = el.querySelector && el.querySelector('b'), u = el.querySelector && el.querySelector('u'), w = Math.round(pct) + '%';
+  if (b && b.textContent !== label) b.textContent = label;
+  if (u && u.style.width !== w) u.style.width = w;
+}
 function favEnsure() {
   if (typeof document === 'undefined' || !document.createElement) return null;
   let el = $('fav-chip'); if (el && el.firstChild !== undefined && el.id === 'fav-chip') return el;
@@ -548,12 +558,10 @@ function favEnsure() {
 updateHUD = (function (orig) {
   return function () {
     orig.apply(this, arguments);
+    if (!pitRun) return; // the hunt's crowd (p8q_cheer.js) owns the chip outside the Pit: two writers used to flip it every frame
     const el = favEnsure(); if (!el) return;
-    const on = pitRun && state !== 'title' && state !== 'gameover';
-    el.style.display = on ? 'block' : 'none'; if (!on) return;
-    const t = favTier(); el.style.setProperty && el.style.setProperty('--fc', t.c);
-    const b = el.querySelector && el.querySelector('b'), u = el.querySelector && el.querySelector('u');
-    if (b) b.textContent = 'CROWD · ' + t.n; if (u) u.style.width = Math.round(pitFav) + '%';
+    const on = state !== 'title' && state !== 'gameover', t = on ? favTier() : null;
+    favPaint(el, on, on && 'CROWD · ' + t.n, pitFav, on && t.c); if (!on) return;
     if (t.n !== el._tier) { if (el._tier && el.classList) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } el._tier = t.n; }
   };
 })(updateHUD);

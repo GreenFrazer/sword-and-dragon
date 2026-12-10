@@ -92,6 +92,20 @@ const HUD_GHOST = ['hud-hero', 'hud-foes', 'party', 'quest-hud', 'buff-hud', 'mi
 // The command wheel's anchors are 0x0, so each medallion is tested on its own (and fades less).
 const HUD_GHOST_BTN = ['btn-parry', 'btn-dash', 'btn-spin', 'btn-cast', 'btn-ult', 'btn-tower', 'btn-wall', 'btn-fire'];
 let hgT = 0, hgRects = [];
+// The panels and medallions barely move, so their boxes are measured at most twice a second (and at once
+// when the window or the body's classes change) instead of sixteen forced layouts ten times a second.
+// Panels hidden under the War Ribbon are never measured: nothing can be seen through them.
+var hgBox = {}, hgBoxT = -1, hgBoxSig = '';
+function hgRectsFresh() {
+  const now = typeof performance !== 'undefined' ? performance.now() : 0, b = typeof document !== 'undefined' && document.body;
+  const sig = (typeof innerWidth !== 'undefined' ? innerWidth + 'x' + innerHeight : '') + '|' + (b ? b.className : '');
+  if (sig !== hgBoxSig || now - hgBoxT > 500) { hgBox = {}; hgBoxT = now; hgBoxSig = sig; }
+}
+const HG_RIB_HIDDEN = { 'quest-hud': 1, 'village-hud': 1, 'combo': 1 };
+function hgRect(id, el) {
+  if (HG_RIB_HIDDEN[id] && typeof document !== 'undefined' && document.body && document.body.classList && document.body.classList.contains && document.body.classList.contains('rib')) return null;
+  return hgBox[id] || (hgBox[id] = el.getBoundingClientRect());
+}
 function hudGhostStep(dt) {
   const cmp = hudCompact();
   setClass('buff-hud', 'compact', cmp);
@@ -107,10 +121,11 @@ function hudGhostStep(dt) {
   for (const p of projectiles) if (!p.friendly) add(p.x, p.y + 10, 14);
   for (const p of pickups) add(p.x, p.y, 16);
   if (herald) add(herald.x, herald.y, 24);
+  hgRectsFresh();
   for (const id of HUD_GHOST) {
     const el = $(id); let hit = false;
     if (el && el.getBoundingClientRect) {
-      const r = el.getBoundingClientRect();
+      const r = hgRect(id, el);
       if (r && r.width > 0) for (let i = 0; i < pts.length && !hit; i += 3) {
         const x = pts[i], y = pts[i + 1], rr = pts[i + 2];
         hit = x + rr > r.left && x - rr < r.right && y + rr > r.top && y - rr < r.bottom;
@@ -121,7 +136,7 @@ function hudGhostStep(dt) {
   for (const id of HUD_GHOST_BTN) {
     const el = $(id); if (!el) continue; let hit = false;
     if (el.getBoundingClientRect) {
-      const r = el.getBoundingClientRect();
+      const r = hgRect(id, el);
       if (r && r.width > 0) for (let i = 0; i < pts.length && !hit; i += 3) {
         const x = pts[i], y = pts[i + 1], rr = pts[i + 2];
         hit = x + rr > r.left && x - rr < r.right && y + rr > r.top && y - rr < r.bottom;

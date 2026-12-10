@@ -33,14 +33,42 @@ function tbRidge(x, L) {
   const base = [0.62, 0.7, 0.8, 0.9][L], amp = [0.17, 0.12, 0.08, 0.05][L];
   return base - amp * (0.55 * Math.abs(Math.sin(x * 2.1 + s[0])) + 0.3 * Math.sin(x * 5.3 + s[1]) * 0.5 + 0.25 * Math.abs(Math.sin(x * 9.7 + s[2])) * 0.6 + 0.2 * Math.sin(x * 1.2 + s[0]));
 }
-function tbLayer(c, L, color, off, fogA) {
+// Each ridge is the same shape every frame, only slid sideways by the pointer's parallax (|off| ≤ 45px), so it
+// is drawn once into a strip TB_RM wider than the screen (with its gradient and fog) and then blitted: no
+// path of ~260 points, two gradients and two full fills per layer per frame on the title screen.
+const TB_RM = 64;
+var tbLayerCache = [];
+function tbLayerPaint(c, L, color, fogA, x0, x1, top) {
   const w = TB.w, h = TB.h;
-  c.beginPath(); c.moveTo(-10, h + 10);
-  for (let x = -10; x <= w + 10; x += 8) c.lineTo(x, tbRidge((x + off) / w * 3.2, L) * h);
-  c.lineTo(w + 10, h + 10); c.closePath();
+  c.beginPath(); c.moveTo(x0, h + 10);
+  for (let x = x0; x <= x1; x += 8) c.lineTo(x, tbRidge(x / w * 3.2, L) * h);
+  c.lineTo(x1, h + 10); c.closePath();
   const gr = c.createLinearGradient(0, h * (0.5 + L * 0.06), 0, h);
   gr.addColorStop(0, color[0]); gr.addColorStop(1, color[1]); c.fillStyle = gr; c.fill();
   if (fogA) { const fg = c.createLinearGradient(0, h * (0.55 + L * 0.08), 0, h * (0.78 + L * 0.06)); fg.addColorStop(0, `rgba(160,60,40,${fogA})`); fg.addColorStop(1, 'rgba(160,60,40,0)'); c.fillStyle = fg; c.fill(); }
+}
+function tbLayer(c, L, color, off, fogA) {
+  const w = TB.w, h = TB.h;
+  let k = 1; try { const tr = c.getTransform && c.getTransform(); if (tr && tr.a > 0 && isFinite(tr.a)) k = tr.a; } catch (e) {}
+  const top = Math.floor(h * 0.4); // every ridge stays below 0.45 of the height
+  let L$ = tbLayerCache[L];
+  if (!L$ || L$.w !== w || L$.h !== h || L$.k !== k || L$.seeds !== TB.seeds[L] || L$.col !== color[0] + fogA) {
+    let cv = L$ && L$.cv; if (!cv && typeof document !== 'undefined') cv = document.createElement('canvas');
+    const g = cv && cv.getContext ? cv.getContext('2d') : null;
+    if (!g) { L$ = null; }
+    else {
+      const bw = w + 2 * TB_RM + 20, bh = h + 10 - top;
+      cv.width = Math.max(2, Math.ceil(bw * k)); cv.height = Math.max(2, Math.ceil(bh * k));
+      g.setTransform(k, 0, 0, k, (TB_RM + 10) * k, -top * k); // canvas x = ridge x + TB_RM + 10
+      tbLayerPaint(g, L, color, fogA, -TB_RM - 10, w + TB_RM + 10, top);
+      L$ = tbLayerCache[L] = { cv, w, h, k, seeds: TB.seeds[L], col: color[0] + fogA };
+    }
+  }
+  if (!L$ || Math.abs(off) > TB_RM) { // no offscreen canvas, or the parallax ran past the strip: draw it directly
+    c.save(); c.translate(-off, 0); tbLayerPaint(c, L, color, fogA, off - 10, off + w + 10, top); c.restore(); return;
+  }
+  // ridge x = screen x + off, so the strip's left edge (ridge x = -TB_RM - 10) lands at screen x = -TB_RM - 10 - off
+  c.drawImage(L$.cv, -TB_RM - 10 - off, top, L$.cv.width / k, L$.cv.height / k);
 }
 // ---- The Wyrm's Pass: the title dragon is a moon-rimmed wyrm. It drifts across the moon, then turns, swoops out of
 // the haze straight at the viewer, scorches the valley in a river of fire and roars over the camera, darkening the

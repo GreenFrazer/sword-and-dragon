@@ -279,7 +279,22 @@ function spawnEnemy(type) {
   enemies.push(en);
   spawnBurst(ex, ey - 10, '#c9a227', 10, 'spark');
 }
-function forEachEnemy(fn) { for (const e of [...enemies]) if (enemies.includes(e)) fn(e); }
+// Iterates a snapshot (killing a dragon kills the rest, so the list changes under the loop) and skips any foe
+// that has left it. The snapshot arrays are reused per nesting depth (no garbage each call), and the
+// "still there?" test is O(1) while the list is untouched; only after a change does it search (was O(n²) always).
+var feeSnaps = [], feeDepth = 0;
+function forEachEnemy(fn) {
+  const snap = feeSnaps[feeDepth] || (feeSnaps[feeDepth] = []), list = enemies, n = list.length;
+  for (let i = 0; i < n; i++) snap[i] = list[i];
+  snap.length = n; feeDepth++;
+  try {
+    for (let i = 0; i < n; i++) {
+      const e = snap[i];
+      if (enemies === list && list.length === n && list[i] === e) fn(e);
+      else if (enemies.indexOf(e) >= 0) fn(e);
+    }
+  } finally { feeDepth--; snap.length = 0; }
+}
 
 // ======================= SKILLS =======================
 function triggerDash() {

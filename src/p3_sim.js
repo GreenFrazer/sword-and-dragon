@@ -306,9 +306,11 @@ function stepSimulation(dt) {
 }
 
 function pushOutOfTrees(ent, radius) {
+  const min = 12 + radius;
   for (const t of trees) {
-    if (!treeAlive(t)) continue;
-    const dx = ent.x - t.x, dy = ent.y - t.y, d = Math.hypot(dx, dy), min = 12 + radius;
+    const dx = ent.x - t.x, dy = ent.y - t.y;
+    if (dx > min || dx < -min || dy > min || dy < -min || !treeAlive(t)) continue; // nearly every tree is far: skip the root
+    const d = Math.hypot(dx, dy);
     if (d < min) { if (d < 0.001) { ent.x += min; continue; } ent.x = t.x + dx / d * min; ent.y = t.y + dy / d * min; }
   }
 }

@@ -102,6 +102,19 @@ run('__n=0;__all=enemies.length;forEachEnemy(e=>{__n++;const j=enemies.indexOf(e
 ok(run('__n') === Math.ceil(run('__all') / 2), `foes removed mid-loop are skipped (${run('__n')} of ${run('__all')})`);
 run('delete enemies.indexOf;enemies.length=0');
 
+// ---- 4b. foe spacing is a sweep, not every pair, and still separates every touching pair ----
+run(`enemies.length=0;companions.length=0;for(let i=0;i<120;i++)spawnEnemy('grunt');waveQueue.length=0;
+  const order=enemies.slice().sort(()=>Math.random()-0.5);
+  order.forEach((e,k)=>{const p=k>>1,gx=p%10,gy=(p/10)|0;e.flying=false;e.r=12;e.x=200+gx*90+(k&1)*14;e.y=200+gy*90+(k&1)*3;e.vx=e.vy=0;});
+  player.x=5;player.y=5;
+  __bp=0;bodyPush=(function(o){return function(){__bp++;return o.apply(this,arguments)}})(bodyPush);separateEnemies(1/60)`);
+const bp = run('__bp'), all = 120 * 119 / 2;
+ok(bp < all / 5, `120 foes test ${bp} pairs (hero included), not all ${all}`);
+const worst = run(`(()=>{let m=1e9;const by={};enemies.forEach(e=>{const k=Math.round((e.x-200)/90)+','+Math.round((e.y-200)/90);(by[k]=by[k]||[]).push(e)});
+  for(const k in by){const [a,b]=by[k];if(!b)continue;m=Math.min(m,Math.hypot(a.x-b.x,a.y-b.y)-(a.r+b.r)*FOE_SEP)}return m})()`);
+ok(worst > -0.01, `every touching pair is pushed apart (closest ${worst.toFixed(3)})`);
+run('enemies.length=0');
+
 // ---- 5. post passes copy only what they read ----
 run('__pg=[];postGrab=(function(o){return function(){__pg.push([...arguments]);return o.apply(this,arguments)}})(postGrab)');
 run('canvas.width=1600;canvas.height=1200;fxDirty=true;state="play";govSet(0,"test");meta.haze=true');

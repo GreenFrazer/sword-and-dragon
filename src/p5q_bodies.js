@@ -88,22 +88,30 @@ function bodyPush(a, ra, ma, b, rb, mb, ys) {
 function solidFoe(e) { return e && !e.flying && !e.dead && e.hp > 0; }
 
 // replaces the old soft spacing: weighted pushes, wyrm parts, the hero, the allies, slams and searing scales
+const sepList = []; // the sweep's sorted foes, reused frame to frame
 function separateEnemies(dt) {
   dt = dt || 1 / 60;
   const slams = [];
-  // foe against foe
-  for (let i = 0; i < enemies.length; i++) {
-    const a = enemies[i]; if (!solidFoe(a) || a.type === 'dragon') continue;
-    for (let j = i + 1; j < enemies.length; j++) {
-      const b = enemies[j]; if (!solidFoe(b) || b.type === 'dragon') continue;
+  // foe against foe: a sweep along x. The foes are kept sorted by x (insertion sort on a reused list:
+  // nearly sorted already from the last frame, so about linear) and each is tested only against those
+  // whose x is near enough to touch, instead of every pair (n^2: 7,000 pairs for a Pit crowd of 120).
+  const L = sepList; let n = 0, rmax = 0;
+  for (const e of enemies) if (solidFoe(e) && e.type !== 'dragon') { L[n++] = e; e._sr = e.r * FOE_SEP; e._sm = bodyMass(e); if (e._sr > rmax) rmax = e._sr; }
+  L.length = n;
+  for (let i = 1; i < n; i++) { const e = L[i], x = e.x; let j = i - 1; while (j >= 0 && L[j].x > x) { L[j + 1] = L[j]; j--; } L[j + 1] = e; }
+  for (let i = 0; i < n; i++) {
+    const a = L[i], reach = a._sr + rmax, ax = a.x;
+    for (let j = i + 1; j < n; j++) {
+      const b = L[j];
+      if (b.x - ax >= reach) break; // everything further along is further away still
       // a foe flung into another bowls it over
       const rvx = (a.vx || 0) - (b.vx || 0), rvy = (a.vy || 0) - (b.vy || 0);
-      const n = bodyPush(a, a.r * FOE_SEP, bodyMass(a), b, b.r * FOE_SEP, bodyMass(b), 1);
-      if (!n) continue;
-      const closing = rvx * n.nx + rvy * n.ny;
+      const nn = bodyPush(a, a._sr, a._sm, b, b._sr, b._sm, 1);
+      if (!nn) continue;
+      const closing = rvx * nn.nx + rvy * nn.ny;
       if (Math.abs(closing) > SLAM_IN) {
         const mover = closing > 0 ? a : b, hit = mover === a ? b : a;
-        if (mover._flung && !(mover._slamCd > 0)) slams.push({ e: mover, hit, v: mover._flung.v, nx: closing > 0 ? n.nx : -n.nx, ny: closing > 0 ? n.ny : -n.ny, kind: 'foe' });
+        if (mover._flung && !(mover._slamCd > 0)) slams.push({ e: mover, hit, v: mover._flung.v, nx: closing > 0 ? nn.nx : -nn.nx, ny: closing > 0 ? nn.ny : -nn.ny, kind: 'foe' });
       }
     }
   }

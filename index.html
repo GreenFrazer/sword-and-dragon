@@ -13238,7 +13238,7 @@ stepSimulation = (function (orig) {
 updateHUD = (function (orig) {
   return function () {
     orig.apply(this, arguments);
-    const el = $('pit-chip'); if (el) el.style.display = 'none'; // the chip sat over the health bar: the Pit now rides on the land line
+    const el = $('pit-chip'); if (el && el.style.display !== 'none') el.style.display = 'none'; // the chip sat over the health bar: the Pit now rides on the land line
     const bt = $('biome-text');
     if (bt && pitRun && state !== 'title') bt.textContent = 'THE PIT \u00b7 ' + biome.name + (pitCurses.length ? ' \u00b7 \u2620 ' + pitCurses.length : '');
   };
@@ -13994,7 +13994,10 @@ updateHUD = (function (orig) {
   return function () {
     orig.apply(this, arguments);
     const el = $('trial-chip'); if (!el) return;
-    if (trial && isTrialKind(curKind) && state !== 'title') { el.style.display = 'block'; el.textContent = trialChipText(); el.style.color = trial.over === 'fail' ? '#ffb0b0' : (trial.kind === 'ember' && trial.carry && trial.fuse < 4 ? '#ffb347' : ''); } else el.style.display = 'none';
+    if (trial && isTrialKind(curKind) && state !== 'title') { // write only what changed: this runs every frame
+      const tx = trialChipText(), col = trial.over === 'fail' ? '#ffb0b0' : (trial.kind === 'ember' && trial.carry && trial.fuse < 4 ? '#ffb347' : '');
+      if (el.style.display !== 'block') el.style.display = 'block'; if (el.textContent !== tx) el.textContent = tx; if (el.style.color !== col) el.style.color = col;
+    } else if (el.style.display !== 'none') el.style.display = 'none';
   };
 })(updateHUD);
 drawMinimap = (function (orig) {

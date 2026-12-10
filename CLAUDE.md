@@ -139,11 +139,14 @@ node tests/floor7.js sword          # living floor: roam vs stay, every trap hur
 node tests/arrival7.js sword        # wyrm's arrival: names, title card timeline, slain/burned record, risen again, save codes (prints 'arrival: all checks passed')
 node tests/feats7.js sword          # feats of arms: every trial, gold then embers, spin reflections are not parries, clean waves, list, saga (prints 'feats: all checks passed')
 node tests/lens7.js sword           # battle camera, heraldry, hoard, photo mode, last stand replay (prints 'lens: all checks passed')
+node tests/perf7.js sword           # efficiency budgets: HUD layout reads and DOM writes per frame, wind table, tree and enemy loops, region post grabs, governor rungs, still frames, service worker (prints 'perf: all checks passed')
 ```
 
 `tests/sim7.js` runs the built `index.html` headlessly in a Node `vm` with a stubbed canvas and DOM. It navigates the menu, plays through waves (loot, elites, evolutions, bosses) and forces game over. Success prints `errors: 0`. Runs are random, so run a couple of weapons after risky changes; a crash prints `ERR frame N` with a stack.
 
 Limits of the test: it does not render pixels or check feel, layout or touch input. For UI work, load `index.html` in a real browser (Playwright with Chrome works) and take screenshots at desktop (about 1440×860) and phone (about 390×780, touch) sizes.
+
+`tests/perf7.js` uses a richer stub than the others (counting `getBoundingClientRect`/`getComputedStyle`/offset reads, class, style and text writes, a real `classList`, `document.body`, a ResizeObserver, resize events): a change that brings back a per-frame layout read or an unchanged DOM write fails it. Per-frame HUD code must diff before writing.
 
 Test-harness gotchas: the stub allows only one pending `requestAnimationFrame`, so don't add a second rAF loop (drive extra animation from `update`); new canvas element ids must be added to `canvasIds` in the test; guard browser-only globals (`navigator`, `btoa`) with `typeof` checks.
 

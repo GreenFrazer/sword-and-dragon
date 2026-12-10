@@ -14,10 +14,29 @@ function windReset() {
   windDX = Math.cos(a); windDY = Math.sin(a) * 0.6;
 }
 function windBase() { return (windStormy() ? 0.5 : weather === 'rain' ? 0.36 : 0.2) + 0.08 * Math.sin(time * 0.53); }
+function windGust(p, w) { for (const g of gusts) { const s = (p - g.p) / g.w; if (s > -3 && s < 3) w += g.a * Math.exp(-s * s); } return w; }
+// The field only varies along the wind (p = x·dx + y·dy) and is asked for ~600 times a frame (every blade of
+// grass, every tree, every leaf), each time re-reading the weather and summing every gust's bell curve. Once a
+// frame it is now sampled every WIND_STEP px of p across the view (gusts are 150px+ wide, so linear
+// interpolation is exact to well under 1%), and each question is a table lookup. Off-view points are computed.
+const WIND_STEP = 8;
+var windTbl = new Float32Array(512), windTblT = NaN, windTblP0 = 0, windTblN = 0, windTblB = 0, windTblDX = NaN;
+function windBuild() {
+  windTblT = time; windTblDX = windDX + windDY * 1e-3 + gusts.length * 1e3; windTblB = windBase();
+  const [x0, x1, y0, y1] = viewBox(200);
+  const a = x0 * windDX, b = x1 * windDX, c = y0 * windDY, d = y1 * windDY;
+  const p0 = Math.min(a, b) + Math.min(c, d), p1 = Math.max(a, b) + Math.max(c, d);
+  const n = Math.min(4096, Math.ceil((p1 - p0) / WIND_STEP) + 2);
+  if (windTbl.length < n) windTbl = new Float32Array(n);
+  windTblP0 = p0; windTblN = n;
+  for (let i = 0; i < n; i++) windTbl[i] = windGust(p0 + i * WIND_STEP, windTblB);
+}
 function windAt(x, y) {
-  let w = windBase(); const p = x * windDX + y * windDY;
-  for (const g of gusts) { const s = (p - g.p) / g.w; if (s > -3 && s < 3) w += g.a * Math.exp(-s * s); }
-  return w;
+  if (windTblT !== time || windTblDX !== windDX + windDY * 1e-3 + gusts.length * 1e3) windBuild();
+  const p = x * windDX + y * windDY, f = (p - windTblP0) / WIND_STEP;
+  if (!(f >= 0 && f < windTblN - 1)) return windGust(p, windTblB);
+  const i = f | 0, w0 = windTbl[i];
+  return w0 + (windTbl[i + 1] - w0) * (f - i);
 }
 function windSpan() {
   const c = [0, WORLD_W * windDX, WORLD_H * windDY, WORLD_W * windDX + WORLD_H * windDY];

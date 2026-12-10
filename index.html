@@ -8304,10 +8304,29 @@ function windReset() {
   windDX = Math.cos(a); windDY = Math.sin(a) * 0.6;
 }
 function windBase() { return (windStormy() ? 0.5 : weather === 'rain' ? 0.36 : 0.2) + 0.08 * Math.sin(time * 0.53); }
+function windGust(p, w) { for (const g of gusts) { const s = (p - g.p) / g.w; if (s > -3 && s < 3) w += g.a * Math.exp(-s * s); } return w; }
+// The field only varies along the wind (p = x·dx + y·dy) and is asked for ~600 times a frame (every blade of
+// grass, every tree, every leaf), each time re-reading the weather and summing every gust's bell curve. Once a
+// frame it is now sampled every WIND_STEP px of p across the view (gusts are 150px+ wide, so linear
+// interpolation is exact to well under 1%), and each question is a table lookup. Off-view points are computed.
+const WIND_STEP = 8;
+var windTbl = new Float32Array(512), windTblT = NaN, windTblP0 = 0, windTblN = 0, windTblB = 0, windTblDX = NaN;
+function windBuild() {
+  windTblT = time; windTblDX = windDX + windDY * 1e-3 + gusts.length * 1e3; windTblB = windBase();
+  const [x0, x1, y0, y1] = viewBox(200);
+  const a = x0 * windDX, b = x1 * windDX, c = y0 * windDY, d = y1 * windDY;
+  const p0 = Math.min(a, b) + Math.min(c, d), p1 = Math.max(a, b) + Math.max(c, d);
+  const n = Math.min(4096, Math.ceil((p1 - p0) / WIND_STEP) + 2);
+  if (windTbl.length < n) windTbl = new Float32Array(n);
+  windTblP0 = p0; windTblN = n;
+  for (let i = 0; i < n; i++) windTbl[i] = windGust(p0 + i * WIND_STEP, windTblB);
+}
 function windAt(x, y) {
-  let w = windBase(); const p = x * windDX + y * windDY;
-  for (const g of gusts) { const s = (p - g.p) / g.w; if (s > -3 && s < 3) w += g.a * Math.exp(-s * s); }
-  return w;
+  if (windTblT !== time || windTblDX !== windDX + windDY * 1e-3 + gusts.length * 1e3) windBuild();
+  const p = x * windDX + y * windDY, f = (p - windTblP0) / WIND_STEP;
+  if (!(f >= 0 && f < windTblN - 1)) return windGust(p, windTblB);
+  const i = f | 0, w0 = windTbl[i];
+  return w0 + (windTbl[i + 1] - w0) * (f - i);
 }
 function windSpan() {
   const c = [0, WORLD_W * windDX, WORLD_H * windDY, WORLD_W * windDX + WORLD_H * windDY];
@@ -10161,13 +10180,30 @@ function refReduced() {
 // One full-size scratch canvas shared by every post pass (haze, refraction, lens split) instead
 // of four: at DPR 2 each full-frame canvas is 12MB of GPU memory, which iPhone Safari counts.
 var postCv = null, postCtx = null;
-function postGrab() {
+// With a rectangle (device pixels) only that part of the frame is copied: heat haze and refraction read a
+// few hundred pixels round a blast, and a full-frame copy each was most of their cost. The rest of the
+// scratch is stale, so a pass must only read inside the rectangle it asked for.
+function postGrab(rx, ry, rw, rh) {
   if (!postCv) { postCv = document.createElement('canvas'); postCtx = postCv.getContext('2d'); }
   if (!postCtx) return null;
   if (postCv.width !== canvas.width || postCv.height !== canvas.height) { postCv.width = canvas.width; postCv.height = canvas.height; }
-  postCtx.setTransform(1, 0, 0, 1, 0, 0); postCtx.globalAlpha = 1; postCtx.globalCompositeOperation = 'copy'; postCtx.drawImage(canvas, 0, 0);
+  postCtx.setTransform(1, 0, 0, 1, 0, 0); postCtx.globalAlpha = 1;
+  if (rw === undefined) { postCtx.globalCompositeOperation = 'copy'; postCtx.drawImage(canvas, 0, 0); }
+  else {
+    const x = Math.max(0, Math.floor(rx)), y = Math.max(0, Math.floor(ry));
+    const w = Math.min(canvas.width, Math.ceil(rx + rw)) - x, h = Math.min(canvas.height, Math.ceil(ry + rh)) - y;
+    if (w <= 0 || h <= 0) return null;
+    postCtx.globalCompositeOperation = 'source-over'; postCtx.clearRect(x, y, w, h); postCtx.drawImage(canvas, x, y, w, h, x, y, w, h);
+  }
   postCtx.globalCompositeOperation = 'source-over';
   return postCv;
+}
+// the device-pixel box round every ellipse in a list ({x, y, rx, ry} in CSS px), padded
+function postBox(list, pad) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const e of list) { x0 = Math.min(x0, e.x - e.rx); x1 = Math.max(x1, e.x + e.rx); y0 = Math.min(y0, e.y - e.ry); y1 = Math.max(y1, e.y + e.ry); }
+  const k = canvas.width / W;
+  return [(x0 - pad) * k, (y0 - pad) * k, (x1 - x0 + 2 * pad) * k, (y1 - y0 + 2 * pad) * k];
 }
 function addRefract(x, y, maxR, life, col) {
   if (refReduced() || state === 'title') return;
@@ -10187,14 +10223,20 @@ updateFx = (function (orig) {
 startWave = (function (orig) { return function (w) { refWaves.length = 0; return orig(w); }; })(startWave);
 function refractPass() {
   if (!refWaves.length || !canvas || !canvas.width || !canvas.height) return;
-  const refCv = postGrab(); if (!refCv) return;
-  const z = baseScale() * (1 + zoomKick);
-  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const z = baseScale() * (1 + zoomKick), live = [];
   for (const wv of refWaves) {
     const p = 1 - wv.life / wv.max, rad = wv.maxR * (1 - Math.pow(1 - p, 3)) * z, fade = Math.pow(1 - p, 1.4) * wv.str;
     if (rad < 6 || fade < 0.02) continue;
     const s = worldToScreen(wv.x, wv.y - 8), band = Math.max(16, rad * 0.26), rin = Math.max(1, rad - band), rout = rad + band * 0.3, sq = 0.75;
     if (s.x + rout < 0 || s.x - rout > W || s.y + rout * sq < 0 || s.y - rout * sq > H) continue;
+    live.push({ wv, fade, rad, s, rin, rout, sq, x: s.x, y: s.y, rx: rout, ry: rout * sq });
+  }
+  if (!live.length) return;
+  // magnifying about the centre only reads pixels nearer the centre, so the rings' own box is enough
+  const bx = postBox(live, 4), refCv = postGrab(bx[0], bx[1], bx[2], bx[3]); if (!refCv) return;
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  for (const L of live) {
+    const { wv, fade, rad, s, rin, rout, sq } = L;
     const k = 1 + 0.085 * fade;
     ctx.save();
     ctx.beginPath(); ctx.ellipse(s.x, s.y, rout, rout * sq, 0, 0, TAU); ctx.ellipse(s.x, s.y, rin, rin * sq, 0, 0, TAU); ctx.clip('evenodd');
@@ -10272,7 +10314,8 @@ function hazeSources() {
 function hazePass() {
   if (!canvas || !canvas.width || state === 'title' || refReduced() || (typeof meta !== 'undefined' && meta && meta.haze === false)) return;
   const src = hazeSources(); if (!src.length) return;
-  const hazeCv = postGrab(); if (!hazeCv) return;
+  // each zone reads its own rows, shifted sideways by at most a few px: grab only the box round the zones
+  const bx = postBox(src.map(z => ({ x: z.x, y: z.y, rx: z.r, ry: z.r * 0.8 })), 16), hazeCv = postGrab(bx[0], bx[1], bx[2], bx[3]); if (!hazeCv) return;
   const k = canvas.width / W;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (const s of src) {

@@ -25,7 +25,8 @@ function hazeSources() {
 function hazePass() {
   if (!canvas || !canvas.width || state === 'title' || refReduced() || (typeof meta !== 'undefined' && meta && meta.haze === false)) return;
   const src = hazeSources(); if (!src.length) return;
-  const hazeCv = postGrab(); if (!hazeCv) return;
+  // each zone reads its own rows, shifted sideways by at most a few px: grab only the box round the zones
+  const bx = postBox(src.map(z => ({ x: z.x, y: z.y, rx: z.r, ry: z.r * 0.8 })), 16), hazeCv = postGrab(bx[0], bx[1], bx[2], bx[3]); if (!hazeCv) return;
   const k = canvas.width / W;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (const s of src) {

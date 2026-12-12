@@ -3902,14 +3902,7 @@ function render() {
   // ---------- screen-space overlays ----------
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (biome.tint) { ctx.fillStyle = biome.tint; ctx.fillRect(0, 0, W, H); }
-  lightingPass(); drawBloodMoon(); drawFogRays(); drawWeather(); colorGrade(); drawArtsSky();
-  for (const a of ambient) {
-    if (biome.amb === 'ember') drawGlow(a.x, a.y, a.s * 2.5, a.col, 0.55 + 0.3 * Math.sin(a.ph * 3));
-    else if (biome.amb === 'snow') { ctx.globalAlpha = 0.85; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(a.x, a.y, a.s * 0.6, 0, TAU); ctx.fill(); }
-    else { ctx.globalAlpha = 0.85; ctx.fillStyle = a.col; ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.ph); ctx.scale(1, 0.5 + 0.5 * Math.sin(a.ph * 2)); ctx.beginPath(); ctx.ellipse(0, 0, a.s * 1.2, a.s * 0.7, 0, 0, TAU); ctx.fill(); ctx.restore(); }
-  }
-  ctx.globalAlpha = 1;
-  drawHeraldGlyph();
+  lightingPass(); drawSkyLayer();
   bloomPass();
   ctx.drawImage(vig, 0, 0, W, H);
   if (state !== 'title' && player.hp < player.maxHp * 0.3) {
@@ -3929,6 +3922,20 @@ function render() {
     ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(joy.sx + joy.dx * 55, joy.sy + joy.dy * 55, 22, 0, TAU); ctx.fill();
   }
   drawMinimap();
+}
+
+// Everything drawn over the lit world and under the post passes: the blood moon, fog, rain, the grade,
+// the storm sky, drifting embers/snow/petals and the herald's marker. The GPU compositor (p9k_gpu.js)
+// may hold it back and draw it after the composite, so the night never darkens the rain.
+function drawSkyLayer() {
+  drawBloodMoon(); drawFogRays(); drawWeather(); colorGrade(); drawArtsSky();
+  for (const a of ambient) {
+    if (biome.amb === 'ember') drawGlow(a.x, a.y, a.s * 2.5, a.col, 0.55 + 0.3 * Math.sin(a.ph * 3));
+    else if (biome.amb === 'snow') { ctx.globalAlpha = 0.85; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(a.x, a.y, a.s * 0.6, 0, TAU); ctx.fill(); }
+    else { ctx.globalAlpha = 0.85; ctx.fillStyle = a.col; ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.ph); ctx.scale(1, 0.5 + 0.5 * Math.sin(a.ph * 2)); ctx.beginPath(); ctx.ellipse(0, 0, a.s * 1.2, a.s * 0.7, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+  }
+  ctx.globalAlpha = 1;
+  drawHeraldGlyph();
 }
 
 function drawMinimap() {
@@ -7685,40 +7692,48 @@ function darkLevel() {
   d -= lightFlash * 0.5;
   return Math.max(0, Math.min(bloodMoon ? 0.8 : 0.68, d));
 }
+// Every light in the scene, once: add(x, y, r, intensity, colour, castsShadows, owner). The canvas pass
+// ignores the colour; the GPU light map (p9k_gpu.js) tints by it and the strongest shadow lights
+// throw ground shadows (drawLightShadows). artsLights() callers pass four arguments: warm by default.
+function gatherLights(add) {
+  add(player.x, player.y - 20, (bloodMoon ? 230 : 310) + 14 * Math.sin(time * 9), 1, bloodMoon ? '#ff8a8a' : '#ffe2b8');
+  for (const t of towers) if (t.rise >= 1) add(t.x + 26, t.y - 116, 130, 0.9, '#ffb45a', true);
+  for (const f of fires) add(f.x, f.y - 16, (170 + 110 * Math.min(1, f.life / f.maxLife)) + 16 * Math.sin(time * 13 + f.x), 1, '#ff9a3c', true);
+  for (const c of companions) if (!c.down) add(c.x, c.y - 20, c.type === 'cleric' ? 190 : 150, 0.85, c.type === 'cleric' ? '#ffe38a' : '#ffe2b8');
+  for (const c of companions) if (c.down) add(c.gx, c.gy - 10, 80, 0.7, '#a8c8ff');
+  if (village) for (const h of village.houses) { if (h.dead) add(h.x, h.y - 14, 150 + 20 * Math.sin(time * 9 + h.x), 0.9, '#ff7a2a', true); else { add(h.x - 22, h.y - 28, 100, 0.7, '#ffc46b'); add(h.x + 22, h.y - 28, 100, 0.7, '#ffc46b'); } }
+  for (const e of enemies) {
+    if (e.type === 'dragon') { if (!e.flying) add(e.x, e.y - 40, e.enraged ? 340 : 260, 0.95, e.enraged ? '#ff4a1a' : '#ff8a3a', true, e); }
+    else if (e.rare) add(e.x, e.y - 40 - (e.hop || 0), 200, 0.9, '#ffb070', true, e);
+    else if (e.elite) add(e.x, e.y - 24, 130, 0.8, (typeof ELITE_AFFIX !== 'undefined' && ELITE_AFFIX[e.eAff] && ELITE_AFFIX[e.eAff].col) || '#ffd0a0');
+    else if (e.type === 'bomber' && e.fuse > 0) add(e.x, e.y - 24, 130, 1, '#ff6a2a', true, e);
+  }
+  for (const p of projectiles) if (p.kind !== 'arrow') add(p.x, p.y - 22, 130, 0.9, p.kind === 'fire' ? '#ff922b' : (p.col || '#b197fc'));
+  for (const g of glows) add(g.x, g.y, g.r * 1.1, g.life / g.maxLife, g.color || '#ffffff');
+  for (const m of meteors) if (m.delay < STORM_FALL) { const q = meteorPos(m); add(q.x, q.y, 220, 1, '#ff8a3a', true); }
+  artsLights(add);
+  for (const p of props) if (p.type === 'tnt') add(p.x, p.y - 30, 90, 0.7, '#ff7040');
+  for (const pk of pickups) add(pk.x, pk.y - 10, pk.type === 'relic' ? 150 : pk.type === 'loot' ? 70 + pk.item.rarity * 25 : (pk.type === 'shield' ? 80 : 46), pk.type === 'loot' || pk.type === 'shield' || pk.type === 'relic' ? 0.9 : 0.55,
+    pk.type === 'loot' ? RARITY[pk.item.rarity].c : pk.type === 'shield' ? '#8fd3ff' : pk.type === 'relic' ? '#ffd76a' : '#ffe08a');
+  if (biomeIdx === 3) for (const L of lavaLights) add(L.x, L.y, 95 + 12 * Math.sin(time * 3 + L.x), 0.55, '#ff5a1a');
+  for (const f of flies) add(f.x, f.y - 14, 60, 0.65, '#d8f56a');
+  for (const n of novas) add(n.x, n.y, n.r + 40, 0.5, '#ff8a3a');
+  for (const p of rarePools) if (p.warn <= 0) add(p.x, p.y, p.r * 1.8, Math.min(1, p.life) * 0.9, '#ff6a1a', true);
+}
 function lightingPass() {
   if (fxDirty || !lightCv) initFxCanvases();
   const dark = darkLevel(); if (dark < 0.02) return;
-  const k = 0.5, l = lightCtx, z = baseScale() * (1 + zoomKick), a = bloodMoon ? [64, 0, 10] : NIGHT[Math.max(0, biomeIdx)];
+  const a = bloodMoon ? [64, 0, 10] : NIGHT[Math.max(0, biomeIdx)];
+  if (typeof gpuLight === 'function' && gpuLight(dark, a)) return; // the coloured light map, when the GPU is in use
+  const k = 0.5, l = lightCtx, z = baseScale() * (1 + zoomKick);
   l.globalCompositeOperation = 'source-over'; l.globalAlpha = 1; l.clearRect(0, 0, lightCv.width, lightCv.height);
   l.fillStyle = `rgba(${a[0]},${a[1]},${a[2]},${dark})`; l.fillRect(0, 0, lightCv.width, lightCv.height);
   l.globalCompositeOperation = 'destination-out';
-  const add = (x, y, r, i) => {
+  gatherLights((x, y, r, i) => {
     const s = worldToScreen(x, y), rr = r * z * k, sx = s.x * k, sy = s.y * k;
     if (sx < -rr || sy < -rr || sx > lightCv.width + rr || sy > lightCv.height + rr) return;
     l.globalAlpha = Math.min(1, i); l.drawImage(lightSpr, sx - rr, sy - rr, rr * 2, rr * 2);
-  };
-  add(player.x, player.y - 20, (bloodMoon ? 230 : 310) + 14 * Math.sin(time * 9), 1);
-  for (const t of towers) if (t.rise >= 1) add(t.x + 26, t.y - 116, 130, 0.9);
-  for (const f of fires) add(f.x, f.y - 16, (170 + 110 * Math.min(1, f.life / f.maxLife)) + 16 * Math.sin(time * 13 + f.x), 1);
-  for (const c of companions) if (!c.down) add(c.x, c.y - 20, c.type === 'cleric' ? 190 : 150, 0.85);
-  for (const c of companions) if (c.down) add(c.gx, c.gy - 10, 80, 0.7);
-  if (village) for (const h of village.houses) { if (h.dead) add(h.x, h.y - 14, 150 + 20 * Math.sin(time * 9 + h.x), 0.9); else { add(h.x - 22, h.y - 28, 100, 0.7); add(h.x + 22, h.y - 28, 100, 0.7); } }
-  for (const e of enemies) {
-    if (e.type === 'dragon') { if (!e.flying) add(e.x, e.y - 40, e.enraged ? 340 : 260, 0.95); }
-    else if (e.rare) add(e.x, e.y - 40 - (e.hop || 0), 200, 0.9);
-    else if (e.elite) add(e.x, e.y - 24, 130, 0.8);
-    else if (e.type === 'bomber' && e.fuse > 0) add(e.x, e.y - 24, 130, 1);
-  }
-  for (const p of projectiles) if (p.kind !== 'arrow') add(p.x, p.y - 22, 130, 0.9);
-  for (const g of glows) add(g.x, g.y, g.r * 1.1, g.life / g.maxLife);
-  for (const m of meteors) if (m.delay < STORM_FALL) { const q = meteorPos(m); add(q.x, q.y, 220, 1); }
-  artsLights(add);
-  for (const p of props) if (p.type === 'tnt') add(p.x, p.y - 30, 90, 0.7);
-  for (const pk of pickups) add(pk.x, pk.y - 10, pk.type === 'relic' ? 150 : pk.type === 'loot' ? 70 + pk.item.rarity * 25 : (pk.type === 'shield' ? 80 : 46), pk.type === 'loot' || pk.type === 'shield' || pk.type === 'relic' ? 0.9 : 0.55);
-  if (biomeIdx === 3) for (const L of lavaLights) add(L.x, L.y, 95 + 12 * Math.sin(time * 3 + L.x), 0.55);
-  for (const f of flies) add(f.x, f.y - 14, 60, 0.65);
-  for (const n of novas) add(n.x, n.y, n.r + 40, 0.5);
-  for (const p of rarePools) if (p.warn <= 0) add(p.x, p.y, p.r * 1.8, Math.min(1, p.life) * 0.9);
+  });
   l.globalCompositeOperation = 'source-over'; l.globalAlpha = 1;
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(lightCv, 0, 0, W, H); ctx.restore();
 }
@@ -16836,7 +16851,7 @@ function gpuMake() {
   try {
     if (typeof document === 'undefined' || typeof WebGL2RenderingContext === 'undefined') { gpu.why = 'no webgl2'; return false; }
     cv = document.createElement('canvas');
-    gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+    gl = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
     if (!gl || !(gl instanceof WebGL2RenderingContext)) { gpu.why = 'no context'; return false; }
   } catch (e) { gpu.why = 'context threw'; return false; }
   const VS = `#version 300 es
@@ -16847,10 +16862,11 @@ precision highp float;
 in vec2 vUv; out vec4 o;
 `;
   // 4 bilinear taps a texel apart: a 4×4 box from the source into a quarter-size target
-  const DOWN = HEAD + `uniform sampler2D uS; uniform vec2 uTx; uniform float uBright;
+  const DOWN = HEAD + `uniform sampler2D uS, uLt; uniform vec2 uTx; uniform float uBright; uniform vec4 uLn;
 void main() {
   vec3 c = (texture(uS, vUv + uTx * vec2(-1.0, -1.0)).rgb + texture(uS, vUv + uTx * vec2(1.0, -1.0)).rgb +
             texture(uS, vUv + uTx * vec2(-1.0, 1.0)).rgb + texture(uS, vUv + uTx * vec2(1.0, 1.0)).rgb) * 0.25;
+  if (uLn.w > 0.5) { vec4 lt = texture(uLt, vUv); c = c * (1.0 - lt.a) + uLn.rgb * lt.a + lt.rgb; } // lit, as the canvas has it by now
   if (uBright > 0.5) { // the canvas bloom's filter: contrast(1.7) brightness(0.9) saturate(1.25)
     c = clamp((c - 0.5) * 1.7 + 0.5, 0.0, 1.0) * 0.9;
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = clamp(mix(vec3(l), c, 1.25), 0.0, 1.0);
@@ -16867,7 +16883,7 @@ void main() {
 }`;
   // The composite. Order matches the canvas chain: lens split, then haze, then refraction read the
   // frame in turn, so each lookup is undone from the last pass back; then bloom; then tilt.
-  const FINAL = HEAD + `uniform sampler2D uF, uB, uT; uniform vec2 uR; uniform float uKd, uTime, uAb, uBloom;
+  const FINAL = HEAD + `uniform sampler2D uF, uB, uT, uLt; uniform vec4 uLn; uniform vec2 uR; uniform float uKd, uTime, uAb, uBloom;
 uniform vec3 uTilt; uniform int uNH, uNR;
 uniform vec4 uH[4]; uniform float uHs[4];
 uniform vec4 uRa[4]; uniform vec4 uRb[4];
@@ -16902,6 +16918,7 @@ void main() {
     col.r = texture(uF, (ctr + dq / (1.0 + uAb)) / uR).r;
     col.gb = texture(uF, (ctr + dq / (1.0 - uAb)) / uR).gb;
   } else col = texture(uF, q / uR).rgb;
+  if (uLn.w > 0.5) { vec4 lt = texture(uLt, q / uR); col = col * (1.0 - lt.a) + uLn.rgb * lt.a + lt.rgb; } // the night and its lights
   col = min(col + add, 1.0);
   vec2 uv = p / uR;
   if (uBloom > 0.0) col = 1.0 - (1.0 - col) * (1.0 - uBloom * texture(uB, uv).rgb);
@@ -16925,8 +16942,29 @@ void main() {
     for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), nm = a.name.replace(/\[0\]$/, ''); u[nm] = gl.getUniformLocation(p, a.name); }
     return { p, u };
   };
+  // The light map: the night's darkness with every light carved out of it (each light multiplies
+  // what is left of the dark by 1 - its strength, as the canvas pass's destination-out does), or,
+  // in glow mode, the lights' own colours added up, so firelight is orange and a bolt is violet.
+  const LIGHT = HEAD + `uniform float uTop, uSign, uX, uMode, uGlow; uniform int uN; uniform vec4 uL[64]; uniform vec4 uC[64]; uniform vec4 uDark;
+void main() {
+  vec2 p = vec2(gl_FragCoord.x - uX, uTop + uSign * gl_FragCoord.y);
+  float keep = 1.0; vec3 g = vec3(0.0);
+  for (int i = 0; i < 64; i++) {
+    if (i >= uN) break;
+    vec2 d = p - uL[i].xy; float t = length(d) / uL[i].z;
+    if (t < 1.0) {
+      float f = t < 0.45 ? mix(1.0, 0.7, t / 0.45) : 0.7 * (1.0 - (t - 0.45) / 0.55);
+      float a = min(1.0, uL[i].w) * f;
+      keep *= 1.0 - a; g += uC[i].rgb * (uC[i].w * a * f * f * f * smoothstep(0.0, 0.18, t)); // hollow at the heart: the flame is bright already
+    }
+  }
+  float A = uDark.w * keep; vec3 gg = g * uGlow; gg = gg / (1.0 + gg); // soft cap: the flame itself is not blown out
+  if (uMode < 0.5) o = vec4(uDark.rgb * A, A);                 // the dark, premultiplied, for the canvas
+  else if (uMode < 1.5) o = vec4(gg, max(gg.r, max(gg.g, gg.b))); // the glow, for the canvas
+  else o = vec4(gg, A);                                         // both, into a texture for the composite
+}`;
   try {
-    gpu.pDown = prog(DOWN); gpu.pBlur = prog(BLUR); gpu.pFinal = prog(FINAL);
+    gpu.pDown = prog(DOWN); gpu.pBlur = prog(BLUR); gpu.pFinal = prog(FINAL); gpu.pLight = prog(LIGHT);
   } catch (e) { gpu.why = 'shader: ' + (e && e.message || e); return false; }
   gpu.vao = gl.createVertexArray();
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -16960,9 +16998,10 @@ function gpuDraw(P, target, w, h) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, target ? gpu.fbo[target] : null); gl.viewport(0, 0, w, h);
   gl.useProgram(P.p); gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
-function gpuDown(src, dst, bright) {
+function gpuDown(src, dst, bright, lit) {
   const gl = gpu.gl, P = gpu.pDown, s = gpu.tex[src], d = gpu.tex[dst];
   gl.useProgram(P.p); gpuUnit(0, src); gl.uniform1i(P.u.uS, 0); gl.uniform2f(P.u.uTx, 1 / s.w, 1 / s.h); gl.uniform1f(P.u.uBright, bright ? 1 : 0);
+  if (lit) { gpuUnit(3, 'lt'); gl.uniform1i(P.u.uLt, 3); gl.uniform4f(P.u.uLn, lit[0], lit[1], lit[2], 1); } else { gpuUnit(3, src); gl.uniform1i(P.u.uLt, 3); gl.uniform4f(P.u.uLn, 0, 0, 0, 0); }
   gpuDraw(P, dst, d.w, d.h);
 }
 function gpuBlur(name, tmp) { // separable: name → tmp across, tmp → name down
@@ -17005,9 +17044,10 @@ function gpuFrame() {
   const gl = gpu.gl, cw = canvas.width, ch = canvas.height;
   if (gl.isContextLost()) { gpuLose('context lost'); return false; }
   gl.bindVertexArray(gpu.vao);
-  const P = gpuParams();
-  if (!P.ab && !P.haze.length && !P.rings.length && !P.bloom && !P.tilt) return true; // nothing to do: leave the frame as drawn
+  const P = gpuParams(), D = gpu.dl; gpu.dl = null;
+  if (!D && !P.ab && !P.haze.length && !P.rings.length && !P.bloom && !P.tilt) return true; // nothing to do: leave the frame as drawn
   if (gpu.cv.width !== cw || gpu.cv.height !== ch) { gpu.cv.width = cw; gpu.cv.height = ch; }
+  const lit = D ? gpuLightTex(D) : null;
   // the frame, uploaded into one texture that is reused while the size holds
   let F = gpu.tex.frame;
   if (!F) F = gpu.tex.frame = { t: gl.createTexture(), w: 0, h: 0 };
@@ -17015,8 +17055,8 @@ function gpuFrame() {
   if (F.w !== cw || F.h !== ch) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); gpuTexParams(); F.w = cw; F.h = ch; }
   else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
   const w4 = Math.max(2, cw >> 2), h4 = Math.max(2, ch >> 2), w8 = Math.max(2, cw >> 3), h8 = Math.max(2, ch >> 3);
-  if (P.bloom) { gpuTarget('b4', w4, h4); gpuTarget('b4t', w4, h4); gpuDown('frame', 'b4', true); gpuBlur('b4', 'b4t'); }
-  if (P.tilt) { gpuTarget('d4', w4, h4); gpuTarget('d8', w8, h8); gpuTarget('d8t', w8, h8); gpuDown('frame', 'd4', false); gpuDown('d4', 'd8', false); gpuBlur('d8', 'd8t'); gpuBlur('d8', 'd8t'); }
+  if (P.bloom) { gpuTarget('b4', w4, h4); gpuTarget('b4t', w4, h4); gpuDown('frame', 'b4', true, lit); gpuBlur('b4', 'b4t'); }
+  if (P.tilt) { gpuTarget('d4', w4, h4); gpuTarget('d8', w8, h8); gpuTarget('d8t', w8, h8); gpuDown('frame', 'd4', false, lit); gpuDown('d4', 'd8', false); gpuBlur('d8', 'd8t'); gpuBlur('d8', 'd8t'); }
   const Q = gpu.pFinal, u = Q.u;
   gl.useProgram(Q.p);
   gpuUnit(0, 'frame'); gl.uniform1i(u.uF, 0);
@@ -17024,6 +17064,8 @@ function gpuFrame() {
   gl.uniform1i(u.uB, 1);
   if (P.tilt) gpuUnit(2, 'd8'); else gpuUnit(2, 'frame');
   gl.uniform1i(u.uT, 2);
+  if (lit) { gpuUnit(3, 'lt'); gl.uniform4f(u.uLn, lit[0], lit[1], lit[2], 1); } else { gpuUnit(3, 'frame'); gl.uniform4f(u.uLn, 0, 0, 0, 0); }
+  gl.uniform1i(u.uLt, 3);
   gl.uniform2f(u.uR, cw, ch); gl.uniform1f(u.uKd, P.kd); gl.uniform1f(u.uTime, typeof time === 'number' ? time : 0);
   gl.uniform1f(u.uAb, P.ab); gl.uniform1f(u.uBloom, P.bloom);
   gl.uniform3f(u.uTilt, P.tilt ? P.tilt.bh : 0, P.tilt ? P.tilt.str : 0, P.tilt ? 1 : 0);
@@ -17038,6 +17080,70 @@ function gpuFrame() {
   ctx.drawImage(gpu.cv, 0, 0); ctx.restore();
   gpu.frames++;
   return true;
+}
+// ---- the light map (called from lightingPass() in p6_fx.js, inside the dusk wrapper's colours) ----
+const GPU_LIGHTS = 64, GPU_GLOW = 0.9;
+var gpuHex = {};
+function gpuRgb(c) {
+  let v = gpuHex[c]; if (v) return v;
+  let r = 1, g = 1, b = 1;
+  if (typeof c === 'string' && c[0] === '#' && (c.length === 7 || c.length === 9)) { r = parseInt(c.slice(1, 3), 16) / 255; g = parseInt(c.slice(3, 5), 16) / 255; b = parseInt(c.slice(5, 7), 16) / 255; }
+  else if (typeof c === 'string' && c[0] === '#' && c.length === 4) { r = parseInt(c[1] + c[1], 16) / 255; g = parseInt(c[2] + c[2], 16) / 255; b = parseInt(c[3] + c[3], 16) / 255; }
+  return (gpuHex[c] = [r, g, b]);
+}
+var gpuLs = [];
+function gpuLight(dark, nightCol) {
+  if (!gpuOn()) return false;
+  try {
+    const gl = gpu.gl, cw = canvas.width, ch = canvas.height, k = 0.5, lw = Math.max(2, Math.round(W * k)), lh = Math.max(2, Math.round(H * k)), z = baseScale() * (1 + zoomKick);
+    if (gl.isContextLost()) { gpuLose('context lost'); return false; }
+    if (gpu.cv.width !== cw || gpu.cv.height !== ch) { gpu.cv.width = cw; gpu.cv.height = ch; }
+    gpuLs.length = 0;
+    gatherLights((x, y, r, i, col) => {
+      const s = worldToScreen(x, y), rr = r * z * k, sx = s.x * k, sy = s.y * k;
+      if (rr < 0.5 || i <= 0.005 || sx < -rr || sy < -rr || sx > lw + rr || sy > lh + rr) return;
+      const c = gpuRgb(col || '#ffb070'), hi = Math.max(c[0], c[1], c[2]), sat = hi > 0 ? (hi - Math.min(c[0], c[1], c[2])) / hi : 0;
+      gpuLs.push({ sx, sy, rr, i, c, g: sat * Math.max(0, Math.min(1, (r - 90) / 120)) }); // glow: coloured, sizeable lights only (fires, not fireflies or the lantern)
+    });
+    if (gpuLs.length > GPU_LIGHTS) gpuLs.sort((a, b) => b.rr * Math.min(1, b.i) - a.rr * Math.min(1, a.i)); // keep the biggest
+    const n = Math.min(GPU_LIGHTS, gpuLs.length), L = gpu.lBuf || (gpu.lBuf = new Float32Array(GPU_LIGHTS * 4)), C = gpu.cBuf || (gpu.cBuf = new Float32Array(GPU_LIGHTS * 4));
+    for (let j = 0; j < n; j++) { const q = gpuLs[j]; L[j * 4] = q.sx; L[j * 4 + 1] = q.sy; L[j * 4 + 2] = q.rr; L[j * 4 + 3] = q.i; C[j * 4] = q.c[0]; C[j * 4 + 1] = q.c[1]; C[j * 4 + 2] = q.c[2]; C[j * 4 + 3] = q.g; }
+    const glow = GPU_GLOW * Math.min(1, dark / 0.45);
+    let any = false; for (let j = 0; j < n; j++) if (gpuLs[j].g > 0.05) { any = true; break; }
+    // Usually the light map is only recorded here and laid on in the composite (bloomPass), so the
+    // canvas reads the GPU back once a frame; the sky layer (fog, rain, grade, the herald's marker)
+    // waits and is drawn over the composite, unlit, as the canvas has it. Under a blood moon the moon itself
+    // is drawn after the lighting and must stay bright, so the light map is drawn at once instead.
+    if (!bloodMoon && !gpu.noDefer) {
+      gpu.dl = { n, lw, lh, dark, col: [nightCol[0] / 255, nightCol[1] / 255, nightCol[2] / 255], glow: any ? glow : 0 };
+      gpu.lights = n; return true;
+    }
+    const P = gpu.pLight, u = P.u;
+    gl.bindVertexArray(gpu.vao); gl.useProgram(P.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, ch - lh, lw, lh);
+    gl.uniform1f(u.uTop, ch); gl.uniform1f(u.uSign, -1); gl.uniform1i(u.uN, n); gl.uniform4fv(u.uL, L); gl.uniform4fv(u.uC, C);
+    gl.uniform4f(u.uDark, nightCol[0] / 255, nightCol[1] / 255, nightCol[2] / 255, dark);
+    // the dark and the glow side by side in one GL frame, so the canvas reads it back once
+    const two = glow > 0.02 && any && lw * 2 <= cw;
+    gl.uniform1f(u.uX, 0); gl.uniform1f(u.uMode, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (two) { gl.viewport(lw, ch - lh, lw, lh); gl.uniform1f(u.uX, lw); gl.uniform1f(u.uMode, 1); gl.uniform1f(u.uGlow, glow); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(gpu.cv, 0, 0, lw, lh, 0, 0, W, H);
+    if (two) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(gpu.cv, lw, 0, lw, lh, 0, 0, W, H); }
+    ctx.restore();
+    gpu.lights = n;
+    return true;
+  } catch (e) { gpuLose('light threw: ' + (e && e.message || e)); return false; }
+}
+// the recorded light map into a texture ('lt': glow in rgb, the dark's strength in alpha)
+function gpuLightTex(D) {
+  const gl = gpu.gl, P = gpu.pLight, u = P.u;
+  gpuTarget('lt', D.lw, D.lh);
+  gl.useProgram(P.p);
+  gl.uniform1f(u.uTop, 0); gl.uniform1f(u.uSign, 1); gl.uniform1f(u.uX, 0); gl.uniform1i(u.uN, D.n); gl.uniform4fv(u.uL, gpu.lBuf); gl.uniform4fv(u.uC, gpu.cBuf);
+  gl.uniform4f(u.uDark, D.col[0], D.col[1], D.col[2], D.dark); gl.uniform1f(u.uMode, 2); gl.uniform1f(u.uGlow, D.glow);
+  gpuDraw(P, 'lt', D.lw, D.lh);
+  return D.col;
 }
 function gpuOn() { return gpu.ok && !gpu.dead && !!govLevel().gl && !!canvas && canvas.width > 0 && canvas.height > 0; }
 
@@ -17058,16 +17164,118 @@ function gpuLadder(on) {
 
 bloomPass = (function (orig) {
   return function () {
+    let r;
     if (gpuOn()) {
-      try { if (gpuFrame()) return; } catch (e) { gpuLose('frame threw: ' + (e && e.message || e)); }
+      try { if (gpuFrame()) { gpuSkyLate(); return; } } catch (e) { gpuLose('frame threw: ' + (e && e.message || e)); }
     }
-    return orig.apply(this, arguments);
+    gpu.dl = null; r = orig.apply(this, arguments); gpuSkyLate(); return r;
   };
 })(bloomPass);
+
+// The sky layer (fog, rain, grade, embers, the herald's !/?) is drawn after the lighting on the
+// canvas. With the light laid on in the composite it waits until then, so the night never dims it.
+drawSkyLayer = (function (orig) {
+  return function () { if (gpu.dl) { gpu.sky = orig; return; } return orig.apply(this, arguments); };
+})(drawSkyLayer);
+function gpuSkyLate() { const g = gpu.sky; gpu.sky = null; if (g) { try { g(); } catch (e) {} } }
 
 (function () {
   try { gpu.ok = gpuMake(); } catch (e) { gpu.ok = false; gpu.why = 'threw'; }
   if (gpu.ok) gpuLadder(true);
+})();
+// ======================= FIRE-CAST SHADOWS (shadows thrown by the lights) =======================
+// The sun's shadows all lean one way. Now the strong lights throw their own: a campfire, a burning
+// house, a watchtower's brazier, a wyrm, a falling comet or a pool of dragon fire casts a soft
+// shadow from every tree, house, crate and figure near it, pointing away from the flame, longer the
+// further the thing stands from it, and stronger the darker the hour. They are drawn on the ground
+// layer just after the sun's shadows (wrapped onto drawSunShadows()), so they fall under everything
+// that stands, never across a tree's own crown. Lights come from gatherLights() with castsShadows set;
+// the strongest SHADE_LIGHTS near the view are used. Canvas only (works without the GPU); the
+// Governor's `shade` flag turns it off on LOW.
+const SHADE_LIGHTS = 6, SHADE_MAX = 160, SHADE_ALPHA = 0.85;
+var shadeSpr = null, shadeLs = [], shadeN = 0;
+// one soft tapered wedge, base at the left edge, fading to the tip on the right
+function shadeSprite() {
+  if (shadeSpr) return shadeSpr;
+  shadeSpr = document.createElement('canvas'); shadeSpr.width = 128; shadeSpr.height = 64;
+  const g = shadeSpr.getContext('2d'); if (!g) return shadeSpr;
+  const w = 128, h = 64;
+  g.beginPath(); g.moveTo(0, h * 0.3); g.bezierCurveTo(w * 0.5, h * 0.18, w * 0.85, h * 0.08, w, h * 0.22);
+  g.lineTo(w, h * 0.78); g.bezierCurveTo(w * 0.85, h * 0.92, w * 0.5, h * 0.82, 0, h * 0.7); g.closePath();
+  const gr = g.createLinearGradient(0, 0, w, 0);
+  gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.35, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fill();
+  // soften the sides: fade the wedge toward its top and bottom edges
+  g.globalCompositeOperation = 'destination-in';
+  const gv = g.createLinearGradient(0, 0, 0, h);
+  gv.addColorStop(0, 'rgba(0,0,0,0)'); gv.addColorStop(0.32, 'rgba(0,0,0,1)'); gv.addColorStop(0.68, 'rgba(0,0,0,1)'); gv.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gv; g.fillRect(0, 0, w, h);
+  return shadeSpr;
+}
+function shadeOn() {
+  if (state === 'title' || bloodMoon) return false;
+  if (typeof meta !== 'undefined' && meta && meta.fireShadows === false) return false;
+  return typeof govLevel !== 'function' || !!govLevel().shade;
+}
+// The shadow lights this frame: [{x, y, r, i, h}] in world space, ground point under the flame.
+function shadeLights() {
+  shadeLs.length = 0;
+  const z = baseScale() * (1 + zoomKick), cx = cam.x + W / z / 2, cy = cam.y + H / z / 2, reach = Math.max(W, H) / z;
+  gatherLights((x, y, r, i, col, sh, src) => {
+    if (!sh || i < 0.35 || r < 100) return;
+    const d = Math.hypot(x - cx, y - cy); if (d > reach) return;
+    shadeLs.push({ x, y, r: r * 0.95, i: Math.min(1, i), d, src: src || null });
+  });
+  if (shadeLs.length > SHADE_LIGHTS) { shadeLs.sort((a, b) => a.d - b.d); shadeLs.length = SHADE_LIGHTS; }
+  return shadeLs;
+}
+function drawLightShadows() {
+  if (!shadeOn()) return;
+  const Ls = shadeLights(); shadeN = 0; if (!Ls.length) return;
+  const spr = shadeSprite(), z = baseScale() * (1 + zoomKick), x0 = cam.x - 200, x1 = cam.x + W / z + 200, y0 = cam.y - 200, y1 = cam.y + H / z + 300;
+  const dk = typeof darkLevel === "function" ? darkLevel() : 0.3, night = 0.45 + 0.55 * Math.min(1, dk / 0.45);
+  // a vertical thing of height h and half-width w standing at (x, y)
+  const cast = (L, x, y, h, w, who) => {
+    if ((who && who === L.src) || shadeN >= SHADE_MAX || x < x0 || x > x1 || y < y0 || y > y1) return;
+    const dx = x - L.x, dy = (y - L.y) * 1.25, d = Math.hypot(dx, dy); // ground is squashed: a little more reach up and down
+    if (d < 6 || d > L.r) return;
+    const fade = 1 - d / L.r, a = SHADE_ALPHA * L.i * night * fade * Math.min(1, d / 30);
+    if (a < 0.02) return;
+    const len = Math.min(h * 4, h * (0.8 + d / 60)), ang = Math.atan2(dy / 1.25, dx);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(1, 0.72 + 0.28 * Math.abs(Math.cos(ang))); // lying flat on the ground
+    ctx.globalAlpha = a; ctx.drawImage(spr, 0, -w * 1.6, len, w * 3.2);
+    ctx.restore(); shadeN++;
+  };
+  ctx.save();
+  for (const L of Ls) {
+    for (const t of trees) if (treeAlive(t)) {
+      const lk = t.r / CANOPY_R, h = biome.tree === 'pine' ? 90 : biome.tree === 'dead' ? 70 : 64 * lk, w = biome.tree === 'dead' ? 6 : t.r * (biome.tree === 'pine' ? 0.8 : 0.9);
+      cast(L, t.x, t.y + 2, h, w);
+    }
+    for (const p of props) cast(L, p.x, p.y + 2, 30, 14);
+    if (village) for (const h of village.houses) if (!h.dead) cast(L, h.x, h.y + 6, 60, 34);
+    for (const t of towers) cast(L, t.x, t.y + 4, 110, 22);
+    const man = (e, sc) => cast(L, e.x, e.y + 2, 42 * sc, 9 * sc, e);
+    if (player.mount) cast(L, player.x, player.y + 2, 46, 26); else man(player, 1);
+    for (const c of companions) if (!c.down) man(c, 1);
+    for (const e of enemies) {
+      if (e.flying || e.dead) continue;
+      if (e.type === 'dragon') cast(L, e.x, e.y + 4, 90, 44, e);
+      else man(e, e.type === 'brute' ? 1.22 : e.rare ? 1.5 : e.type === 'bomber' ? 0.9 : 1);
+    }
+    if (village) for (const v of village.villagers) man(v, 0.9);
+    if (camp) for (const v of camp.workers) man(v, 0.9);
+  }
+  ctx.restore();
+}
+drawSunShadows = (function (orig) {
+  return function () { const r = orig.apply(this, arguments); try { drawLightShadows(); } catch (e) {} return r; };
+})(drawSunShadows);
+
+// The Governor's rungs: fire shadows on every rung but LOW, on both ladders.
+(function () {
+  const set = l => { l.shade = l.n === 'LOW' ? 0 : 1; };
+  GOV_LV.forEach(set); if (typeof GOV_CANVAS !== 'undefined') GOV_CANVAS.forEach(set); if (typeof GOV_GPU !== 'undefined') GOV_GPU.forEach(set);
 })();
 // ======================= STILL FRAMES: no world behind a full-screen page =======================
 // Every page of the game (the war tent, the blessing, both merchants, the relic card, keys, the game

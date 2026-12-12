@@ -195,14 +195,7 @@ function render() {
   // ---------- screen-space overlays ----------
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (biome.tint) { ctx.fillStyle = biome.tint; ctx.fillRect(0, 0, W, H); }
-  lightingPass(); drawBloodMoon(); drawFogRays(); drawWeather(); colorGrade(); drawArtsSky();
-  for (const a of ambient) {
-    if (biome.amb === 'ember') drawGlow(a.x, a.y, a.s * 2.5, a.col, 0.55 + 0.3 * Math.sin(a.ph * 3));
-    else if (biome.amb === 'snow') { ctx.globalAlpha = 0.85; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(a.x, a.y, a.s * 0.6, 0, TAU); ctx.fill(); }
-    else { ctx.globalAlpha = 0.85; ctx.fillStyle = a.col; ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.ph); ctx.scale(1, 0.5 + 0.5 * Math.sin(a.ph * 2)); ctx.beginPath(); ctx.ellipse(0, 0, a.s * 1.2, a.s * 0.7, 0, 0, TAU); ctx.fill(); ctx.restore(); }
-  }
-  ctx.globalAlpha = 1;
-  drawHeraldGlyph();
+  lightingPass(); drawSkyLayer();
   bloomPass();
   ctx.drawImage(vig, 0, 0, W, H);
   if (state !== 'title' && player.hp < player.maxHp * 0.3) {
@@ -222,6 +215,20 @@ function render() {
     ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(joy.sx + joy.dx * 55, joy.sy + joy.dy * 55, 22, 0, TAU); ctx.fill();
   }
   drawMinimap();
+}
+
+// Everything drawn over the lit world and under the post passes: the blood moon, fog, rain, the grade,
+// the storm sky, drifting embers/snow/petals and the herald's marker. The GPU compositor (p9k_gpu.js)
+// may hold it back and draw it after the composite, so the night never darkens the rain.
+function drawSkyLayer() {
+  drawBloodMoon(); drawFogRays(); drawWeather(); colorGrade(); drawArtsSky();
+  for (const a of ambient) {
+    if (biome.amb === 'ember') drawGlow(a.x, a.y, a.s * 2.5, a.col, 0.55 + 0.3 * Math.sin(a.ph * 3));
+    else if (biome.amb === 'snow') { ctx.globalAlpha = 0.85; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(a.x, a.y, a.s * 0.6, 0, TAU); ctx.fill(); }
+    else { ctx.globalAlpha = 0.85; ctx.fillStyle = a.col; ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.ph); ctx.scale(1, 0.5 + 0.5 * Math.sin(a.ph * 2)); ctx.beginPath(); ctx.ellipse(0, 0, a.s * 1.2, a.s * 0.7, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+  }
+  ctx.globalAlpha = 1;
+  drawHeraldGlyph();
 }
 
 function drawMinimap() {

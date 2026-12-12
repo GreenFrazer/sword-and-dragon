@@ -19,7 +19,7 @@ function gpuMake() {
   try {
     if (typeof document === 'undefined' || typeof WebGL2RenderingContext === 'undefined') { gpu.why = 'no webgl2'; return false; }
     cv = document.createElement('canvas');
-    gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+    gl = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
     if (!gl || !(gl instanceof WebGL2RenderingContext)) { gpu.why = 'no context'; return false; }
   } catch (e) { gpu.why = 'context threw'; return false; }
   const VS = `#version 300 es
@@ -30,10 +30,11 @@ precision highp float;
 in vec2 vUv; out vec4 o;
 `;
   // 4 bilinear taps a texel apart: a 4×4 box from the source into a quarter-size target
-  const DOWN = HEAD + `uniform sampler2D uS; uniform vec2 uTx; uniform float uBright;
+  const DOWN = HEAD + `uniform sampler2D uS, uLt; uniform vec2 uTx; uniform float uBright; uniform vec4 uLn;
 void main() {
   vec3 c = (texture(uS, vUv + uTx * vec2(-1.0, -1.0)).rgb + texture(uS, vUv + uTx * vec2(1.0, -1.0)).rgb +
             texture(uS, vUv + uTx * vec2(-1.0, 1.0)).rgb + texture(uS, vUv + uTx * vec2(1.0, 1.0)).rgb) * 0.25;
+  if (uLn.w > 0.5) { vec4 lt = texture(uLt, vUv); c = c * (1.0 - lt.a) + uLn.rgb * lt.a + lt.rgb; } // lit, as the canvas has it by now
   if (uBright > 0.5) { // the canvas bloom's filter: contrast(1.7) brightness(0.9) saturate(1.25)
     c = clamp((c - 0.5) * 1.7 + 0.5, 0.0, 1.0) * 0.9;
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = clamp(mix(vec3(l), c, 1.25), 0.0, 1.0);
@@ -50,7 +51,7 @@ void main() {
 }`;
   // The composite. Order matches the canvas chain: lens split, then haze, then refraction read the
   // frame in turn, so each lookup is undone from the last pass back; then bloom; then tilt.
-  const FINAL = HEAD + `uniform sampler2D uF, uB, uT; uniform vec2 uR; uniform float uKd, uTime, uAb, uBloom;
+  const FINAL = HEAD + `uniform sampler2D uF, uB, uT, uLt; uniform vec4 uLn; uniform vec2 uR; uniform float uKd, uTime, uAb, uBloom;
 uniform vec3 uTilt; uniform int uNH, uNR;
 uniform vec4 uH[4]; uniform float uHs[4];
 uniform vec4 uRa[4]; uniform vec4 uRb[4];
@@ -85,6 +86,7 @@ void main() {
     col.r = texture(uF, (ctr + dq / (1.0 + uAb)) / uR).r;
     col.gb = texture(uF, (ctr + dq / (1.0 - uAb)) / uR).gb;
   } else col = texture(uF, q / uR).rgb;
+  if (uLn.w > 0.5) { vec4 lt = texture(uLt, q / uR); col = col * (1.0 - lt.a) + uLn.rgb * lt.a + lt.rgb; } // the night and its lights
   col = min(col + add, 1.0);
   vec2 uv = p / uR;
   if (uBloom > 0.0) col = 1.0 - (1.0 - col) * (1.0 - uBloom * texture(uB, uv).rgb);
@@ -108,8 +110,29 @@ void main() {
     for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), nm = a.name.replace(/\[0\]$/, ''); u[nm] = gl.getUniformLocation(p, a.name); }
     return { p, u };
   };
+  // The light map: the night's darkness with every light carved out of it (each light multiplies
+  // what is left of the dark by 1 - its strength, as the canvas pass's destination-out does), or,
+  // in glow mode, the lights' own colours added up, so firelight is orange and a bolt is violet.
+  const LIGHT = HEAD + `uniform float uTop, uSign, uX, uMode, uGlow; uniform int uN; uniform vec4 uL[64]; uniform vec4 uC[64]; uniform vec4 uDark;
+void main() {
+  vec2 p = vec2(gl_FragCoord.x - uX, uTop + uSign * gl_FragCoord.y);
+  float keep = 1.0; vec3 g = vec3(0.0);
+  for (int i = 0; i < 64; i++) {
+    if (i >= uN) break;
+    vec2 d = p - uL[i].xy; float t = length(d) / uL[i].z;
+    if (t < 1.0) {
+      float f = t < 0.45 ? mix(1.0, 0.7, t / 0.45) : 0.7 * (1.0 - (t - 0.45) / 0.55);
+      float a = min(1.0, uL[i].w) * f;
+      keep *= 1.0 - a; g += uC[i].rgb * (uC[i].w * a * f * f * f * smoothstep(0.0, 0.18, t)); // hollow at the heart: the flame is bright already
+    }
+  }
+  float A = uDark.w * keep; vec3 gg = g * uGlow; gg = gg / (1.0 + gg); // soft cap: the flame itself is not blown out
+  if (uMode < 0.5) o = vec4(uDark.rgb * A, A);                 // the dark, premultiplied, for the canvas
+  else if (uMode < 1.5) o = vec4(gg, max(gg.r, max(gg.g, gg.b))); // the glow, for the canvas
+  else o = vec4(gg, A);                                         // both, into a texture for the composite
+}`;
   try {
-    gpu.pDown = prog(DOWN); gpu.pBlur = prog(BLUR); gpu.pFinal = prog(FINAL);
+    gpu.pDown = prog(DOWN); gpu.pBlur = prog(BLUR); gpu.pFinal = prog(FINAL); gpu.pLight = prog(LIGHT);
   } catch (e) { gpu.why = 'shader: ' + (e && e.message || e); return false; }
   gpu.vao = gl.createVertexArray();
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -143,9 +166,10 @@ function gpuDraw(P, target, w, h) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, target ? gpu.fbo[target] : null); gl.viewport(0, 0, w, h);
   gl.useProgram(P.p); gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
-function gpuDown(src, dst, bright) {
+function gpuDown(src, dst, bright, lit) {
   const gl = gpu.gl, P = gpu.pDown, s = gpu.tex[src], d = gpu.tex[dst];
   gl.useProgram(P.p); gpuUnit(0, src); gl.uniform1i(P.u.uS, 0); gl.uniform2f(P.u.uTx, 1 / s.w, 1 / s.h); gl.uniform1f(P.u.uBright, bright ? 1 : 0);
+  if (lit) { gpuUnit(3, 'lt'); gl.uniform1i(P.u.uLt, 3); gl.uniform4f(P.u.uLn, lit[0], lit[1], lit[2], 1); } else { gpuUnit(3, src); gl.uniform1i(P.u.uLt, 3); gl.uniform4f(P.u.uLn, 0, 0, 0, 0); }
   gpuDraw(P, dst, d.w, d.h);
 }
 function gpuBlur(name, tmp) { // separable: name → tmp across, tmp → name down
@@ -188,9 +212,10 @@ function gpuFrame() {
   const gl = gpu.gl, cw = canvas.width, ch = canvas.height;
   if (gl.isContextLost()) { gpuLose('context lost'); return false; }
   gl.bindVertexArray(gpu.vao);
-  const P = gpuParams();
-  if (!P.ab && !P.haze.length && !P.rings.length && !P.bloom && !P.tilt) return true; // nothing to do: leave the frame as drawn
+  const P = gpuParams(), D = gpu.dl; gpu.dl = null;
+  if (!D && !P.ab && !P.haze.length && !P.rings.length && !P.bloom && !P.tilt) return true; // nothing to do: leave the frame as drawn
   if (gpu.cv.width !== cw || gpu.cv.height !== ch) { gpu.cv.width = cw; gpu.cv.height = ch; }
+  const lit = D ? gpuLightTex(D) : null;
   // the frame, uploaded into one texture that is reused while the size holds
   let F = gpu.tex.frame;
   if (!F) F = gpu.tex.frame = { t: gl.createTexture(), w: 0, h: 0 };
@@ -198,8 +223,8 @@ function gpuFrame() {
   if (F.w !== cw || F.h !== ch) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); gpuTexParams(); F.w = cw; F.h = ch; }
   else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
   const w4 = Math.max(2, cw >> 2), h4 = Math.max(2, ch >> 2), w8 = Math.max(2, cw >> 3), h8 = Math.max(2, ch >> 3);
-  if (P.bloom) { gpuTarget('b4', w4, h4); gpuTarget('b4t', w4, h4); gpuDown('frame', 'b4', true); gpuBlur('b4', 'b4t'); }
-  if (P.tilt) { gpuTarget('d4', w4, h4); gpuTarget('d8', w8, h8); gpuTarget('d8t', w8, h8); gpuDown('frame', 'd4', false); gpuDown('d4', 'd8', false); gpuBlur('d8', 'd8t'); gpuBlur('d8', 'd8t'); }
+  if (P.bloom) { gpuTarget('b4', w4, h4); gpuTarget('b4t', w4, h4); gpuDown('frame', 'b4', true, lit); gpuBlur('b4', 'b4t'); }
+  if (P.tilt) { gpuTarget('d4', w4, h4); gpuTarget('d8', w8, h8); gpuTarget('d8t', w8, h8); gpuDown('frame', 'd4', false, lit); gpuDown('d4', 'd8', false); gpuBlur('d8', 'd8t'); gpuBlur('d8', 'd8t'); }
   const Q = gpu.pFinal, u = Q.u;
   gl.useProgram(Q.p);
   gpuUnit(0, 'frame'); gl.uniform1i(u.uF, 0);
@@ -207,6 +232,8 @@ function gpuFrame() {
   gl.uniform1i(u.uB, 1);
   if (P.tilt) gpuUnit(2, 'd8'); else gpuUnit(2, 'frame');
   gl.uniform1i(u.uT, 2);
+  if (lit) { gpuUnit(3, 'lt'); gl.uniform4f(u.uLn, lit[0], lit[1], lit[2], 1); } else { gpuUnit(3, 'frame'); gl.uniform4f(u.uLn, 0, 0, 0, 0); }
+  gl.uniform1i(u.uLt, 3);
   gl.uniform2f(u.uR, cw, ch); gl.uniform1f(u.uKd, P.kd); gl.uniform1f(u.uTime, typeof time === 'number' ? time : 0);
   gl.uniform1f(u.uAb, P.ab); gl.uniform1f(u.uBloom, P.bloom);
   gl.uniform3f(u.uTilt, P.tilt ? P.tilt.bh : 0, P.tilt ? P.tilt.str : 0, P.tilt ? 1 : 0);
@@ -221,6 +248,70 @@ function gpuFrame() {
   ctx.drawImage(gpu.cv, 0, 0); ctx.restore();
   gpu.frames++;
   return true;
+}
+// ---- the light map (called from lightingPass() in p6_fx.js, inside the dusk wrapper's colours) ----
+const GPU_LIGHTS = 64, GPU_GLOW = 0.9;
+var gpuHex = {};
+function gpuRgb(c) {
+  let v = gpuHex[c]; if (v) return v;
+  let r = 1, g = 1, b = 1;
+  if (typeof c === 'string' && c[0] === '#' && (c.length === 7 || c.length === 9)) { r = parseInt(c.slice(1, 3), 16) / 255; g = parseInt(c.slice(3, 5), 16) / 255; b = parseInt(c.slice(5, 7), 16) / 255; }
+  else if (typeof c === 'string' && c[0] === '#' && c.length === 4) { r = parseInt(c[1] + c[1], 16) / 255; g = parseInt(c[2] + c[2], 16) / 255; b = parseInt(c[3] + c[3], 16) / 255; }
+  return (gpuHex[c] = [r, g, b]);
+}
+var gpuLs = [];
+function gpuLight(dark, nightCol) {
+  if (!gpuOn()) return false;
+  try {
+    const gl = gpu.gl, cw = canvas.width, ch = canvas.height, k = 0.5, lw = Math.max(2, Math.round(W * k)), lh = Math.max(2, Math.round(H * k)), z = baseScale() * (1 + zoomKick);
+    if (gl.isContextLost()) { gpuLose('context lost'); return false; }
+    if (gpu.cv.width !== cw || gpu.cv.height !== ch) { gpu.cv.width = cw; gpu.cv.height = ch; }
+    gpuLs.length = 0;
+    gatherLights((x, y, r, i, col) => {
+      const s = worldToScreen(x, y), rr = r * z * k, sx = s.x * k, sy = s.y * k;
+      if (rr < 0.5 || i <= 0.005 || sx < -rr || sy < -rr || sx > lw + rr || sy > lh + rr) return;
+      const c = gpuRgb(col || '#ffb070'), hi = Math.max(c[0], c[1], c[2]), sat = hi > 0 ? (hi - Math.min(c[0], c[1], c[2])) / hi : 0;
+      gpuLs.push({ sx, sy, rr, i, c, g: sat * Math.max(0, Math.min(1, (r - 90) / 120)) }); // glow: coloured, sizeable lights only (fires, not fireflies or the lantern)
+    });
+    if (gpuLs.length > GPU_LIGHTS) gpuLs.sort((a, b) => b.rr * Math.min(1, b.i) - a.rr * Math.min(1, a.i)); // keep the biggest
+    const n = Math.min(GPU_LIGHTS, gpuLs.length), L = gpu.lBuf || (gpu.lBuf = new Float32Array(GPU_LIGHTS * 4)), C = gpu.cBuf || (gpu.cBuf = new Float32Array(GPU_LIGHTS * 4));
+    for (let j = 0; j < n; j++) { const q = gpuLs[j]; L[j * 4] = q.sx; L[j * 4 + 1] = q.sy; L[j * 4 + 2] = q.rr; L[j * 4 + 3] = q.i; C[j * 4] = q.c[0]; C[j * 4 + 1] = q.c[1]; C[j * 4 + 2] = q.c[2]; C[j * 4 + 3] = q.g; }
+    const glow = GPU_GLOW * Math.min(1, dark / 0.45);
+    let any = false; for (let j = 0; j < n; j++) if (gpuLs[j].g > 0.05) { any = true; break; }
+    // Usually the light map is only recorded here and laid on in the composite (bloomPass), so the
+    // canvas reads the GPU back once a frame; the sky layer (fog, rain, grade, the herald's marker)
+    // waits and is drawn over the composite, unlit, as the canvas has it. Under a blood moon the moon itself
+    // is drawn after the lighting and must stay bright, so the light map is drawn at once instead.
+    if (!bloodMoon && !gpu.noDefer) {
+      gpu.dl = { n, lw, lh, dark, col: [nightCol[0] / 255, nightCol[1] / 255, nightCol[2] / 255], glow: any ? glow : 0 };
+      gpu.lights = n; return true;
+    }
+    const P = gpu.pLight, u = P.u;
+    gl.bindVertexArray(gpu.vao); gl.useProgram(P.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, ch - lh, lw, lh);
+    gl.uniform1f(u.uTop, ch); gl.uniform1f(u.uSign, -1); gl.uniform1i(u.uN, n); gl.uniform4fv(u.uL, L); gl.uniform4fv(u.uC, C);
+    gl.uniform4f(u.uDark, nightCol[0] / 255, nightCol[1] / 255, nightCol[2] / 255, dark);
+    // the dark and the glow side by side in one GL frame, so the canvas reads it back once
+    const two = glow > 0.02 && any && lw * 2 <= cw;
+    gl.uniform1f(u.uX, 0); gl.uniform1f(u.uMode, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (two) { gl.viewport(lw, ch - lh, lw, lh); gl.uniform1f(u.uX, lw); gl.uniform1f(u.uMode, 1); gl.uniform1f(u.uGlow, glow); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(gpu.cv, 0, 0, lw, lh, 0, 0, W, H);
+    if (two) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(gpu.cv, lw, 0, lw, lh, 0, 0, W, H); }
+    ctx.restore();
+    gpu.lights = n;
+    return true;
+  } catch (e) { gpuLose('light threw: ' + (e && e.message || e)); return false; }
+}
+// the recorded light map into a texture ('lt': glow in rgb, the dark's strength in alpha)
+function gpuLightTex(D) {
+  const gl = gpu.gl, P = gpu.pLight, u = P.u;
+  gpuTarget('lt', D.lw, D.lh);
+  gl.useProgram(P.p);
+  gl.uniform1f(u.uTop, 0); gl.uniform1f(u.uSign, 1); gl.uniform1f(u.uX, 0); gl.uniform1i(u.uN, D.n); gl.uniform4fv(u.uL, gpu.lBuf); gl.uniform4fv(u.uC, gpu.cBuf);
+  gl.uniform4f(u.uDark, D.col[0], D.col[1], D.col[2], D.dark); gl.uniform1f(u.uMode, 2); gl.uniform1f(u.uGlow, D.glow);
+  gpuDraw(P, 'lt', D.lw, D.lh);
+  return D.col;
 }
 function gpuOn() { return gpu.ok && !gpu.dead && !!govLevel().gl && !!canvas && canvas.width > 0 && canvas.height > 0; }
 
@@ -241,12 +332,20 @@ function gpuLadder(on) {
 
 bloomPass = (function (orig) {
   return function () {
+    let r;
     if (gpuOn()) {
-      try { if (gpuFrame()) return; } catch (e) { gpuLose('frame threw: ' + (e && e.message || e)); }
+      try { if (gpuFrame()) { gpuSkyLate(); return; } } catch (e) { gpuLose('frame threw: ' + (e && e.message || e)); }
     }
-    return orig.apply(this, arguments);
+    gpu.dl = null; r = orig.apply(this, arguments); gpuSkyLate(); return r;
   };
 })(bloomPass);
+
+// The sky layer (fog, rain, grade, embers, the herald's !/?) is drawn after the lighting on the
+// canvas. With the light laid on in the composite it waits until then, so the night never dims it.
+drawSkyLayer = (function (orig) {
+  return function () { if (gpu.dl) { gpu.sky = orig; return; } return orig.apply(this, arguments); };
+})(drawSkyLayer);
+function gpuSkyLate() { const g = gpu.sky; gpu.sky = null; if (g) { try { g(); } catch (e) {} } }
 
 (function () {
   try { gpu.ok = gpuMake(); } catch (e) { gpu.ok = false; gpu.why = 'threw'; }

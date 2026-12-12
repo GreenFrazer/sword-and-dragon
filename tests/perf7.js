@@ -144,6 +144,14 @@ ok(bt === '1010', 'SWIFT refreshes the bloom every other frame (' + bt + ')'); r
 ok(run('gpu.ok') === false && run('gpuOn()') === false && run('GOV_LV.every(l => !l.gl)'), 'without WebGL2 the GPU compositor stays off and the canvas ladder is kept');
 run('gpuLadder(true)'); ok(run('GOV_LV.slice(0,3).every(l => l.gl && l.haze && l.tilt && l.bloom === 1)') && run('GOV_LV[0].dpr') === 2 && run('GOV_LV[2].dpr') === 1.25 && !run('GOV_LV[3].gl'), 'the GPU ladder keeps every effect on its top three rungs, then drops to canvas');
 run('gpuLadder(false)'); ok(run('GOV_LV[1].n') === 'FINE' && run('GOV_LV[1].haze') === 0 && run('GOV_LV[3].dpr') === 1.5 && !run('GOV_LV[0].gl'), 'a lost context puts the canvas ladder back exactly');
+// fire-cast shadows: on every rung but LOW, bounded, only from lights that cast them, never on the title
+ok(run('GOV_LV.every(l => !!l.shade === (l.n !== "LOW")) && GOV_GPU.every(l => !!l.shade === (l.n !== "LOW"))'), 'fire shadows are on every rung but LOW, on both ladders');
+run('__st=state;state="play";bloodMoon=false;govSet(0,"test");fires=[{x:camCX(),y:camCY(),life:20,maxLife:20,tick:1}];trees.push({x:camCX()+80,y:camCY()-40,r:CANOPY_R,hp:5,sway:0});drawLightShadows()');
+ok(run('shadeN') > 0 && run('shadeN') <= run('SHADE_MAX'), `a campfire throws shadows from what stands near it (${run('shadeN')})`);
+run('fires=[];drawLightShadows()'); ok(run('shadeN') === 0, 'no shadow light, no fire shadows');
+run('__n=0;gatherLights((x,y,r,i,c,sh)=>{if(sh)__n++})'); ok(run('__n') === 0, 'the hero\'s lantern and pickups cast no shadows');
+run('__sky=0;__ds=drawSkyLayer;drawSkyLayer=function(){__sky++;return __ds.apply(this,arguments)};render();drawSkyLayer=__ds;trees.pop();state=__st');
+ok(run('__sky') === 1, 'without the GPU the sky layer is drawn once, in place');
 run('canvas.width=1800;canvas.height=1200');
 
 // ---- 7. still frames: no world behind a full-screen page ----

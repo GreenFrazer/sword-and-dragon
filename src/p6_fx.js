@@ -68,40 +68,48 @@ function darkLevel() {
   d -= lightFlash * 0.5;
   return Math.max(0, Math.min(bloodMoon ? 0.8 : 0.68, d));
 }
+// Every light in the scene, once: add(x, y, r, intensity, colour, castsShadows, owner). The canvas pass
+// ignores the colour; the GPU light map (p9k_gpu.js) tints by it and the strongest shadow lights
+// throw ground shadows (drawLightShadows). artsLights() callers pass four arguments: warm by default.
+function gatherLights(add) {
+  add(player.x, player.y - 20, (bloodMoon ? 230 : 310) + 14 * Math.sin(time * 9), 1, bloodMoon ? '#ff8a8a' : '#ffe2b8');
+  for (const t of towers) if (t.rise >= 1) add(t.x + 26, t.y - 116, 130, 0.9, '#ffb45a', true);
+  for (const f of fires) add(f.x, f.y - 16, (170 + 110 * Math.min(1, f.life / f.maxLife)) + 16 * Math.sin(time * 13 + f.x), 1, '#ff9a3c', true);
+  for (const c of companions) if (!c.down) add(c.x, c.y - 20, c.type === 'cleric' ? 190 : 150, 0.85, c.type === 'cleric' ? '#ffe38a' : '#ffe2b8');
+  for (const c of companions) if (c.down) add(c.gx, c.gy - 10, 80, 0.7, '#a8c8ff');
+  if (village) for (const h of village.houses) { if (h.dead) add(h.x, h.y - 14, 150 + 20 * Math.sin(time * 9 + h.x), 0.9, '#ff7a2a', true); else { add(h.x - 22, h.y - 28, 100, 0.7, '#ffc46b'); add(h.x + 22, h.y - 28, 100, 0.7, '#ffc46b'); } }
+  for (const e of enemies) {
+    if (e.type === 'dragon') { if (!e.flying) add(e.x, e.y - 40, e.enraged ? 340 : 260, 0.95, e.enraged ? '#ff4a1a' : '#ff8a3a', true, e); }
+    else if (e.rare) add(e.x, e.y - 40 - (e.hop || 0), 200, 0.9, '#ffb070', true, e);
+    else if (e.elite) add(e.x, e.y - 24, 130, 0.8, (typeof ELITE_AFFIX !== 'undefined' && ELITE_AFFIX[e.eAff] && ELITE_AFFIX[e.eAff].col) || '#ffd0a0');
+    else if (e.type === 'bomber' && e.fuse > 0) add(e.x, e.y - 24, 130, 1, '#ff6a2a', true, e);
+  }
+  for (const p of projectiles) if (p.kind !== 'arrow') add(p.x, p.y - 22, 130, 0.9, p.kind === 'fire' ? '#ff922b' : (p.col || '#b197fc'));
+  for (const g of glows) add(g.x, g.y, g.r * 1.1, g.life / g.maxLife, g.color || '#ffffff');
+  for (const m of meteors) if (m.delay < STORM_FALL) { const q = meteorPos(m); add(q.x, q.y, 220, 1, '#ff8a3a', true); }
+  artsLights(add);
+  for (const p of props) if (p.type === 'tnt') add(p.x, p.y - 30, 90, 0.7, '#ff7040');
+  for (const pk of pickups) add(pk.x, pk.y - 10, pk.type === 'relic' ? 150 : pk.type === 'loot' ? 70 + pk.item.rarity * 25 : (pk.type === 'shield' ? 80 : 46), pk.type === 'loot' || pk.type === 'shield' || pk.type === 'relic' ? 0.9 : 0.55,
+    pk.type === 'loot' ? RARITY[pk.item.rarity].c : pk.type === 'shield' ? '#8fd3ff' : pk.type === 'relic' ? '#ffd76a' : '#ffe08a');
+  if (biomeIdx === 3) for (const L of lavaLights) add(L.x, L.y, 95 + 12 * Math.sin(time * 3 + L.x), 0.55, '#ff5a1a');
+  for (const f of flies) add(f.x, f.y - 14, 60, 0.65, '#d8f56a');
+  for (const n of novas) add(n.x, n.y, n.r + 40, 0.5, '#ff8a3a');
+  for (const p of rarePools) if (p.warn <= 0) add(p.x, p.y, p.r * 1.8, Math.min(1, p.life) * 0.9, '#ff6a1a', true);
+}
 function lightingPass() {
   if (fxDirty || !lightCv) initFxCanvases();
   const dark = darkLevel(); if (dark < 0.02) return;
-  const k = 0.5, l = lightCtx, z = baseScale() * (1 + zoomKick), a = bloodMoon ? [64, 0, 10] : NIGHT[Math.max(0, biomeIdx)];
+  const a = bloodMoon ? [64, 0, 10] : NIGHT[Math.max(0, biomeIdx)];
+  if (typeof gpuLight === 'function' && gpuLight(dark, a)) return; // the coloured light map, when the GPU is in use
+  const k = 0.5, l = lightCtx, z = baseScale() * (1 + zoomKick);
   l.globalCompositeOperation = 'source-over'; l.globalAlpha = 1; l.clearRect(0, 0, lightCv.width, lightCv.height);
   l.fillStyle = `rgba(${a[0]},${a[1]},${a[2]},${dark})`; l.fillRect(0, 0, lightCv.width, lightCv.height);
   l.globalCompositeOperation = 'destination-out';
-  const add = (x, y, r, i) => {
+  gatherLights((x, y, r, i) => {
     const s = worldToScreen(x, y), rr = r * z * k, sx = s.x * k, sy = s.y * k;
     if (sx < -rr || sy < -rr || sx > lightCv.width + rr || sy > lightCv.height + rr) return;
     l.globalAlpha = Math.min(1, i); l.drawImage(lightSpr, sx - rr, sy - rr, rr * 2, rr * 2);
-  };
-  add(player.x, player.y - 20, (bloodMoon ? 230 : 310) + 14 * Math.sin(time * 9), 1);
-  for (const t of towers) if (t.rise >= 1) add(t.x + 26, t.y - 116, 130, 0.9);
-  for (const f of fires) add(f.x, f.y - 16, (170 + 110 * Math.min(1, f.life / f.maxLife)) + 16 * Math.sin(time * 13 + f.x), 1);
-  for (const c of companions) if (!c.down) add(c.x, c.y - 20, c.type === 'cleric' ? 190 : 150, 0.85);
-  for (const c of companions) if (c.down) add(c.gx, c.gy - 10, 80, 0.7);
-  if (village) for (const h of village.houses) { if (h.dead) add(h.x, h.y - 14, 150 + 20 * Math.sin(time * 9 + h.x), 0.9); else { add(h.x - 22, h.y - 28, 100, 0.7); add(h.x + 22, h.y - 28, 100, 0.7); } }
-  for (const e of enemies) {
-    if (e.type === 'dragon') { if (!e.flying) add(e.x, e.y - 40, e.enraged ? 340 : 260, 0.95); }
-    else if (e.rare) add(e.x, e.y - 40 - (e.hop || 0), 200, 0.9);
-    else if (e.elite) add(e.x, e.y - 24, 130, 0.8);
-    else if (e.type === 'bomber' && e.fuse > 0) add(e.x, e.y - 24, 130, 1);
-  }
-  for (const p of projectiles) if (p.kind !== 'arrow') add(p.x, p.y - 22, 130, 0.9);
-  for (const g of glows) add(g.x, g.y, g.r * 1.1, g.life / g.maxLife);
-  for (const m of meteors) if (m.delay < STORM_FALL) { const q = meteorPos(m); add(q.x, q.y, 220, 1); }
-  artsLights(add);
-  for (const p of props) if (p.type === 'tnt') add(p.x, p.y - 30, 90, 0.7);
-  for (const pk of pickups) add(pk.x, pk.y - 10, pk.type === 'relic' ? 150 : pk.type === 'loot' ? 70 + pk.item.rarity * 25 : (pk.type === 'shield' ? 80 : 46), pk.type === 'loot' || pk.type === 'shield' || pk.type === 'relic' ? 0.9 : 0.55);
-  if (biomeIdx === 3) for (const L of lavaLights) add(L.x, L.y, 95 + 12 * Math.sin(time * 3 + L.x), 0.55);
-  for (const f of flies) add(f.x, f.y - 14, 60, 0.65);
-  for (const n of novas) add(n.x, n.y, n.r + 40, 0.5);
-  for (const p of rarePools) if (p.warn <= 0) add(p.x, p.y, p.r * 1.8, Math.min(1, p.life) * 0.9);
+  });
   l.globalCompositeOperation = 'source-over'; l.globalAlpha = 1;
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(lightCv, 0, 0, W, H); ctx.restore();
 }

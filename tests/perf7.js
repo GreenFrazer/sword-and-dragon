@@ -146,12 +146,15 @@ run('gpuLadder(true)'); ok(run('GOV_LV.slice(0,3).every(l => l.gl && l.haze && l
 run('gpuLadder(false)'); ok(run('GOV_LV[1].n') === 'FINE' && run('GOV_LV[1].haze') === 0 && run('GOV_LV[3].dpr') === 1.5 && !run('GOV_LV[0].gl'), 'a lost context puts the canvas ladder back exactly');
 // fire-cast shadows: on every rung but LOW, bounded, only from lights that cast them, never on the title
 ok(run('GOV_LV.every(l => !!l.shade === (l.n !== "LOW")) && GOV_GPU.every(l => !!l.shade === (l.n !== "LOW"))'), 'fire shadows are on every rung but LOW, on both ladders');
-run('__st=state;state="play";bloodMoon=false;govSet(0,"test");fires=[{x:camCX(),y:camCY(),life:20,maxLife:20,tick:1}];trees.push({x:camCX()+80,y:camCY()-40,r:CANOPY_R,hp:5,sway:0});drawLightShadows()');
+run('__st=state;state="play";bloodMoon=false;govSet(0,"test");fires=[{x:camCX(),y:camCY(),life:20,maxLife:20,tick:1}];trees.push({x:camCX()+80,y:camCY()-40,r:CANOPY_R,hp:5,sway:0,fell:0,regrow:0});drawLightShadows()');
 ok(run('shadeN') > 0 && run('shadeN') <= run('SHADE_MAX'), `a campfire throws shadows from what stands near it (${run('shadeN')})`);
 run('fires=[];drawLightShadows()'); ok(run('shadeN') === 0, 'no shadow light, no fire shadows');
 run('__n=0;gatherLights((x,y,r,i,c,sh)=>{if(sh)__n++})'); ok(run('__n') === 0, 'the hero\'s lantern and pickups cast no shadows');
 run('__sky=0;__ds=drawSkyLayer;drawSkyLayer=function(){__sky++;return __ds.apply(this,arguments)};render();drawSkyLayer=__ds;trees.pop();state=__st');
 ok(run('__sky') === 1, 'without the GPU the sky layer is drawn once, in place');
+run('__st=state;state="play";spawnBurst(camCX(),camCY(),"#ff9a3c",12,"spark");fires=[{x:camCX(),y:camCY(),life:20,maxLife:20,tick:1}];embStep(0.05);fires=[];state=__st');
+ok(!run('embOn()') && run('emb.n') === 0 && !run('emb.ok'), 'without the GPU no embers are made and the canvas sparks are untouched');
+ok(run('GOV_GPU.map(l => l.parts || 0).join()') === '1,0.7,0.45,0,0' && run('GOV_GPU.map(l => l.relief || 0).join()') === '1,1,0,0,0', 'embers and relief light scale down the GPU rungs and stop on the canvas ones');
 run('canvas.width=1800;canvas.height=1200');
 
 // ---- 7. still frames: no world behind a full-screen page ----

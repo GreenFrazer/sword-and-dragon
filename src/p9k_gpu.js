@@ -51,7 +51,7 @@ void main() {
 }`;
   // The composite. Order matches the canvas chain: lens split, then haze, then refraction read the
   // frame in turn, so each lookup is undone from the last pass back; then bloom; then tilt.
-  const FINAL = HEAD + `uniform sampler2D uF, uB, uT, uLt; uniform vec4 uLn; uniform vec2 uR; uniform float uKd, uTime, uAb, uBloom;
+  const FINAL = HEAD + `uniform sampler2D uF, uB, uT, uLt, uLd; uniform vec4 uLn; uniform float uRelief; uniform vec2 uR; uniform float uKd, uTime, uAb, uBloom;
 uniform vec3 uTilt; uniform int uNH, uNR;
 uniform vec4 uH[4]; uniform float uHs[4];
 uniform vec4 uRa[4]; uniform vec4 uRb[4];
@@ -86,7 +86,20 @@ void main() {
     col.r = texture(uF, (ctr + dq / (1.0 + uAb)) / uR).r;
     col.gb = texture(uF, (ctr + dq / (1.0 - uAb)) / uR).gb;
   } else col = texture(uF, q / uR).rgb;
-  if (uLn.w > 0.5) { vec4 lt = texture(uLt, q / uR); col = col * (1.0 - lt.a) + uLn.rgb * lt.a + lt.rgb; } // the night and its lights
+  if (uLn.w > 0.5) {
+    vec4 lt = texture(uLt, q / uR); col = col * (1.0 - lt.a) + uLn.rgb * lt.a + lt.rgb; // the night and its lights
+    if (uRelief > 0.0) { // relief: the picture's own shading read as a surface, so edges facing a flame catch it
+      vec4 ld = texture(uLd, q / uR); float s = ld.z;
+      if (s > 0.03) {
+        vec2 dir = ld.xy * 2.0 - 1.0, e = vec2(1.0 * uKd, 0.0); vec3 Y = vec3(0.299, 0.587, 0.114);
+        float gx = dot(texture(uF, (q + e.xy) / uR).rgb - texture(uF, (q - e.xy) / uR).rgb, Y);
+        float gy = dot(texture(uF, (q + e.yx) / uR).rgb - texture(uF, (q - e.yx) / uR).rgb, Y);
+        float r = clamp(-dot(vec2(gx, gy), dir) * 2.2, -1.0, 1.0) * s * uRelief;
+        vec3 rc = vec3(1.0, 0.8, 0.58) + lt.rgb * 1.6;
+        col += rc * max(r, 0.0) * 0.3; col *= 1.0 + min(r, 0.0) * 0.25;
+      }
+    }
+  }
   col = min(col + add, 1.0);
   vec2 uv = p / uR;
   if (uBloom > 0.0) col = 1.0 - (1.0 - col) * (1.0 - uBloom * texture(uB, uv).rgb);
@@ -116,7 +129,7 @@ void main() {
   const LIGHT = HEAD + `uniform float uTop, uSign, uX, uMode, uGlow; uniform int uN; uniform vec4 uL[64]; uniform vec4 uC[64]; uniform vec4 uDark;
 void main() {
   vec2 p = vec2(gl_FragCoord.x - uX, uTop + uSign * gl_FragCoord.y);
-  float keep = 1.0; vec3 g = vec3(0.0);
+  float keep = 1.0, ws = 0.0; vec3 g = vec3(0.0); vec2 ds = vec2(0.0);
   for (int i = 0; i < 64; i++) {
     if (i >= uN) break;
     vec2 d = p - uL[i].xy; float t = length(d) / uL[i].z;
@@ -124,12 +137,14 @@ void main() {
       float f = t < 0.45 ? mix(1.0, 0.7, t / 0.45) : 0.7 * (1.0 - (t - 0.45) / 0.55);
       float a = min(1.0, uL[i].w) * f;
       keep *= 1.0 - a; g += uC[i].rgb * (uC[i].w * a * f * f * f * smoothstep(0.0, 0.18, t)); // hollow at the heart: the flame is bright already
+      float rw = a * (0.35 + 0.65 * uC[i].w); ds -= d / max(length(d), 1.0) * rw; ws += rw; // toward the light, by its strength (coloured lights more)
     }
   }
   float A = uDark.w * keep; vec3 gg = g * uGlow; gg = gg / (1.0 + gg); // soft cap: the flame itself is not blown out
   if (uMode < 0.5) o = vec4(uDark.rgb * A, A);                 // the dark, premultiplied, for the canvas
   else if (uMode < 1.5) o = vec4(gg, max(gg.r, max(gg.g, gg.b))); // the glow, for the canvas
-  else o = vec4(gg, A);                                         // both, into a texture for the composite
+  else if (uMode < 2.5) o = vec4(gg, A);                        // both, into a texture for the composite
+  else { vec2 dir = ws > 0.0 ? ds / ws : vec2(0.0); o = vec4(dir * 0.5 + 0.5, min(1.0, ws), 1.0); } // where the light comes from, and how much
 }`;
   try {
     gpu.pDown = prog(DOWN); gpu.pBlur = prog(BLUR); gpu.pFinal = prog(FINAL); gpu.pLight = prog(LIGHT);
@@ -213,7 +228,7 @@ function gpuFrame() {
   if (gl.isContextLost()) { gpuLose('context lost'); return false; }
   gl.bindVertexArray(gpu.vao);
   const P = gpuParams(), D = gpu.dl; gpu.dl = null;
-  if (!D && !P.ab && !P.haze.length && !P.rings.length && !P.bloom && !P.tilt) return true; // nothing to do: leave the frame as drawn
+  if (!D && !P.ab && !P.haze.length && !P.rings.length && !P.bloom && !P.tilt && !(typeof embAlive === 'function' && embAlive())) return true; // nothing to do: leave the frame as drawn
   if (gpu.cv.width !== cw || gpu.cv.height !== ch) { gpu.cv.width = cw; gpu.cv.height = ch; }
   const lit = D ? gpuLightTex(D) : null;
   // the frame, uploaded into one texture that is reused while the size holds
@@ -234,6 +249,8 @@ function gpuFrame() {
   gl.uniform1i(u.uT, 2);
   if (lit) { gpuUnit(3, 'lt'); gl.uniform4f(u.uLn, lit[0], lit[1], lit[2], 1); } else { gpuUnit(3, 'frame'); gl.uniform4f(u.uLn, 0, 0, 0, 0); }
   gl.uniform1i(u.uLt, 3);
+  const rel = D && D.relief > 0 ? D.relief : 0;
+  gpuUnit(4, rel ? 'ld' : 'frame'); gl.uniform1i(u.uLd, 4); gl.uniform1f(u.uRelief, rel);
   gl.uniform2f(u.uR, cw, ch); gl.uniform1f(u.uKd, P.kd); gl.uniform1f(u.uTime, typeof time === 'number' ? time : 0);
   gl.uniform1f(u.uAb, P.ab); gl.uniform1f(u.uBloom, P.bloom);
   gl.uniform3f(u.uTilt, P.tilt ? P.tilt.bh : 0, P.tilt ? P.tilt.str : 0, P.tilt ? 1 : 0);
@@ -244,13 +261,14 @@ function gpuFrame() {
   gl.uniform1i(u.uNH, nh); gl.uniform1i(u.uNR, nr);
   gl.uniform4fv(u.uH, H4); gl.uniform1fv(u.uHs, Hs); gl.uniform4fv(u.uRa, Ra); gl.uniform4fv(u.uRb, Rb);
   gpuDraw(Q, null, cw, ch);
+  if (typeof embDraw === 'function') { try { embDraw(); } catch (e) { emb.ok = false; } } // GPU embers, additively over the composite (p9m_embers.js)
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'copy';
   ctx.drawImage(gpu.cv, 0, 0); ctx.restore();
   gpu.frames++;
   return true;
 }
 // ---- the light map (called from lightingPass() in p6_fx.js, inside the dusk wrapper's colours) ----
-const GPU_LIGHTS = 64, GPU_GLOW = 0.9;
+const GPU_LIGHTS = 64, GPU_GLOW = 0.5, GPU_RELIEF = 1;
 var gpuHex = {};
 function gpuRgb(c) {
   let v = gpuHex[c]; if (v) return v;
@@ -283,7 +301,7 @@ function gpuLight(dark, nightCol) {
     // waits and is drawn over the composite, unlit, as the canvas has it. Under a blood moon the moon itself
     // is drawn after the lighting and must stay bright, so the light map is drawn at once instead.
     if (!bloodMoon && !gpu.noDefer) {
-      gpu.dl = { n, lw, lh, dark, col: [nightCol[0] / 255, nightCol[1] / 255, nightCol[2] / 255], glow: any ? glow : 0 };
+      gpu.dl = { n, lw, lh, dark, col: [nightCol[0] / 255, nightCol[1] / 255, nightCol[2] / 255], glow: any ? glow : 0, relief: n && govLevel().relief && !(meta && meta.relief === false) ? GPU_RELIEF * Math.min(1, dark / 0.4) : 0 };
       gpu.lights = n; return true;
     }
     const P = gpu.pLight, u = P.u;
@@ -311,6 +329,7 @@ function gpuLightTex(D) {
   gl.uniform1f(u.uTop, 0); gl.uniform1f(u.uSign, 1); gl.uniform1f(u.uX, 0); gl.uniform1i(u.uN, D.n); gl.uniform4fv(u.uL, gpu.lBuf); gl.uniform4fv(u.uC, gpu.cBuf);
   gl.uniform4f(u.uDark, D.col[0], D.col[1], D.col[2], D.dark); gl.uniform1f(u.uMode, 2); gl.uniform1f(u.uGlow, D.glow);
   gpuDraw(P, 'lt', D.lw, D.lh);
+  if (D.relief > 0) { gpuTarget('ld', D.lw, D.lh); gl.uniform1f(u.uMode, 3); gpuDraw(P, 'ld', D.lw, D.lh); }
   return D.col;
 }
 function gpuOn() { return gpu.ok && !gpu.dead && !!govLevel().gl && !!canvas && canvas.width > 0 && canvas.height > 0; }
@@ -318,9 +337,9 @@ function gpuOn() { return gpu.ok && !gpu.dead && !!govLevel().gl && !!canvas && 
 // The Governor's ladder. The canvas ladder is kept exactly as it was for devices without WebGL2.
 const GOV_CANVAS = GOV_LV.map(l => Object.assign({}, l));
 const GOV_GPU = [
-  { n: 'HIGH', dpr: 2, haze: 1, refract: 1, lens: 1, tilt: 1, bloom: 1, gl: 1 },
-  { n: 'FINE', dpr: 1.5, haze: 1, refract: 1, lens: 1, tilt: 1, bloom: 1, gl: 1 },
-  { n: 'SWIFT', dpr: 1.25, haze: 1, refract: 1, lens: 1, tilt: 1, bloom: 1, gl: 1 },
+  { n: 'HIGH', dpr: 2, haze: 1, refract: 1, lens: 1, tilt: 1, bloom: 1, gl: 1, relief: 1, parts: 1 },
+  { n: 'FINE', dpr: 1.5, haze: 1, refract: 1, lens: 1, tilt: 1, bloom: 1, gl: 1, relief: 1, parts: 0.7 },
+  { n: 'SWIFT', dpr: 1.25, haze: 1, refract: 1, lens: 1, tilt: 1, bloom: 1, gl: 1, relief: 0, parts: 0.45 },
   { n: 'LEAN', dpr: 1.25, haze: 0, refract: 0, lens: 0, tilt: 0, bloom: 2 },
   { n: 'LOW', dpr: 1, haze: 0, refract: 0, lens: 0, tilt: 0, bloom: 0 },
 ];

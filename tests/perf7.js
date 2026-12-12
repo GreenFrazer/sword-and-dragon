@@ -142,7 +142,7 @@ run('govCycle()'); ok(run('gov.mode') === 'auto' && run('gov.lv') === 0, 'QUALIT
 run('govSet(2,"test");bloomTick=0'); const bt = run('(()=>{const r=[];for(let i=0;i<4;i++){bloomPass();r.push(bloomTick)}return r.join("")})()');
 ok(bt === '1010', 'SWIFT refreshes the bloom every other frame (' + bt + ')'); run('govSet(0,"test")');
 ok(run('gpu.ok') === false && run('gpuOn()') === false && run('GOV_LV.every(l => !l.gl)'), 'without WebGL2 the GPU compositor stays off and the canvas ladder is kept');
-run('gpuLadder(true)'); ok(run('GOV_LV.slice(0,3).every(l => l.gl && l.haze && l.tilt && l.bloom === 1)') && run('GOV_LV[0].dpr') === 2 && run('GOV_LV[2].dpr') === 1.25 && !run('GOV_LV[3].gl'), 'the GPU ladder keeps every effect on its top three rungs, then drops to canvas');
+run('gpuLadder(true)'); ok(run('GOV_LV.slice(0,3).every(l => l.gl && l.haze && l.tilt && l.bloom === 1)') && run('GOV_LV[0].dpr') === 2 && run('GOV_LV[2].dpr') === 1.25 && run('GOV_LV[3].gl') === 1 && run('GOV_LV[3].dpr') === 1 && !run('GOV_LV[4].gl'), 'the GPU ladder keeps every effect on its top three rungs, LEAN stays on the GPU at 1×, LOW is canvas');
 run('gpuLadder(false)'); ok(run('GOV_LV[1].n') === 'FINE' && run('GOV_LV[1].haze') === 0 && run('GOV_LV[3].dpr') === 1.5 && !run('GOV_LV[0].gl'), 'a lost context puts the canvas ladder back exactly');
 // fire-cast shadows: on every rung but LOW, bounded, only from lights that cast them, never on the title
 ok(run('GOV_LV.every(l => !!l.shade === (l.n !== "LOW")) && GOV_GPU.every(l => !!l.shade === (l.n !== "LOW"))'), 'fire shadows are on every rung but LOW, on both ladders');
@@ -154,7 +154,7 @@ run('__sky=0;__ds=drawSkyLayer;drawSkyLayer=function(){__sky++;return __ds.apply
 ok(run('__sky') === 1, 'without the GPU the sky layer is drawn once, in place');
 run('__st=state;state="play";spawnBurst(camCX(),camCY(),"#ff9a3c",12,"spark");fires=[{x:camCX(),y:camCY(),life:20,maxLife:20,tick:1}];embStep(0.05);fires=[];state=__st');
 ok(!run('embOn()') && run('emb.n') === 0 && !run('emb.ok'), 'without the GPU no embers are made and the canvas sparks are untouched');
-ok(run('GOV_GPU.map(l => l.parts || 0).join()') === '1,0.7,0.45,0,0' && run('GOV_GPU.map(l => l.relief || 0).join()') === '1,1,0,0,0', 'embers and relief light scale down the GPU rungs and stop on the canvas ones');
+ok(run('GOV_GPU.map(l => l.parts || 0).join()') === '1,0.7,0.45,0.35,0' && run('GOV_GPU.map(l => l.relief || 0).join()') === '1,1,0,0,0', 'embers and relief light scale down the GPU rungs (LEAN keeps the GPU at 1×) and stop on LOW');
 // the wyrm unleashed: motion is worked out on both renderers, the flame falls back to the canvas, the renderer line says why
 run(`__st=state;state='play';__w=enemies.find(e=>e.type==='dragon')||(spawnEnemy('dragon'),enemies.find(e=>e.type==='dragon'));__w.aiState='breath_telegraph';__w._mt=null;
 for(let i=0;i<40;i++){time+=1/60;wyrmMotion(__w);updateFx(1/60);} __r1=__w._pose.rear; __w.aiState='breath_fire'; for(let i=0;i<20;i++){time+=1/60;wyrmMotion(__w);updateFx(1/60);} __l1=__w._pose.lunge; __b=__w._brT;

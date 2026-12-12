@@ -9,8 +9,9 @@
 // the Legend's frames) still reads the 2D canvas as before.
 // Without WebGL2 (old browsers, the Node tests' stub) or after a lost context, the canvas passes
 // run as they always did. The Governor gets a GPU ladder: HIGH, FINE and SWIFT keep every effect
-// on the GPU at 2×, 1.5× and 1.25× density; LEAN and LOW are the canvas rungs, so a device whose
-// GPU upload is the slow part still ends somewhere smooth. All local, no network, no files.
+// on the GPU at 2×, 1.5× and 1.25× density; LEAN keeps the GPU (bloom, tilt, light, embers) at 1×,
+// phone-sized on a big screen; LOW is the canvas rung, so a device whose GPU upload is the slow
+// part still ends somewhere smooth. All local, no network, no files.
 var gpu = { ok: false, dead: false, gl: null, cv: null, frames: 0, why: '' };
 const GPU_FX = { bloom: 0.34, hazeMax: 4, ringMax: 4 };
 
@@ -341,7 +342,9 @@ const GOV_GPU = [
   { n: 'HIGH', dpr: 2, haze: 1, refract: 1, lens: 1, tilt: 1, bloom: 1, gl: 1, relief: 1, parts: 1 },
   { n: 'FINE', dpr: 1.5, haze: 1, refract: 1, lens: 1, tilt: 1, bloom: 1, gl: 1, relief: 1, parts: 0.7 },
   { n: 'SWIFT', dpr: 1.25, haze: 1, refract: 1, lens: 1, tilt: 1, bloom: 1, gl: 1, relief: 0, parts: 0.45 },
-  { n: 'LEAN', dpr: 1.25, haze: 0, refract: 0, lens: 0, tilt: 0, bloom: 2 },
+  // LEAN stays on the GPU at phone-sized resolution: an iPhone's WebKit runs HIGH on about 1.3 million pixels, while
+  // Safari on a big Mac window fell off every GPU rung above this (5.4 / 3.1 / 2.1 million) and dropped to the canvas.
+  { n: 'LEAN', dpr: 1, haze: 0, refract: 0, lens: 0, tilt: 1, bloom: 1, gl: 1, relief: 0, parts: 0.35 },
   { n: 'LOW', dpr: 1, haze: 0, refract: 0, lens: 0, tilt: 0, bloom: 0 },
 ];
 function gpuLadder(on) {

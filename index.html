@@ -16835,7 +16835,6 @@ function govJudge(m) {
 function govFrame(ms) {
   govInit();
   if (gov.mode !== 'auto' || state !== 'play') return;
-  if (typeof gpu !== 'undefined' && gpu.trial) return; // the GPU's path trial is timing this rung: hold it still
   if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return;
   if (!(ms > 3 && ms < 120)) return; // hitches, tab switches and the first frame say nothing about load
   gov.t += ms / 1000; gov.sum += ms; gov.n++; if (ms > GOV_MISS) gov.miss = (gov.miss || 0) + 1;
@@ -17175,36 +17174,18 @@ function gpuFrame() {
 // up for the bloom and the focus blur, and one layer comes back (bloom, tilt bands, coloured firelight,
 // embers, the wyrm's flame). Haze, refraction, the lens split and relief light need the whole frame and
 // are left out there. The copy back is cheap in Safari (about 1-2 ms).
-const GPU_SPLIT_MS = 3, GPU_UP_N = 20, GPU_SPLIT_KEY = 'swordDragonSplit'; // the trial's verdict, per device
+const GPU_SPLIT_MS = 3, GPU_UP_N = 20, GPU_SPLIT_KEY = 'swordDragonSplit2'; // the verdict, per device
 function gpuUpNote(ms, px) {
   if (gpu.splitSet || state !== 'play' || !(ms < 400)) return;
   gpu.upS = (gpu.upS || 0) + ms / (px / 1e6); gpu.upN = (gpu.upN || 0) + 1;
   if (gpu.upN < GPU_UP_N) return;
   gpu.upM = gpu.upS / gpu.upN; gpu.splitSet = true;
-  if (gpu.upM > GPU_SPLIT_MS) gpu.trial = { ph: 0, n: 0, sum: [0, 0] }; // a slow upload: time both paths and keep the quicker
-}
-// The trial: GPU_TRIAL_N frames of play on the full path, then as many on the split path (after a few to
-// settle); the split stays only if its frames are at least a tenth shorter.
-const GPU_TRIAL_N = 45;
-function gpuTrialFrame(ms) {
-  const T = gpu.trial; if (!T || state !== 'play' || !(ms > 3 && ms < 120) || !gpuOn()) return;
-  if (++T.n <= 5) return;
-  T.sum[T.ph] += ms;
-  if (T.n < GPU_TRIAL_N + 5) return;
-  if (T.ph === 0) { T.ph = 1; T.n = 0; gpu.split = true; return; }
-  const full = T.sum[0] / GPU_TRIAL_N, split = T.sum[1] / GPU_TRIAL_N;
-  gpu.split = split < full * 0.9; gpu.trialMs = [full, split]; gpu.trial = null;
+  // Safari on a Mac (#bench): the split path was quicker at every rung (HIGH 54 → 21 ms, LEAN 21 → 17), so a slow upload switches at once
+  gpu.split = gpu.upM > GPU_SPLIT_MS;
   try { localStorage.setItem(GPU_SPLIT_KEY, gpu.split ? '1' : '0'); } catch (e) {}
-  try { gpuBtnSync(); } catch (e) {}
+  if (gpu.split) { try { gpuBtnSync(); } catch (e) {} }
 }
-update = (function (orig) {
-  let prev = 0;
-  return function (now) {
-    if (gpu.trial && prev && typeof now === 'number') { try { gpuTrialFrame(now - prev); } catch (e) { gpu.trial = null; } }
-    if (typeof now === 'number') prev = now;
-    return orig.apply(this, arguments);
-  };
-})(update);
+
 function gpuFrameSplit() {
   const gl = gpu.gl, cw = canvas.width, ch = canvas.height;
   if (gl.isContextLost()) { gpuLose('context lost'); return false; }
@@ -17925,7 +17906,7 @@ drawCorpse = (function (orig) {
 updateFx = (function (orig) { return function (dt) { orig(dt); try { if (state === 'play') wfxStep(dt); } catch (e) {} }; })(updateFx);
 
 // ---------- which renderer is drawing: shown and switchable from the pause screen ----------
-const GPU_PREF = 'swordDragonGpu', GAME_BUILD = 'v17'; // GAME_BUILD: shown on the renderer badges, so a player can tell a cached old copy from the new one
+const GPU_PREF = 'swordDragonGpu', GAME_BUILD = 'v18'; // GAME_BUILD: shown on the renderer badges, so a player can tell a cached old copy from the new one
 function gpuPref() { try { return typeof localStorage === 'undefined' || localStorage.getItem(GPU_PREF) !== 'off'; } catch (e) { return true; } }
 function gpuWhy() {
   if (!gpu.ok) return 'no WebGL2 here' + (gpu.why ? ' (' + gpu.why + ')' : '');
@@ -18419,7 +18400,7 @@ function benchStats(a) {
   return { avg, p50: s[Math.floor(n * 0.5)] || 0, p95: s[Math.floor(n * 0.95)] || 0, over: a.filter(x => x > 17.5).length / n };
 }
 function benchSet(gl, lv) {
-  gpu.off = gpu.dead = !gl; gpuLadder(!!gl); gpu.split = gl === 2; gpu.splitSet = true; gpu.trial = null;
+  gpu.off = gpu.dead = !gl; gpuLadder(!!gl); gpu.split = gl === 2; gpu.splitSet = true;
   gov.mode = 'bench'; govSet(lv, 'bench'); resizeCanvas();
 }
 function benchRun() {
@@ -18491,7 +18472,7 @@ function benchRun() {
     state = st0; update = upd; requestAnimationFrame(update);
     rows.push.apply(rows, lines);
     gpu.off = keep.off; gpu.dead = keep.dead; gpu.split = keep.split; gpu.splitSet = keep.splitSet; gpuLadder(!gpu.dead); gov.mode = keep.mode; govSet(keep.lv, 'bench'); resizeCanvas();
-    say(table() + '\n\n' + (gpu.upM ? 'this browser sends a frame to the graphics chip at ' + gpu.upM.toFixed(1) + ' ms per million pixels' + (gpu.trialMs ? '; in play the full path ran ' + gpu.trialMs[0].toFixed(1) + ' ms a frame, the split ' + gpu.trialMs[1].toFixed(1) : '') + ': it plays on the ' + (keep.split ? 'split' : 'full') + ' GPU path\n' : '') + 'ms per frame. world = drawing the scene; post = bloom, tilt, light (GPU: up = sending the frame to the\ngraphics chip, a quarter-size copy when split; copy = bringing the result back); rest = the browser\'s own work and waiting on the graphics chip.\nDone: nothing was saved. Reload without #bench to play.');
+    say(table() + '\n\n' + (gpu.upM ? 'this browser sends a frame to the graphics chip at ' + gpu.upM.toFixed(1) + ' ms per million pixels: it plays on the ' + (keep.split ? 'split' : 'full') + ' GPU path\n' : '') + 'ms per frame. world = drawing the scene; post = bloom, tilt, light (GPU: up = sending the frame to the\ngraphics chip, a quarter-size copy when split; copy = bringing the result back); rest = the browser\'s own work and waiting on the graphics chip.\nDone: nothing was saved. Reload without #bench to play.');
     try { console.log('[bench]\n' + table()); } catch (e) {}
     state = 'paused';
   })();

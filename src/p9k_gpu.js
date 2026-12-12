@@ -300,36 +300,18 @@ function gpuFrame() {
 // up for the bloom and the focus blur, and one layer comes back (bloom, tilt bands, coloured firelight,
 // embers, the wyrm's flame). Haze, refraction, the lens split and relief light need the whole frame and
 // are left out there. The copy back is cheap in Safari (about 1-2 ms).
-const GPU_SPLIT_MS = 3, GPU_UP_N = 20, GPU_SPLIT_KEY = 'swordDragonSplit'; // the trial's verdict, per device
+const GPU_SPLIT_MS = 3, GPU_UP_N = 20, GPU_SPLIT_KEY = 'swordDragonSplit2'; // the verdict, per device
 function gpuUpNote(ms, px) {
   if (gpu.splitSet || state !== 'play' || !(ms < 400)) return;
   gpu.upS = (gpu.upS || 0) + ms / (px / 1e6); gpu.upN = (gpu.upN || 0) + 1;
   if (gpu.upN < GPU_UP_N) return;
   gpu.upM = gpu.upS / gpu.upN; gpu.splitSet = true;
-  if (gpu.upM > GPU_SPLIT_MS) gpu.trial = { ph: 0, n: 0, sum: [0, 0] }; // a slow upload: time both paths and keep the quicker
-}
-// The trial: GPU_TRIAL_N frames of play on the full path, then as many on the split path (after a few to
-// settle); the split stays only if its frames are at least a tenth shorter.
-const GPU_TRIAL_N = 45;
-function gpuTrialFrame(ms) {
-  const T = gpu.trial; if (!T || state !== 'play' || !(ms > 3 && ms < 120) || !gpuOn()) return;
-  if (++T.n <= 5) return;
-  T.sum[T.ph] += ms;
-  if (T.n < GPU_TRIAL_N + 5) return;
-  if (T.ph === 0) { T.ph = 1; T.n = 0; gpu.split = true; return; }
-  const full = T.sum[0] / GPU_TRIAL_N, split = T.sum[1] / GPU_TRIAL_N;
-  gpu.split = split < full * 0.9; gpu.trialMs = [full, split]; gpu.trial = null;
+  // Safari on a Mac (#bench): the split path was quicker at every rung (HIGH 54 → 21 ms, LEAN 21 → 17), so a slow upload switches at once
+  gpu.split = gpu.upM > GPU_SPLIT_MS;
   try { localStorage.setItem(GPU_SPLIT_KEY, gpu.split ? '1' : '0'); } catch (e) {}
-  try { gpuBtnSync(); } catch (e) {}
+  if (gpu.split) { try { gpuBtnSync(); } catch (e) {} }
 }
-update = (function (orig) {
-  let prev = 0;
-  return function (now) {
-    if (gpu.trial && prev && typeof now === 'number') { try { gpuTrialFrame(now - prev); } catch (e) { gpu.trial = null; } }
-    if (typeof now === 'number') prev = now;
-    return orig.apply(this, arguments);
-  };
-})(update);
+
 function gpuFrameSplit() {
   const gl = gpu.gl, cw = canvas.width, ch = canvas.height;
   if (gl.isContextLost()) { gpuLose('context lost'); return false; }

@@ -16,7 +16,7 @@ function benchStats(a) {
   return { avg, p50: s[Math.floor(n * 0.5)] || 0, p95: s[Math.floor(n * 0.95)] || 0, over: a.filter(x => x > 17.5).length / n };
 }
 function benchSet(gl, lv) {
-  gpu.off = gpu.dead = !gl; gpuLadder(!!gl); gpu.split = gl === 2; gpu.splitSet = true; gpu.trial = null;
+  gpu.off = gpu.dead = !gl; gpuLadder(!!gl); gpu.split = gl === 2; gpu.splitSet = true;
   gov.mode = 'bench'; govSet(lv, 'bench'); resizeCanvas();
 }
 function benchRun() {
@@ -88,7 +88,7 @@ function benchRun() {
     state = st0; update = upd; requestAnimationFrame(update);
     rows.push.apply(rows, lines);
     gpu.off = keep.off; gpu.dead = keep.dead; gpu.split = keep.split; gpu.splitSet = keep.splitSet; gpuLadder(!gpu.dead); gov.mode = keep.mode; govSet(keep.lv, 'bench'); resizeCanvas();
-    say(table() + '\n\n' + (gpu.upM ? 'this browser sends a frame to the graphics chip at ' + gpu.upM.toFixed(1) + ' ms per million pixels' + (gpu.trialMs ? '; in play the full path ran ' + gpu.trialMs[0].toFixed(1) + ' ms a frame, the split ' + gpu.trialMs[1].toFixed(1) : '') + ': it plays on the ' + (keep.split ? 'split' : 'full') + ' GPU path\n' : '') + 'ms per frame. world = drawing the scene; post = bloom, tilt, light (GPU: up = sending the frame to the\ngraphics chip, a quarter-size copy when split; copy = bringing the result back); rest = the browser\'s own work and waiting on the graphics chip.\nDone: nothing was saved. Reload without #bench to play.');
+    say(table() + '\n\n' + (gpu.upM ? 'this browser sends a frame to the graphics chip at ' + gpu.upM.toFixed(1) + ' ms per million pixels: it plays on the ' + (keep.split ? 'split' : 'full') + ' GPU path\n' : '') + 'ms per frame. world = drawing the scene; post = bloom, tilt, light (GPU: up = sending the frame to the\ngraphics chip, a quarter-size copy when split; copy = bringing the result back); rest = the browser\'s own work and waiting on the graphics chip.\nDone: nothing was saved. Reload without #bench to play.');
     try { console.log('[bench]\n' + table()); } catch (e) {}
     state = 'paused';
   })();

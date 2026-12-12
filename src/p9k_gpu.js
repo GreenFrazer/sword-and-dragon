@@ -148,7 +148,24 @@ void main() {
   else if (uMode < 2.5) o = vec4(gg, A);                        // both, into a texture for the composite
   else { vec2 dir = ws > 0.0 ? ds / ws : vec2(0.0); o = vec4(dir * 0.5 + 0.5, min(1.0, ws), 1.0); } // where the light comes from, and how much
 }`;
+  // The split composite (gpu.split): a layer laid over the canvas frame, which keeps its own lighting.
+  // Premultiplied: the tilt band's blurred copy covers by its strength, the bloom and the firelight add
+  // (with alpha at their brightest channel, so over the frame they act like the canvas bloom's screen).
+  const OVER = HEAD + `uniform sampler2D uB, uT, uLt; uniform vec2 uR; uniform float uBloom, uGlow; uniform vec3 uTilt;
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, uR.y - gl_FragCoord.y), uv = p / uR;
+  vec3 c = vec3(0.0); float a = 0.0;
+  if (uTilt.z > 0.0) {
+    float bh = uTilt.x, y = min(p.y, uR.y - p.y);
+    if (y < bh) { float t = y / bh; a = t < 0.45 ? mix(uTilt.y, 0.55, t / 0.45) : mix(0.55, 0.0, (t - 0.45) / 0.55); c = texture(uT, uv).rgb * a; }
+  }
+  if (uBloom > 0.0) c += uBloom * texture(uB, uv).rgb;
+  if (uGlow > 0.0) c += texture(uLt, uv).rgb;
+  c = min(c, 1.0);
+  o = vec4(c, max(a, max(c.r, max(c.g, c.b))));
+}`;
   try {
+    gpu.pOver = prog(OVER);
     gpu.pDown = prog(DOWN); gpu.pBlur = prog(BLUR); gpu.pFinal = prog(FINAL); gpu.pLight = prog(LIGHT);
   } catch (e) { gpu.why = 'shader: ' + (e && e.message || e); return false; }
   gpu.vao = gl.createVertexArray();
@@ -177,7 +194,7 @@ function gpuTexParams() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 }
-function gpuUnit(i, name) { const gl = gpu.gl; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gpu.tex[name].t); }
+function gpuUnit(i, name) { const gl = gpu.gl; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, name && gpu.tex[name] ? gpu.tex[name].t : null); }
 function gpuDraw(P, target, w, h) {
   const gl = gpu.gl;
   gl.bindFramebuffer(gl.FRAMEBUFFER, target ? gpu.fbo[target] : null); gl.viewport(0, 0, w, h);
@@ -238,8 +255,9 @@ function gpuFrame() {
   if (!F) F = gpu.tex.frame = { t: gl.createTexture(), w: 0, h: 0 };
   const pt0 = gpuProf ? performance.now() : 0;
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, F.t);
+  const ut0 = performance.now();
   if (F.w !== cw || F.h !== ch) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); gpuTexParams(); F.w = cw; F.h = ch; }
-  else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+  else { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, canvas); gpuUpNote(performance.now() - ut0, cw * ch); }
   if (gpuProf) gpuProf.up += performance.now() - pt0;
   const w4 = Math.max(2, cw >> 2), h4 = Math.max(2, ch >> 2), w8 = Math.max(2, cw >> 3), h8 = Math.max(2, ch >> 3);
   if (P.bloom) { gpuTarget('b4', w4, h4); gpuTarget('b4t', w4, h4); gpuDown('frame', 'b4', true, lit); gpuBlur('b4', 'b4t'); }
@@ -274,6 +292,83 @@ function gpuFrame() {
   gpu.frames++;
   return true;
 }
+// ---- the split path ----
+// Safari hands a drawn 2D canvas to WebGL by reading it back to the processor: about 9 ms per million
+// pixels (Chrome: under 1), so the full path cost a Mac 17-41 ms a frame. The full path times its own
+// upload over GPU_UP_N frames of play, and above GPU_SPLIT_MS per million pixels switches to the split
+// path for the session: the canvas keeps the scene and its own darkness, only a quarter-size copy goes
+// up for the bloom and the focus blur, and one layer comes back (bloom, tilt bands, coloured firelight,
+// embers, the wyrm's flame). Haze, refraction, the lens split and relief light need the whole frame and
+// are left out there. The copy back is cheap in Safari (about 1-2 ms).
+const GPU_SPLIT_MS = 3, GPU_UP_N = 30;
+function gpuUpNote(ms, px) {
+  if (gpu.splitSet || state !== 'play' || !(ms < 400)) return;
+  gpu.upS = (gpu.upS || 0) + ms / (px / 1e6); gpu.upN = (gpu.upN || 0) + 1;
+  if (gpu.upN < GPU_UP_N) return;
+  gpu.upM = gpu.upS / gpu.upN; gpu.splitSet = true;
+  if (gpu.upM > GPU_SPLIT_MS) gpu.trial = { ph: 0, n: 0, sum: [0, 0] }; // a slow upload: time both paths and keep the quicker
+}
+// The trial: GPU_TRIAL_N frames of play on the full path, then as many on the split path (after a few to
+// settle); the split stays only if its frames are at least a tenth shorter.
+const GPU_TRIAL_N = 45;
+function gpuTrialFrame(ms) {
+  const T = gpu.trial; if (!T || state !== 'play' || !(ms > 3 && ms < 120) || !gpuOn()) return;
+  if (++T.n <= 5) return;
+  T.sum[T.ph] += ms;
+  if (T.n < GPU_TRIAL_N + 5) return;
+  if (T.ph === 0) { T.ph = 1; T.n = 0; gpu.split = true; return; }
+  const full = T.sum[0] / GPU_TRIAL_N, split = T.sum[1] / GPU_TRIAL_N;
+  gpu.split = split < full * 0.9; gpu.trialMs = [full, split]; gpu.trial = null;
+  try { gpuBtnSync(); } catch (e) {}
+}
+update = (function (orig) {
+  let prev = 0;
+  return function (now) {
+    if (gpu.trial && prev && typeof now === 'number') { try { gpuTrialFrame(now - prev); } catch (e) { gpu.trial = null; } }
+    if (typeof now === 'number') prev = now;
+    return orig.apply(this, arguments);
+  };
+})(update);
+function gpuFrameSplit() {
+  const gl = gpu.gl, cw = canvas.width, ch = canvas.height;
+  if (gl.isContextLost()) { gpuLose('context lost'); return false; }
+  gl.bindVertexArray(gpu.vao);
+  const P = gpuParams(), D = gpu.sl; gpu.sl = null;
+  const glow = !!(D && D.glow > 0);
+  if (!glow && !P.bloom && !P.tilt && !gpuFireDue()) return true;
+  if (gpu.cv.width !== cw || gpu.cv.height !== ch) { gpu.cv.width = cw; gpu.cv.height = ch; }
+  const w4 = Math.max(2, cw >> 2), h4 = Math.max(2, ch >> 2), w8 = Math.max(2, cw >> 3), h8 = Math.max(2, ch >> 3);
+  if (P.bloom || P.tilt) {
+    const pt0 = gpuProf ? performance.now() : 0;
+    let S = gpu.small; if (!S) { S = gpu.small = document.createElement('canvas'); gpu.sctx = S.getContext('2d'); }
+    if (S.width !== w4 || S.height !== h4) { S.width = w4; S.height = h4; }
+    const sx = gpu.sctx; sx.globalCompositeOperation = 'copy'; sx.imageSmoothingEnabled = true; try { sx.imageSmoothingQuality = 'medium'; } catch (e) {}
+    sx.drawImage(canvas, 0, 0, w4, h4);
+    gpuTarget('q4', w4, h4); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, gpu.tex.q4.t);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, S);
+    if (gpuProf) gpuProf.up += performance.now() - pt0;
+    if (P.bloom) { gpuTarget('b4', w4, h4); gpuTarget('b4t', w4, h4); gpuDown('q4', 'b4', true, null); gpuBlur('b4', 'b4t'); }
+    if (P.tilt) { gpuTarget('d8', w8, h8); gpuTarget('d8t', w8, h8); gpuDown('q4', 'd8', false, null); gpuBlur('d8', 'd8t'); gpuBlur('d8', 'd8t'); }
+  }
+  if (glow) gpuLightTex(D);
+  const Q = gpu.pOver, u = Q.u;
+  gl.useProgram(Q.p);
+  gpuUnit(0, P.bloom ? 'b4' : 'q4' in gpu.tex ? 'q4' : glow ? 'lt' : null); gl.uniform1i(u.uB, 0);
+  gpuUnit(1, P.tilt ? 'd8' : P.bloom ? 'b4' : glow ? 'lt' : null); gl.uniform1i(u.uT, 1);
+  gpuUnit(2, glow ? 'lt' : P.bloom ? 'b4' : P.tilt ? 'd8' : null); gl.uniform1i(u.uLt, 2);
+  gl.uniform2f(u.uR, cw, ch); gl.uniform1f(u.uBloom, P.bloom ? P.bloom * 0.85 : 0); gl.uniform1f(u.uGlow, glow ? 1 : 0);
+  gl.uniform3f(u.uTilt, P.tilt ? P.tilt.bh : 0, P.tilt ? P.tilt.str : 0, P.tilt ? 1 : 0);
+  gl.disable(gl.BLEND);
+  if (P.bloom || P.tilt || glow) gpuDraw(Q, null, cw, ch);
+  else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cw, ch); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+  gpuFire();
+  const pt1 = gpuProf ? performance.now() : 0;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(gpu.cv, 0, 0); ctx.restore();
+  if (gpuProf) { gpuProf.cp += performance.now() - pt1; gpuProf.n++; }
+  gpu.frames++;
+  return true;
+}
 // ---- the light map (called from lightingPass() in p6_fx.js, inside the dusk wrapper's colours) ----
 const GPU_LIGHTS = 64, GPU_GLOW = 0.5, GPU_RELIEF = 1;
 var gpuHex = {};
@@ -303,6 +398,10 @@ function gpuLight(dark, nightCol) {
     for (let j = 0; j < n; j++) { const q = gpuLs[j]; L[j * 4] = q.sx; L[j * 4 + 1] = q.sy; L[j * 4 + 2] = q.rr; L[j * 4 + 3] = q.i; C[j * 4] = q.c[0]; C[j * 4 + 1] = q.c[1]; C[j * 4 + 2] = q.c[2]; C[j * 4 + 3] = q.g; }
     const glow = GPU_GLOW * Math.min(1, dark / 0.45);
     let any = false; for (let j = 0; j < n; j++) if (gpuLs[j].g > 0.05) { any = true; break; }
+    if (gpu.split) { // the canvas draws the dark; the coloured glow rides the split layer
+      gpu.sl = any && glow > 0.02 ? { n, lw, lh, dark, col: [nightCol[0] / 255, nightCol[1] / 255, nightCol[2] / 255], glow, relief: 0 } : null;
+      gpu.lights = n; return false;
+    }
     // Usually the light map is only recorded here and laid on in the composite (bloomPass), so the
     // canvas reads the GPU back once a frame; the sky layer (fog, rain, grade, the herald's marker)
     // waits and is drawn over the composite, unlit, as the canvas has it. Under a blood moon the moon itself
@@ -362,7 +461,7 @@ bloomPass = (function (orig) {
   return function () {
     let r;
     if (gpuOn()) {
-      try { if (gpuFrame()) { gpuSkyLate(); gpuOverlay(); return; } } catch (e) { gpuLose('frame threw: ' + (e && e.message || e)); }
+      try { if (gpu.split ? gpuFrameSplit() : gpuFrame()) { gpuSkyLate(); gpuOverlay(); return; } } catch (e) { gpuLose('frame threw: ' + (e && e.message || e)); }
     }
     gpu.dl = null; r = orig.apply(this, arguments); gpuSkyLate(); return r;
   };

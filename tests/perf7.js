@@ -154,6 +154,8 @@ run('__sky=0;__ds=drawSkyLayer;drawSkyLayer=function(){__sky++;return __ds.apply
 ok(run('__sky') === 1, 'without the GPU the sky layer is drawn once, in place');
 run('__st=state;state="play";spawnBurst(camCX(),camCY(),"#ff9a3c",12,"spark");fires=[{x:camCX(),y:camCY(),life:20,maxLife:20,tick:1}];embStep(0.05);fires=[];state=__st');
 ok(!run('embOn()') && run('emb.n') === 0 && !run('emb.ok'), 'without the GPU no embers are made and the canvas sparks are untouched');
+{ const r = run('(()=>{const st=state, md=gov.mode; state="play"; gov.mode="auto"; govSet(0,"t"); gov.hold=0; gov.check=null; gov.capT=null; gov.upAt=-1; gov.sum=0; gov.n=0; gov.miss=0; gov.log=[]; for (let i=0;i<200;i++) govFrame(i%4===3?30:16); const r=gov.log.filter(l=>/^slow/.test(l.why)).length; govSet(0,"t"); gov.mode=md; state=st; return r;})()');
+  ok(r > 0, 'the Governor steps down when a quarter of frames miss although the mean (19.5 ms) is under its limit (' + r + ' steps)'); }
 ok(run('GOV_GPU.map(l => l.parts || 0).join()') === '1,0.7,0.45,0.35,0' && run('GOV_GPU.map(l => l.relief || 0).join()') === '1,1,0,0,0', 'embers and relief light scale down the GPU rungs (LEAN keeps the GPU at 1×) and stop on LOW');
 // the wyrm unleashed: motion is worked out on both renderers, the flame falls back to the canvas, the renderer line says why
 run(`__st=state;state='play';__w=enemies.find(e=>e.type==='dragon')||(spawnEnemy('dragon'),enemies.find(e=>e.type==='dragon'));__w.aiState='breath_telegraph';__w._mt=null;

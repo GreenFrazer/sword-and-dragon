@@ -16,7 +16,7 @@ const GOV_LV = [
   { n: 'LEAN', dpr: 1.5, haze: 0, refract: 0, lens: 0, tilt: 0, bloom: 2 },
   { n: 'LOW', dpr: 1, haze: 0, refract: 0, lens: 0, tilt: 0, bloom: 0 },
 ];
-const GOV_KEY = 'swordDragonGov', GOV_WIN = 1.5, GOV_SLOW = 20.5, GOV_FAST = 17.5, GOV_UP_AFTER = 6, GOV_RELAPSE = 12;
+const GOV_MISS = 25, GOV_KEY = 'swordDragonGov', GOV_WIN = 1.5, GOV_SLOW = 20.5, GOV_FAST = 17.5, GOV_UP_AFTER = 6, GOV_RELAPSE = 12;
 var gov = null; // { mode, lv, ceil, win[], sum, slowN, fastN, last, upAt, prevM, check, hold, log }
 function govInit() {
   if (gov) return gov;
@@ -109,8 +109,10 @@ function govFrame(ms) {
   if (gov.mode !== 'auto' || state !== 'play') return;
   if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return;
   if (!(ms > 3 && ms < 120)) return; // hitches, tab switches and the first frame say nothing about load
-  gov.t += ms / 1000; gov.sum += ms; gov.n++;
-  if (gov.sum >= GOV_WIN * 1000) { const m = gov.sum / gov.n; gov.sum = 0; gov.n = 0; govJudge(m); }
+  gov.t += ms / 1000; gov.sum += ms; gov.n++; if (ms > GOV_MISS) gov.miss = (gov.miss || 0) + 1;
+  // A window is judged by its mean interval stretched by the share of missed frames: Chrome on a Mac held
+  // a 17 ms median at HIGH while 44% of frames took 33 ms, a stutter the plain mean (24) barely showed.
+  if (gov.sum >= GOV_WIN * 1000) { const m = gov.sum / gov.n * (1 + (gov.miss || 0) / gov.n); gov.sum = 0; gov.n = 0; gov.miss = 0; govJudge(m); }
 }
 update = (function (orig) {
   var prev = 0;

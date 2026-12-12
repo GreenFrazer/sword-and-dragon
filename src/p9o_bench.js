@@ -16,7 +16,7 @@ function benchStats(a) {
   return { avg, p50: s[Math.floor(n * 0.5)] || 0, p95: s[Math.floor(n * 0.95)] || 0, over: a.filter(x => x > 17.5).length / n };
 }
 function benchSet(gl, lv) {
-  gpu.off = gpu.dead = !gl; gpuLadder(!!gl);
+  gpu.off = gpu.dead = !gl; gpuLadder(!!gl); gpu.split = gl === 2; gpu.splitSet = true; gpu.trial = null;
   gov.mode = 'bench'; govSet(lv, 'bench'); resizeCanvas();
 }
 function benchRun() {
@@ -25,14 +25,14 @@ function benchRun() {
   document.body.appendChild(out);
   const say = t => { out.textContent = t; };
   const ua = navigator.userAgent, br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /Firefox\//.test(ua) ? 'Firefox' : 'browser';
-  const keep = { off: gpu.off, dead: gpu.dead, mode: gov.mode, lv: gov.lv };
+  const keep = { off: gpu.off, dead: gpu.dead, mode: gov.mode, lv: gov.lv, split: gpu.split, splitSet: gpu.splitSet };
   const plan = [];
-  if (gpu.ok) for (let i = 0; i < 4; i++) plan.push([1, i]);
+  if (gpu.ok) { for (let i = 0; i < 4; i++) plan.push([1, i]); for (let i = 0; i < 4; i++) plan.push([2, i]); }
   plan.push([0, 0], [0, 3], [0, 4]);
   const head = [br + ' · window ' + innerWidth + '×' + innerHeight + ' · devicePixelRatio ' + devicePixelRatio + ' · WebGL2 ' + (gpu.ok ? 'yes' : 'no (' + (gpu.why || '?') + ')')];
   const rows = [];
   let refresh = 0;
-  const table = () => head.concat(['', 'renderer  rung   canvas      avg   p50   p95  >17ms |  sim world  post (up  copy)  hud  rest'], rows).join('\n');
+  const table = () => head.concat(['', 'renderer   rung   canvas      avg   p50   p95  >17ms |  sim world  post (up  copy)  hud  rest'], rows).join('\n');
   const wait = ms => new Promise(r => setTimeout(r, ms));
   (async () => {
     say(head[0] + '\n\nmeasuring the display…');
@@ -43,7 +43,7 @@ function benchRun() {
     startWave(3); await wait(2500);
     for (const [g, lv] of plan) {
       benchSet(g, lv); player.invuln = 1e9; player.hp = player.maxHp; introT = 0;
-      say(table() + '\n\nmeasuring ' + (g ? 'GPU ' : 'canvas ') + GOV_LV[lv].n + '…');
+      say(table() + '\n\nmeasuring ' + (g === 2 ? 'GPU split ' : g ? 'GPU ' : 'canvas ') + GOV_LV[lv].n + '…');
       await wait(900);
       const cur = { sim: 0, world: 0, post: 0, hud: 0, busy: 0 }, iv = [];
       bench = { cur, iv }; gpuProf = { up: 0, cp: 0, n: 0 };
@@ -51,7 +51,7 @@ function benchRun() {
       const n = Math.max(1, iv.length), st = benchStats(iv), pr = gpuProf; bench = null; gpuProf = null;
       const f = x => (x / n).toFixed(1).padStart(5);
       const rest = st.avg - cur.busy / n;
-      rows.push((g ? 'GPU     ' : 'canvas  ') + '  ' + GOV_LV[lv].n.padEnd(5) + '  ' + (canvas.width + '×' + canvas.height).padEnd(10) +
+      rows.push((g === 2 ? 'GPU split' : g ? 'GPU      ' : 'canvas   ') + '  ' + GOV_LV[lv].n.padEnd(5) + '  ' + (canvas.width + '×' + canvas.height).padEnd(10) +
         st.avg.toFixed(1).padStart(5) + st.p50.toFixed(1).padStart(6) + st.p95.toFixed(1).padStart(6) + (Math.round(st.over * 100) + '%').padStart(6) + ' |' +
         f(cur.sim) + f(cur.world - cur.post) + f(cur.post) + (g ? ' (' + (pr.up / n).toFixed(1).padStart(4) + (pr.cp / n).toFixed(1).padStart(5) + ')' : '   ·    · ') + f(cur.hud) + rest.toFixed(1).padStart(6));
     }
@@ -83,8 +83,8 @@ function benchRun() {
       lines.push('', 'GPU LEAN ' + canvas.width + '×' + canvas.height + ', frame already drawn: sending it to the graphics chip ' + (up / 8).toFixed(1) + ' ms, bringing it back ' + (cp / 8).toFixed(1) + ' ms'); }
     state = st0; update = upd; requestAnimationFrame(update);
     rows.push.apply(rows, lines);
-    gpu.off = keep.off; gpu.dead = keep.dead; gpuLadder(!gpu.dead); gov.mode = keep.mode; govSet(keep.lv, 'bench'); resizeCanvas();
-    say(table() + '\n\nms per frame. world = drawing the scene; post = bloom, tilt, light (GPU: up = sending the frame to the\ngraphics chip, copy = bringing it back); rest = the browser\'s own work and waiting on the graphics chip.\nDone: nothing was saved. Reload without #bench to play.');
+    gpu.off = keep.off; gpu.dead = keep.dead; gpu.split = keep.split; gpu.splitSet = keep.splitSet; gpuLadder(!gpu.dead); gov.mode = keep.mode; govSet(keep.lv, 'bench'); resizeCanvas();
+    say(table() + '\n\n' + (gpu.upM ? 'this browser sends a frame to the graphics chip at ' + gpu.upM.toFixed(1) + ' ms per million pixels' + (gpu.trialMs ? '; in play the full path ran ' + gpu.trialMs[0].toFixed(1) + ' ms a frame, the split ' + gpu.trialMs[1].toFixed(1) : '') + ': it plays on the ' + (keep.split ? 'split' : 'full') + ' GPU path\n' : '') + 'ms per frame. world = drawing the scene; post = bloom, tilt, light (GPU: up = sending the frame to the\ngraphics chip, a quarter-size copy when split; copy = bringing the result back); rest = the browser\'s own work and waiting on the graphics chip.\nDone: nothing was saved. Reload without #bench to play.');
     try { console.log('[bench]\n' + table()); } catch (e) {}
     state = 'paused';
   })();

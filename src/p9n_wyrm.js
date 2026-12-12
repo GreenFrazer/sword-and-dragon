@@ -283,7 +283,7 @@ function gpuBtnSync() {
   b.title = on ? 'Drawing with WebGL2: shader flame, embers, coloured light. Tap to compare with the canvas.' : 'Canvas: ' + why + '. Tap to switch.';
   b.setAttribute('aria-label', b.textContent);
   const bad = [emb.ok || !gpu.why || gpu.why.indexOf('embers') < 0 ? '' : 'embers failed', wfx.why ? 'flame failed' : ''].filter(Boolean).join(', ');
-  const head = on ? '✦ DRAWN ON THE GPU' : '▢ DRAWN ON THE CANVAS', sub = on ? 'WebGL2 · ' + govLevel().n + (bad ? ' · ' + bad : '') : why;
+  const head = on ? '✦ DRAWN ON THE GPU' : '▢ DRAWN ON THE CANVAS', sub = on ? (gpu.split ? 'WebGL2, split for this browser · ' : 'WebGL2 · ') + govLevel().n + (bad ? ' · ' + bad : '') : why;
   for (const id of ['gpu-badge', 'gpu-tag']) { const e = $(id); if (!e) continue;
     e.className = on ? 'gpu-on' : 'gpu-off';
     e.innerHTML = '<b>' + head + '</b><span>' + sub + ' · ' + GAME_BUILD + '</span>'; }

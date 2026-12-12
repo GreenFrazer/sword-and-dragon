@@ -12,6 +12,7 @@
 // on the GPU at 2×, 1.5× and 1.25× density; LEAN keeps the GPU (bloom, tilt, light, embers) at 1×,
 // phone-sized on a big screen; LOW is the canvas rung, so a device whose GPU upload is the slow
 // part still ends somewhere smooth. All local, no network, no files.
+var gpuProf = null; // set to {up, cp, n} by the #bench page to time the upload and the copy back
 var gpu = { ok: false, dead: false, gl: null, cv: null, frames: 0, why: '' };
 const GPU_FX = { bloom: 0.34, hazeMax: 4, ringMax: 4 };
 
@@ -235,9 +236,11 @@ function gpuFrame() {
   // the frame, uploaded into one texture that is reused while the size holds
   let F = gpu.tex.frame;
   if (!F) F = gpu.tex.frame = { t: gl.createTexture(), w: 0, h: 0 };
+  const pt0 = gpuProf ? performance.now() : 0;
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, F.t);
   if (F.w !== cw || F.h !== ch) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); gpuTexParams(); F.w = cw; F.h = ch; }
   else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+  if (gpuProf) gpuProf.up += performance.now() - pt0;
   const w4 = Math.max(2, cw >> 2), h4 = Math.max(2, ch >> 2), w8 = Math.max(2, cw >> 3), h8 = Math.max(2, ch >> 3);
   if (P.bloom) { gpuTarget('b4', w4, h4); gpuTarget('b4t', w4, h4); gpuDown('frame', 'b4', true, lit); gpuBlur('b4', 'b4t'); }
   if (P.tilt) { gpuTarget('d4', w4, h4); gpuTarget('d8', w8, h8); gpuTarget('d8t', w8, h8); gpuDown('frame', 'd4', false, lit); gpuDown('d4', 'd8', false); gpuBlur('d8', 'd8t'); gpuBlur('d8', 'd8t'); }
@@ -264,8 +267,10 @@ function gpuFrame() {
   gpuDraw(Q, null, cw, ch);
   gpu.late = !!gpu.sky && typeof wfxBreathing === 'function' && wfxBreathing(); // a breath at night goes on after the grade (gpuOverlay)
   if (!gpu.late) gpuFire(); // otherwise fire goes into the composite: one copy back a frame
+  const pt1 = gpuProf ? performance.now() : 0;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'copy';
   ctx.drawImage(gpu.cv, 0, 0); ctx.restore();
+  if (gpuProf) { gpuProf.cp += performance.now() - pt1; gpuProf.n++; }
   gpu.frames++;
   return true;
 }

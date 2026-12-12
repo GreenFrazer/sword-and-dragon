@@ -155,6 +155,13 @@ ok(run('__sky') === 1, 'without the GPU the sky layer is drawn once, in place');
 run('__st=state;state="play";spawnBurst(camCX(),camCY(),"#ff9a3c",12,"spark");fires=[{x:camCX(),y:camCY(),life:20,maxLife:20,tick:1}];embStep(0.05);fires=[];state=__st');
 ok(!run('embOn()') && run('emb.n') === 0 && !run('emb.ok'), 'without the GPU no embers are made and the canvas sparks are untouched');
 ok(run('GOV_GPU.map(l => l.parts || 0).join()') === '1,0.7,0.45,0,0' && run('GOV_GPU.map(l => l.relief || 0).join()') === '1,1,0,0,0', 'embers and relief light scale down the GPU rungs and stop on the canvas ones');
+// the wyrm unleashed: motion is worked out on both renderers, the flame falls back to the canvas, the renderer line says why
+run(`__st=state;state='play';__w=enemies.find(e=>e.type==='dragon')||(spawnEnemy('dragon'),enemies.find(e=>e.type==='dragon'));__w.aiState='breath_telegraph';__w._mt=null;
+for(let i=0;i<40;i++){time+=1/60;wyrmMotion(__w);updateFx(1/60);} __r1=__w._pose.rear; __w.aiState='breath_fire'; for(let i=0;i<20;i++){time+=1/60;wyrmMotion(__w);updateFx(1/60);} __l1=__w._pose.lunge; __b=__w._brT;
+__ok=true; try{ drawDragon(__w); }catch(e){ __ok=String(e); } __w.aiState='chase'; for(let i=0;i<30;i++){time+=1/60;updateFx(1/60);} __b2=__w._brT; state=__st;`);
+ok(run('__r1') > 0.8 && run('__l1') > 0.8, 'the wyrm rears back to charge and thrusts its head forward to breathe (' + run('__r1').toFixed(2) + ', ' + run('__l1').toFixed(2) + ')');
+ok(run('__b') > 0.25 && run('__b2') === 0 && run('__ok') === true && !run('wfxGpu()') && !run('wfx.ok'), 'the breath has a clock that ends after it, and without the GPU the flame is drawn on the canvas');
+ok(run('gpuWhy()').indexOf('no WebGL2') === 0 && run('gpuFireDue()') === false, 'without WebGL2 the renderer reads CANVAS with the reason, and no GPU fire is due');
 run('canvas.width=1800;canvas.height=1200');
 
 // ---- 7. still frames: no world behind a full-screen page ----

@@ -228,7 +228,7 @@ function gpuFrame() {
   if (gl.isContextLost()) { gpuLose('context lost'); return false; }
   gl.bindVertexArray(gpu.vao);
   const P = gpuParams(), D = gpu.dl; gpu.dl = null;
-  if (!D && !P.ab && !P.haze.length && !P.rings.length && !P.bloom && !P.tilt && !(typeof embAlive === 'function' && embAlive())) return true; // nothing to do: leave the frame as drawn
+  if (!D && !P.ab && !P.haze.length && !P.rings.length && !P.bloom && !P.tilt && !gpuFireDue()) return true; // nothing to do: leave the frame as drawn
   if (gpu.cv.width !== cw || gpu.cv.height !== ch) { gpu.cv.width = cw; gpu.cv.height = ch; }
   const lit = D ? gpuLightTex(D) : null;
   // the frame, uploaded into one texture that is reused while the size holds
@@ -261,7 +261,8 @@ function gpuFrame() {
   gl.uniform1i(u.uNH, nh); gl.uniform1i(u.uNR, nr);
   gl.uniform4fv(u.uH, H4); gl.uniform1fv(u.uHs, Hs); gl.uniform4fv(u.uRa, Ra); gl.uniform4fv(u.uRb, Rb);
   gpuDraw(Q, null, cw, ch);
-  if (typeof embDraw === 'function') { try { embDraw(); } catch (e) { emb.ok = false; } } // GPU embers, additively over the composite (p9m_embers.js)
+  gpu.late = !!gpu.sky && typeof wfxBreathing === 'function' && wfxBreathing(); // a breath at night goes on after the grade (gpuOverlay)
+  if (!gpu.late) gpuFire(); // otherwise fire goes into the composite: one copy back a frame
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'copy';
   ctx.drawImage(gpu.cv, 0, 0); ctx.restore();
   gpu.frames++;
@@ -353,7 +354,7 @@ bloomPass = (function (orig) {
   return function () {
     let r;
     if (gpuOn()) {
-      try { if (gpuFrame()) { gpuSkyLate(); return; } } catch (e) { gpuLose('frame threw: ' + (e && e.message || e)); }
+      try { if (gpuFrame()) { gpuSkyLate(); gpuOverlay(); return; } } catch (e) { gpuLose('frame threw: ' + (e && e.message || e)); }
     }
     gpu.dl = null; r = orig.apply(this, arguments); gpuSkyLate(); return r;
   };
@@ -364,6 +365,32 @@ bloomPass = (function (orig) {
 drawSkyLayer = (function (orig) {
   return function () { if (gpu.dl) { gpu.sky = orig; return; } return orig.apply(this, arguments); };
 })(drawSkyLayer);
+// Fire is light. The wyrm's flame (p9n_wyrm.js) and the embers (p9m_embers.js) are drawn into the composite
+// before its one copy back (gpuFire), except while a wyrm breathes under a deferred sky layer (night): the
+// night's blue multiply grade would turn the flame grey, so then they are drawn after it, into the cleared GL
+// canvas as a premultiplied layer (light keeps alpha at its brightest channel) laid over #game. That second
+// copy costs a few ms, so it is kept to the breath.
+function gpuFireDue() { return (typeof wfxBreathing === 'function' && wfxBreathing()) || (typeof embAlive === 'function' && embAlive()); }
+function gpuFire() { // the flame and the embers, over whatever the default framebuffer holds
+  if (typeof wfxBreathing === 'function' && wfxBreathing()) { try { wfxDrawFlames(); } catch (e) { wfx.why = String(e); } }
+  if (typeof embAlive === 'function' && embAlive()) { try { embDraw(); } catch (e) { emb.ok = false; } }
+  gpu.gl.bindVertexArray(gpu.vao); gpu.gl.disable(gpu.gl.BLEND);
+}
+function gpuOverlay() {
+  if (!gpu.late) return false; gpu.late = false;
+  const fl = typeof wfxBreathing === 'function' && wfxBreathing(), em = typeof embAlive === 'function' && embAlive();
+  if (!fl && !em) return false;
+  const gl = gpu.gl, cw = canvas.width, ch = canvas.height;
+  if (gpu.cv.width !== cw || gpu.cv.height !== ch) { gpu.cv.width = cw; gpu.cv.height = ch; }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cw, ch); gl.disable(gl.BLEND);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  if (fl) { try { wfxDrawFlames(); } catch (e) { wfx.why = String(e); } }
+  if (em) { try { embDraw(); } catch (e) { emb.ok = false; } }
+  gl.bindVertexArray(gpu.vao); gl.disable(gl.BLEND);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(gpu.cv, 0, 0); ctx.restore();
+  gpu.over = (gpu.over || 0) + 1;
+  return true;
+}
 function gpuSkyLate() { const g = gpu.sky; gpu.sky = null; if (g) { try { g(); } catch (e) {} } }
 
 (function () {

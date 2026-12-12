@@ -9,7 +9,7 @@
 // composite (gpuFrame) before it is copied back to #game, so the replay, photos and the Legend
 // card see them. The canvas particles are untouched; without the GPU none of this runs. The
 // Governor's `parts` scales how many are made (1 on HIGH, 0.7 FINE, 0.45 SWIFT, none on canvas).
-const EMB_CAP = 16384, EMB_F = 12; // floats a particle
+const EMB_CAP = 16384, EMB_F = 16; // floats a particle
 var emb = { ok: false, data: null, head: 0, start: 0, pend: 0, clear: true, lastT: 0, n: 0 };
 
 function embMake() {
@@ -19,10 +19,12 @@ function embMake() {
 layout(location = 0) in vec4 aP; // start x, y, velocity x, y (world px, px/s)
 layout(location = 1) in vec4 aT; // birth, life, size, drag
 layout(location = 2) in vec4 aC; // colour, fall (px/s², negative rises)
+layout(location = 3) in vec4 aX; // kind (0 ember, 1 smoke or dust, 2 glow), growth, opacity, seed
 uniform float uT, uZ, uDpr; uniform vec2 uCam, uView;
-out vec3 vC; out float vA;
+out vec3 vC; out float vA; flat out float vK; out float vS;
 void main() {
   float age = uT - aT.x, life = aT.y;
+  vK = aX.x; vS = aX.w;
   if (age < 0.0 || age > life || life <= 0.0) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); gl_PointSize = 0.0; vC = vec3(0.0); vA = 0.0; return; }
   float k = aT.w, m = k > 0.001 ? (1.0 - exp(-k * age)) / k : age, u = age / life, seed = fract(aP.x * 0.137 + aP.y * 0.071 + aT.x * 3.7);
   vec2 p = aP.xy + aP.zw * m;
@@ -30,14 +32,26 @@ void main() {
   if (aC.w < 0.0) p.x += sin(age * (3.0 + seed * 4.0) + seed * 6.28) * (4.0 + 10.0 * seed) * min(1.0, age * 2.0); // embers flutter as they rise
   vec2 s = (p - uCam) * uZ + uView * 0.5;
   gl_Position = vec4(s.x / uView.x * 2.0 - 1.0, 1.0 - s.y / uView.y * 2.0, 0.0, 1.0);
+  if (aX.x > 0.5 && aX.x < 1.5) { // smoke and dust: swell, darken nothing but what they cover, fade out
+    gl_PointSize = max(1.0, aT.z * uZ * uDpr * (1.0 + aX.y * sqrt(u)));
+    vC = aC.rgb; vA = aX.z * smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.45, 1.0, u)); return;
+  }
+  if (aX.x > 1.5) { gl_PointSize = max(1.0, aT.z * uZ * uDpr * (1.0 + aX.y * u)); vC = aC.rgb; vA = aX.z * sin(3.14159 * u); return; } // a soft glow, no white heart
   gl_PointSize = max(1.0, aT.z * uZ * uDpr * (1.0 - 0.55 * u));
   vC = mix(vec3(1.0, 0.86, 0.55), aC.rgb, smoothstep(0.0, 0.3, u)) * (1.0 - 0.45 * smoothstep(0.55, 1.0, u)); // white-hot, then its colour, then cooling
   vA = 1.5 * pow(1.0 - u, 1.3) * smoothstep(0.0, 0.18, age); // fade in, so they do not pile up white over the flame
 }`;
   const FS = `#version 300 es
 precision mediump float;
-in vec3 vC; in float vA; out vec4 o;
-void main() { float d = length(gl_PointCoord - 0.5) * 2.0, a = max(0.0, 1.0 - d); a *= a; o = vec4(vC * a * vA, 0.0); }`;
+in vec3 vC; in float vA; flat in float vK; in float vS; out vec4 o;
+void main() {
+  vec2 c = gl_PointCoord - 0.5; float d = length(c) * 2.0;
+  if (vK > 0.5 && vK < 1.5) { // a lumpy puff: over-blended, so smoke darkens and dust veils
+    float an = atan(c.y, c.x), lump = 0.82 + 0.1 * sin(an * 3.0 + vS * 40.0) + 0.08 * sin(an * 5.0 - vS * 23.0);
+    float a = smoothstep(lump, lump * 0.35, d) * vA; o = vec4(vC * a, a); return;
+  }
+  float a = max(0.0, 1.0 - d); a *= a; vec3 lc = min(vC * a * vA, vec3(1.0)); o = vec4(lc, max(lc.r, max(lc.g, lc.b))); // light: as bright as it is opaque
+}`;
   try {
     const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p);
@@ -47,7 +61,7 @@ void main() { float d = length(gl_PointCoord - 0.5) * 2.0, a = max(0.0, 1.0 - d)
     emb.data = new Float32Array(EMB_CAP * EMB_F);
     emb.vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, emb.vbo); gl.bufferData(gl.ARRAY_BUFFER, emb.data.byteLength, gl.DYNAMIC_DRAW);
     emb.vao = gl.createVertexArray(); gl.bindVertexArray(emb.vao);
-    for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, EMB_F * 4, i * 16); }
+    for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, EMB_F * 4, i * 16); }
     gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null);
     emb.ok = true; emb.clear = true;
   } catch (e) { emb.ok = false; gpu.why = 'embers: ' + (e && e.message || e); }
@@ -56,12 +70,13 @@ void main() { float d = length(gl_PointCoord - 0.5) * 2.0, a = max(0.0, 1.0 - d)
 function embOn() { return gpuOn() && state === 'play' && !(meta && meta.embers3d === false) && (govLevel().parts || 0) > 0; }
 function embScale() { return govLevel().parts || 0; }
 // one particle: x, y, vx, vy (world), life (s), size (world px), drag, colour '#rrggbb', fall (px/s²)
-function embPut(x, y, vx, vy, life, size, drag, col, fall) {
+function embPut(x, y, vx, vy, life, size, drag, col, fall, kind, grow, alpha) {
   if (!emb.ok) return;
   const i = emb.head, o = i * EMB_F, d = emb.data, c = gpuRgb(col);
   d[o] = x; d[o + 1] = y; d[o + 2] = vx; d[o + 3] = vy;
   d[o + 4] = time; d[o + 5] = life; d[o + 6] = size; d[o + 7] = drag;
   d[o + 8] = c[0]; d[o + 9] = c[1]; d[o + 10] = c[2]; d[o + 11] = fall;
+  d[o + 12] = kind || 0; d[o + 13] = grow || 0; d[o + 14] = alpha == null ? 1 : alpha; d[o + 15] = Math.random();
   if (!emb.pend) emb.start = i;
   emb.pend++; emb.head = (i + 1) % EMB_CAP; emb.n++;
 }
@@ -96,8 +111,8 @@ function embStep(dt) {
     if (e.type !== 'dragon' || !embView(e.x, e.y, 400)) continue;
     const fc = e.skin && e.skin.fire ? e.skin.fire : ['#ff8a3a', '#ffd27a'];
     if (e.aiState === 'breath_fire') { // the cone the hit test uses: 340 px, about ±0.4 rad
-      const mx = e.x + Math.cos(e.facing) * 45, my = e.y + Math.sin(e.facing) * 45 - 40;
-      embRate(520, dt, () => { const an = e.facing + (Math.random() - 0.5) * 0.7, v = 420 + Math.random() * 380;
+      const mx = e._mouth ? e._mouth.x : e.x + Math.cos(e.facing) * 45, my = e._mouth ? e._mouth.y : e.y + Math.sin(e.facing) * 45 - 40;
+      embRate(typeof wfxGpu === 'function' && wfxGpu() ? 160 : 520, dt, () => { const an = e.facing + (Math.random() - 0.5) * 0.7, v = 420 + Math.random() * 380;
         embPut(mx, my, Math.cos(an) * v, Math.sin(an) * v, 0.55 + Math.random() * 0.4, 5 + Math.random() * 7, 2.6, Math.random() < 0.5 ? fc[0] : fc[1], -40); });
     } else if (e.enraged && !e.flying) embRate(26, dt, () => embPut(e.x + (Math.random() - 0.5) * 90, e.y - 30 - Math.random() * 40, (Math.random() - 0.5) * 30, -30 - Math.random() * 40, 1.2 + Math.random(), 3 + Math.random() * 3, 0.6, fc[(Math.random() * fc.length) | 0], -50));
   }
@@ -133,7 +148,7 @@ function embDraw() {
   gl.uniform1f(emb.u.uT, time); gl.uniform1f(emb.u.uZ, baseScale() * (1 + zoomKick)); gl.uniform1f(emb.u.uDpr, canvas.width / W);
   gl.uniform2f(emb.u.uCam, camCX(), camCY()); gl.uniform2f(emb.u.uView, W, H);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
-  gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); // premultiplied over, into the overlay layer
   gl.bindVertexArray(emb.vao); gl.drawArrays(gl.POINTS, 0, EMB_CAP);
   gl.bindVertexArray(gpu.vao); gl.disable(gl.BLEND); gl.bindBuffer(gl.ARRAY_BUFFER, null);
   return true;

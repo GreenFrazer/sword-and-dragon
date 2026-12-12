@@ -20,10 +20,11 @@ function wyrmGrad(sk, kind) {
 function drawWyrm(d, pose) {
   const sk = d.skin, fl = pose.flash, C = (c) => fl ? '#fff' : c, ink = (c) => fl ? '#fff' : cShade(c, -0.62);
   const f = pose.facing, fs = Math.cos(f) >= 0 ? 1 : -1, sa = Math.sin(f), away = sa < -0.35, fly = pose.fly || 0, dead = pose.dead || 0;
-  const flap = Math.sin(d.wingPhase) * (d.enraged ? 22 : 16) * (1 - dead) + fly * Math.sin(d.wingPhase * 0.7) * 10;
+  const rear = pose.rear || 0, lunge = pose.lunge || 0, look = pose.look || 0, heave = pose.heave || 0, flare = Math.max(rear, lunge * 0.75), throat = pose.throat || 0;
+  const flap = (Math.sin(d.wingPhase) * (d.enraged ? 22 : 16) * (1 - dead) + fly * Math.sin(d.wingPhase * 0.7) * 10) * (1 - flare * 0.7) - flare * 26; // wings rise and spread as it rears
   const stride = fly ? 0 : Math.sin(d.walkPhase) * 9 * (1 - dead);
   const mouth = !dead && (d.aiState === 'breath_telegraph' || d.aiState === 'breath_fire' || d.aiState === 'barrage_telegraph');
-  const jaw = mouth ? 0.5 + 0.08 * Math.sin(time * 30) : (dead ? 0.35 : 0.06 + 0.04 * Math.sin(time * 2.2));
+  const jaw = mouth ? Math.max(0.5 + 0.08 * Math.sin(time * 30), 0.3 + 0.5 * rear + 0.07 * Math.sin(time * 41)) : (dead ? 0.35 : 0.06 + 0.04 * Math.sin(time * 2.2));
 
   // ---- tail: a tapering ribbon through the chained tail points, spines on top, a spade at the tip ----
   if (d.tail && d.tail.length) {
@@ -52,7 +53,7 @@ function drawWyrm(d, pose) {
   }
 
   // ---- wings: arm bone to the wrist, three fingers, a scalloped membrane between them ----
-  const span = 0.82 + fly * 0.55 - dead * 0.3;
+  const span = 0.82 + fly * 0.55 - dead * 0.3 + flare * 0.38;
   for (const s of [-1, 1]) {
     const W = (x, y) => [s * x * span, y], sh = [s * 16, -52];
     const el = W(50, -80 + flap * 0.55), wr = W(86, -96 + flap), t1 = W(124, -74 + flap * 0.8), t2 = W(116, -42 + flap * 0.5), t3 = W(90, -18 + flap * 0.25), root = [s * 30, -26 + dead * 10];
@@ -74,7 +75,9 @@ function drawWyrm(d, pose) {
   }
 
   // ---- neck and head (drawn behind the body when it looks away up-screen) ----
-  const hx = Math.cos(f) * 42 * (1 - dead * 0.2), hy = -68 + sa * (sa > 0 ? 36 : 14) + dead * 46, nb = [Math.cos(f) * 12, -52];
+  // the head looks toward the hero, rears back and up before the breath, and thrusts forward to pour it
+  const f2 = f + look, sa2 = Math.sin(f2), hfs = Math.cos(f2) >= 0 ? 1 : -1;
+  const hx = Math.cos(f2) * (42 * (1 - dead * 0.2) - 18 * rear + 16 * lunge), hy = -68 + sa2 * (sa2 > 0 ? 36 : 14) + dead * 46 - 24 * rear + 8 * lunge, nb = [Math.cos(f) * 12, -52 - 4 * rear];
   const neckHead = () => {
     const cx = (nb[0] + hx) / 2 - Math.cos(f) * 6, cy = Math.min(nb[1], hy) - 14 + dead * 20;
     ctx.lineCap = 'round';
@@ -82,10 +85,18 @@ function drawWyrm(d, pose) {
     ctx.strokeStyle = C(sk.body); ctx.lineWidth = 18; ctx.stroke();
     if (!fl) { ctx.strokeStyle = cShade(sk.body, 0.3); ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(nb[0] - 4, nb[1] - 5); ctx.quadraticCurveTo(cx - 4, cy - 5, hx - 4, hy - 6); ctx.stroke(); }
     if (!away && !fl) { ctx.strokeStyle = cShade(sk.belly, -0.1); ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(nb[0] + 3, nb[1] + 5); ctx.quadraticCurveTo(cx + 3, cy + 6, hx + 2, hy + 6); ctx.stroke(); }
+    if (throat > 0.02 && !fl) { // fire rising in the throat: the neck glows from inside
+      const go = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = sk.glow; ctx.globalAlpha *= 0.35 * throat; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(nb[0], nb[1] + 3); ctx.quadraticCurveTo(cx, cy + 4, hx, hy + 3); ctx.stroke();
+      ctx.strokeStyle = sk.fire[1]; ctx.globalAlpha *= 2; ctx.lineWidth = 4; ctx.stroke(); ctx.globalAlpha /= 0.7 * throat;
+      ctx.globalCompositeOperation = go;
+    }
     ctx.fillStyle = C(sk.belly); // neck spines
     for (let i = 1; i <= 3; i++) { const t = i / 4, x = (1 - t) * (1 - t) * nb[0] + 2 * (1 - t) * t * cx + t * t * hx, y = (1 - t) * (1 - t) * nb[1] + 2 * (1 - t) * t * cy + t * t * hy - 10; ctx.beginPath(); ctx.moveTo(x - 4, y + 2); ctx.lineTo(x - fs * 3, y - 9); ctx.lineTo(x + 4, y + 2); ctx.fill(); }
     // head in its own frame: snout points along +x, flipped to face left
-    ctx.save(); ctx.translate(hx, hy); ctx.scale(1.3, 1.3); if (fs < 0) ctx.scale(-1, 1); ctx.rotate(Math.max(-0.5, Math.min(0.5, sa * 0.45)) * fs + dead * 0.5);
+    const hr = Math.max(-0.5, Math.min(0.5, sa2 * 0.45)) * hfs + dead * 0.5 - rear * 0.4 + lunge * 0.12;
+    d._mouth = { x: d.x + hx + hfs * 1.3 * (30 * Math.cos(hr) - 4 * Math.sin(hr)), y: d.y + hy + 1.3 * (30 * Math.sin(hr) + 4 * Math.cos(hr)) }; // the snout, in the world (for the flame)
+    ctx.save(); ctx.translate(hx, hy); ctx.scale(1.3, 1.3); if (hfs < 0) ctx.scale(-1, 1); ctx.rotate(hr);
     const hfill = fl ? '#fff' : wyrmGrad(sk, 'head');
     // horns, swept back
     ctx.fillStyle = C('#f1e3c6'); ctx.strokeStyle = ink('#c9b48a'); ctx.lineWidth = 1.4;
@@ -108,7 +119,7 @@ function drawWyrm(d, pose) {
     if (!away) {
       const ec = d.enraged ? '#ff2a2a' : '#ffe066';
       ctx.fillStyle = dead ? '#3a2a1a' : ec; ctx.beginPath(); ctx.ellipse(6, -5, 4.5, 2.6, -0.2, 0, TAU); ctx.fill();
-      if (!dead) { ctx.fillStyle = '#1a0505'; ctx.fillRect(5.4, -7.4, 1.4, 4.8); drawGlow(6, -5, 16, ec, 0.65); }
+      if (!dead) { ctx.fillStyle = '#1a0505'; ctx.fillRect(5.4, -7.4, 1.4, 4.8); drawGlow(6, -5, 16 + 14 * Math.max(rear, lunge), ec, 0.65 + 0.3 * Math.max(rear, lunge)); }
       ctx.strokeStyle = ink(sk.head); ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(12, -7.5); ctx.stroke(); // brow ridge
     }
     ctx.restore();
@@ -129,7 +140,7 @@ function drawWyrm(d, pose) {
 
   // ---- body: lit, scaled, with belly plates and a spined ridge ----
   ctx.fillStyle = fl ? '#fff' : wyrmGrad(sk, 'body'); ctx.strokeStyle = ink(sk.body); ctx.lineWidth = 2.6;
-  ctx.beginPath(); ctx.ellipse(0, -40 + dead * 12, 38, 30 - dead * 8, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, -40 + dead * 12 - rear * 3, 38 * (1 + heave * 0.025 + rear * 0.05), (30 - dead * 8) * (1 + heave * 0.05 + rear * 0.1), 0, 0, TAU); ctx.fill(); ctx.stroke();
   if (!fl) {
     ctx.save(); ctx.clip();
     ctx.strokeStyle = cShade(sk.body, -0.35); ctx.lineWidth = 1.2; ctx.globalAlpha *= 0.55;
@@ -140,10 +151,8 @@ function drawWyrm(d, pose) {
       ctx.strokeStyle = cShade(sk.belly, -0.45); ctx.lineWidth = 1.4;
       for (let y = -44; y < -14; y += 6) { const w = Math.sqrt(Math.max(0, 1 - Math.pow((y + 31) / 19, 2))) * 21; ctx.beginPath(); ctx.moveTo(-w, y); ctx.quadraticCurveTo(0, y + 3, w, y); ctx.stroke(); }
     }
-    if (d.enraged) { // molten cracks between the scales
-      ctx.strokeStyle = sk.glow; ctx.globalAlpha *= 0.55 + 0.35 * Math.sin(time * 9); ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.moveTo(-28, -50); ctx.lineTo(-16, -44); ctx.lineTo(-20, -34); ctx.moveTo(24, -54); ctx.lineTo(14, -46); ctx.lineTo(20, -38); ctx.moveTo(-6, -64); ctx.lineTo(2, -56); ctx.stroke();
-    }
+    if (throat > 0.02) drawGlow(0, -32, 22 + 26 * throat, sk.glow, 0.55 * throat); // the furnace in its chest
+    if (d.enraged || dead) wyrmVeins(d, sk, dead);
     ctx.restore();
   }
   ctx.fillStyle = C(sk.belly); ctx.strokeStyle = ink(sk.belly); ctx.lineWidth = 1.2; // ridge spines
@@ -157,11 +166,33 @@ function drawWyrm(d, pose) {
   if (!away) neckHead();
 }
 
+// molten veins: branching cracks across the hide that pulse with its heartbeat (enraged), or blaze as it dies
+function wyrmVeins(d, sk, dead) {
+  if (!d._veins) { // seeded once per wyrm: a few cracks that fork
+    const V = [], r = (a) => Math.random() * a;
+    for (let k = 0; k < 6; k++) {
+      let x = -30 + r(60), y = -62 + r(40), a = r(TAU); const pl = [[x, y]];
+      for (let i = 0; i < 4; i++) { a += (Math.random() - 0.5) * 1.6; x += Math.cos(a) * 9; y += Math.sin(a) * 6; pl.push([x, y]); if (i === 1 && Math.random() < 0.6) V.push([[x, y], [x + Math.cos(a + 1.2) * 9, y + Math.sin(a + 1.2) * 6]]); }
+      V.push(pl);
+    }
+    d._veins = V;
+  }
+  const beat = Math.pow(0.5 + 0.5 * Math.sin(time * (d.enraged ? 8 : 5)), 3), k = dead ? Math.min(1, dead * 1.6) : 0.45 + 0.55 * beat;
+  const go = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [w, a, c] of [[6, 0.25, sk.glow], [2.2, 0.9, sk.fire[1]]]) {
+    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha *= a * k; ctx.beginPath();
+    for (const pl of d._veins) { ctx.moveTo(pl[0][0], pl[0][1]); for (let i = 1; i < pl.length; i++) ctx.lineTo(pl[i][0], pl[i][1]); }
+    ctx.stroke(); ctx.globalAlpha /= a * k;
+  }
+  ctx.globalCompositeOperation = go;
+}
+
 function drawDragon(d) {
   ctx.save(); ctx.translate(d.x, d.y);
   ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, 8, 62, 28, 0, 0, TAU); ctx.fill();
   if (d.enraged) drawGlow(0, -40, 130, '#ff2a2a', 0.3 + 0.15 * Math.sin(time * 8));
-  drawWyrm(d, { facing: d.facing, flash: d.hitFlash > 0 });
+  drawWyrm(d, Object.assign({ facing: d.facing, flash: d.hitFlash > 0 }, d._pose)); // d._pose: the wyrm's motion (p9n_wyrm.js)
   if (d.aiState === 'recover') { ctx.fillStyle = '#69db7c'; ctx.font = '700 14px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText('VULNERABLE!', 0, -112); }
   ctx.restore();
 }

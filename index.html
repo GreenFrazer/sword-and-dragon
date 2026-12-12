@@ -1193,6 +1193,14 @@
   @media (prefers-reduced-motion: reduce) { #tm-hoard.has .hd-chest, #tm-hoard.has .hd-go { animation: none; } }
   /* ===== Photo Mode (p9d_photo.js) ===== */
   .pz-lens .btn-restart { --acc: #74c0fc; }
+  #gpu-badge, #gpu-tag { font-family: var(--serif); text-align: center; border-radius: 8px; border: 1px solid; line-height: 1.25; }
+  #gpu-badge b, #gpu-tag b { display: block; font-weight: 800; letter-spacing: .14em; }
+  #gpu-badge span, #gpu-tag span { display: block; font-size: 11px; letter-spacing: .08em; opacity: .85; }
+  #gpu-badge { width: min(460px, 100%); margin: 2px 0 10px; padding: 7px 10px; font-size: 14px; }
+  #gpu-tag { display: none; position: fixed; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); z-index: 40; padding: 5px 9px; font-size: 11px; pointer-events: none; }
+  body.st-title #gpu-tag { display: block; }
+  .gpu-on { color: #ffd76a; border-color: rgba(255,200,90,.6); background: linear-gradient(180deg, rgba(90,50,10,.85), rgba(30,16,6,.85)); box-shadow: 0 0 14px rgba(255,150,40,.35); }
+  .gpu-off { color: #c9ccd6; border-color: rgba(200,204,214,.45); background: rgba(24,24,30,.85); }
   .pz-lens { flex-wrap: wrap; } .pz-lens .btn-restart { flex: 1 1 30%; } /* five buttons: three and two on a phone */
   body.photo > *:not(#game):not(#photo-ui) { visibility: hidden !important; }
   #photo-ui { display: none; position: fixed; inset: 0; z-index: 70; pointer-events: none; font-family: Georgia, serif; }
@@ -17801,7 +17809,7 @@ drawCorpse = (function (orig) {
 updateFx = (function (orig) { return function (dt) { orig(dt); try { if (state === 'play') wfxStep(dt); } catch (e) {} }; })(updateFx);
 
 // ---------- which renderer is drawing: shown and switchable from the pause screen ----------
-const GPU_PREF = 'swordDragonGpu';
+const GPU_PREF = 'swordDragonGpu', GAME_BUILD = 'v16'; // GAME_BUILD: shown on the renderer badges, so a player can tell a cached old copy from the new one
 function gpuPref() { try { return typeof localStorage === 'undefined' || localStorage.getItem(GPU_PREF) !== 'off'; } catch (e) { return true; } }
 function gpuWhy() {
   if (!gpu.ok) return 'no WebGL2 here' + (gpu.why ? ' (' + gpu.why + ')' : '');
@@ -17815,8 +17823,12 @@ function gpuBtnSync() {
   const on = gpuOn(), why = gpuWhy();
   b.textContent = on ? '✦ RENDERER · GPU' : '✦ RENDERER · CANVAS';
   b.title = on ? 'Drawing with WebGL2: shader flame, embers, coloured light. Tap to compare with the canvas.' : 'Canvas: ' + why + '. Tap to switch.';
+  b.setAttribute('aria-label', b.textContent);
   const bad = [emb.ok || !gpu.why || gpu.why.indexOf('embers') < 0 ? '' : 'embers failed', wfx.why ? 'flame failed' : ''].filter(Boolean).join(', ');
-  const n = $('gpu-note'); if (n) n.textContent = on ? 'GPU (WebGL2) · ' + govLevel().n + ' · ' + (emb.n | 0) + ' embers so far' + (bad ? ' · ' + bad : '') : 'Canvas · ' + why;
+  const head = on ? '✦ DRAWN ON THE GPU' : '▢ DRAWN ON THE CANVAS', sub = on ? 'WebGL2 · ' + govLevel().n + (bad ? ' · ' + bad : '') : why;
+  for (const id of ['gpu-badge', 'gpu-tag']) { const e = $(id); if (!e) continue;
+    e.className = on ? 'gpu-on' : 'gpu-off';
+    e.innerHTML = '<b>' + head + '</b><span>' + sub + ' · ' + GAME_BUILD + '</span>'; }
 }
 function gpuToggle() {
   if (!gpu.ok) { gpuBtnSync(); return; }
@@ -17828,6 +17840,7 @@ function gpuToggle() {
   if (typeof uiTone === 'function') uiTone(gpu.off ? 420 : 660);
 }
 togglePause = (function (orig) { return function () { const r = orig.apply(this, arguments); try { gpuBtnSync(); } catch (e) {} return r; }; })(togglePause);
+govBtnSync = (function (orig) { return function () { const r = orig.apply(this, arguments); try { gpuBtnSync(); } catch (e) {} return r; }; })(govBtnSync); // the rung can move the game onto the canvas
 (function () {
   if (gpu.ok && !gpuPref()) { gpu.off = true; gpu.dead = true; gpuLadder(false); }
   if (typeof document === 'undefined' || !document.createElement) return;
@@ -17835,9 +17848,10 @@ togglePause = (function (orig) { return function () { const r = orig.apply(this,
   try {
     const b = document.createElement('button'); b.className = 'btn-restart'; b.id = 'gpu-btn'; b.onclick = gpuToggle;
     if (g.nextSibling) g.parentNode.insertBefore(b, g.nextSibling); else g.parentNode.appendChild(b);
-    const n = document.createElement('div'); n.id = 'gpu-note';
-    n.style.cssText = 'font: 600 11px/1.3 Georgia, serif; letter-spacing: 0.08em; text-align: center; opacity: 0.75; margin: 4px 0 2px; color: #e9d9b0';
-    if (g.parentNode.parentNode) g.parentNode.parentNode.insertBefore(n, g.parentNode.nextSibling);
+    // a badge at the top of the pause screen, and a tag in the corner of the title, saying what draws the game
+    const pm = $('pause-modal'), camp = $('pz-camp');
+    if (pm && camp) { const n = document.createElement('div'); n.id = 'gpu-badge'; pm.insertBefore(n, camp); }
+    if (document.body) { const t = document.createElement('div'); t.id = 'gpu-tag'; document.body.appendChild(t); }
     gpuBtnSync();
   } catch (e) {}
 })();

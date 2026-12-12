@@ -1193,6 +1193,14 @@
   @media (prefers-reduced-motion: reduce) { #tm-hoard.has .hd-chest, #tm-hoard.has .hd-go { animation: none; } }
   /* ===== Photo Mode (p9d_photo.js) ===== */
   .pz-lens .btn-restart { --acc: #74c0fc; }
+  #gpu-badge, #gpu-tag { font-family: var(--serif); text-align: center; border-radius: 8px; border: 1px solid; line-height: 1.25; }
+  #gpu-badge b, #gpu-tag b { display: block; font-weight: 800; letter-spacing: .14em; }
+  #gpu-badge span, #gpu-tag span { display: block; font-size: 11px; letter-spacing: .08em; opacity: .85; }
+  #gpu-badge { width: min(460px, 100%); margin: 2px 0 10px; padding: 7px 10px; font-size: 14px; }
+  #gpu-tag { display: none; position: fixed; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); z-index: 40; padding: 5px 9px; font-size: 11px; pointer-events: none; }
+  body.st-title #gpu-tag { display: block; }
+  .gpu-on { color: #ffd76a; border-color: rgba(255,200,90,.6); background: linear-gradient(180deg, rgba(90,50,10,.85), rgba(30,16,6,.85)); box-shadow: 0 0 14px rgba(255,150,40,.35); }
+  .gpu-off { color: #c9ccd6; border-color: rgba(200,204,214,.45); background: rgba(24,24,30,.85); }
   .pz-lens { flex-wrap: wrap; } .pz-lens .btn-restart { flex: 1 1 30%; } /* five buttons: three and two on a phone */
   body.photo > *:not(#game):not(#photo-ui) { visibility: hidden !important; }
   #photo-ui { display: none; position: fixed; inset: 0; z-index: 70; pointer-events: none; font-family: Georgia, serif; }

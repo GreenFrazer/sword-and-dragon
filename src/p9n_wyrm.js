@@ -264,7 +264,7 @@ drawCorpse = (function (orig) {
 updateFx = (function (orig) { return function (dt) { orig(dt); try { if (state === 'play') wfxStep(dt); } catch (e) {} }; })(updateFx);
 
 // ---------- which renderer is drawing: shown and switchable from the pause screen ----------
-const GPU_PREF = 'swordDragonGpu';
+const GPU_PREF = 'swordDragonGpu', GAME_BUILD = 'v16'; // GAME_BUILD: shown on the renderer badges, so a player can tell a cached old copy from the new one
 function gpuPref() { try { return typeof localStorage === 'undefined' || localStorage.getItem(GPU_PREF) !== 'off'; } catch (e) { return true; } }
 function gpuWhy() {
   if (!gpu.ok) return 'no WebGL2 here' + (gpu.why ? ' (' + gpu.why + ')' : '');
@@ -278,8 +278,12 @@ function gpuBtnSync() {
   const on = gpuOn(), why = gpuWhy();
   b.textContent = on ? '✦ RENDERER · GPU' : '✦ RENDERER · CANVAS';
   b.title = on ? 'Drawing with WebGL2: shader flame, embers, coloured light. Tap to compare with the canvas.' : 'Canvas: ' + why + '. Tap to switch.';
+  b.setAttribute('aria-label', b.textContent);
   const bad = [emb.ok || !gpu.why || gpu.why.indexOf('embers') < 0 ? '' : 'embers failed', wfx.why ? 'flame failed' : ''].filter(Boolean).join(', ');
-  const n = $('gpu-note'); if (n) n.textContent = on ? 'GPU (WebGL2) · ' + govLevel().n + ' · ' + (emb.n | 0) + ' embers so far' + (bad ? ' · ' + bad : '') : 'Canvas · ' + why;
+  const head = on ? '✦ DRAWN ON THE GPU' : '▢ DRAWN ON THE CANVAS', sub = on ? 'WebGL2 · ' + govLevel().n + (bad ? ' · ' + bad : '') : why;
+  for (const id of ['gpu-badge', 'gpu-tag']) { const e = $(id); if (!e) continue;
+    e.className = on ? 'gpu-on' : 'gpu-off';
+    e.innerHTML = '<b>' + head + '</b><span>' + sub + ' · ' + GAME_BUILD + '</span>'; }
 }
 function gpuToggle() {
   if (!gpu.ok) { gpuBtnSync(); return; }
@@ -291,6 +295,7 @@ function gpuToggle() {
   if (typeof uiTone === 'function') uiTone(gpu.off ? 420 : 660);
 }
 togglePause = (function (orig) { return function () { const r = orig.apply(this, arguments); try { gpuBtnSync(); } catch (e) {} return r; }; })(togglePause);
+govBtnSync = (function (orig) { return function () { const r = orig.apply(this, arguments); try { gpuBtnSync(); } catch (e) {} return r; }; })(govBtnSync); // the rung can move the game onto the canvas
 (function () {
   if (gpu.ok && !gpuPref()) { gpu.off = true; gpu.dead = true; gpuLadder(false); }
   if (typeof document === 'undefined' || !document.createElement) return;
@@ -298,9 +303,10 @@ togglePause = (function (orig) { return function () { const r = orig.apply(this,
   try {
     const b = document.createElement('button'); b.className = 'btn-restart'; b.id = 'gpu-btn'; b.onclick = gpuToggle;
     if (g.nextSibling) g.parentNode.insertBefore(b, g.nextSibling); else g.parentNode.appendChild(b);
-    const n = document.createElement('div'); n.id = 'gpu-note';
-    n.style.cssText = 'font: 600 11px/1.3 Georgia, serif; letter-spacing: 0.08em; text-align: center; opacity: 0.75; margin: 4px 0 2px; color: #e9d9b0';
-    if (g.parentNode.parentNode) g.parentNode.parentNode.insertBefore(n, g.parentNode.nextSibling);
+    // a badge at the top of the pause screen, and a tag in the corner of the title, saying what draws the game
+    const pm = $('pause-modal'), camp = $('pz-camp');
+    if (pm && camp) { const n = document.createElement('div'); n.id = 'gpu-badge'; pm.insertBefore(n, camp); }
+    if (document.body) { const t = document.createElement('div'); t.id = 'gpu-tag'; document.body.appendChild(t); }
     gpuBtnSync();
   } catch (e) {}
 })();

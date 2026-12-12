@@ -16835,6 +16835,7 @@ function govJudge(m) {
 function govFrame(ms) {
   govInit();
   if (gov.mode !== 'auto' || state !== 'play') return;
+  if (typeof gpu !== 'undefined' && gpu.trial) return; // the GPU's path trial is timing this rung: hold it still
   if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return;
   if (!(ms > 3 && ms < 120)) return; // hitches, tab switches and the first frame say nothing about load
   gov.t += ms / 1000; gov.sum += ms; gov.n++; if (ms > GOV_MISS) gov.miss = (gov.miss || 0) + 1;
@@ -17174,7 +17175,7 @@ function gpuFrame() {
 // up for the bloom and the focus blur, and one layer comes back (bloom, tilt bands, coloured firelight,
 // embers, the wyrm's flame). Haze, refraction, the lens split and relief light need the whole frame and
 // are left out there. The copy back is cheap in Safari (about 1-2 ms).
-const GPU_SPLIT_MS = 3, GPU_UP_N = 30;
+const GPU_SPLIT_MS = 3, GPU_UP_N = 20, GPU_SPLIT_KEY = 'swordDragonSplit'; // the trial's verdict, per device
 function gpuUpNote(ms, px) {
   if (gpu.splitSet || state !== 'play' || !(ms < 400)) return;
   gpu.upS = (gpu.upS || 0) + ms / (px / 1e6); gpu.upN = (gpu.upN || 0) + 1;
@@ -17193,6 +17194,7 @@ function gpuTrialFrame(ms) {
   if (T.ph === 0) { T.ph = 1; T.n = 0; gpu.split = true; return; }
   const full = T.sum[0] / GPU_TRIAL_N, split = T.sum[1] / GPU_TRIAL_N;
   gpu.split = split < full * 0.9; gpu.trialMs = [full, split]; gpu.trial = null;
+  try { localStorage.setItem(GPU_SPLIT_KEY, gpu.split ? '1' : '0'); } catch (e) {}
   try { gpuBtnSync(); } catch (e) {}
 }
 update = (function (orig) {
@@ -17377,6 +17379,11 @@ function gpuSkyLate() { const g = gpu.sky; gpu.sky = null; if (g) { try { g(); }
 (function () {
   try { gpu.ok = gpuMake(); } catch (e) { gpu.ok = false; gpu.why = 'threw'; }
   if (gpu.ok) gpuLadder(true);
+  if (gpu.ok) { // a verdict from an earlier session stands; a device the Governor left on the canvas gets one try of the GPU first
+    let v = null; try { v = localStorage.getItem(GPU_SPLIT_KEY); } catch (e) {}
+    if (v === '1' || v === '0') { gpu.split = v === '1'; gpu.splitSet = true; }
+    else { try { govInit(); if (gov.mode === 'auto' && !GOV_LV[gov.lv].gl) { gov.lv = GOV_LV.length - 2; gov.ceil = 0; } } catch (e) {} }
+  }
 })();
 // ======================= FIRE-CAST SHADOWS (shadows thrown by the lights) =======================
 // The sun's shadows all lean one way. Now the strong lights throw their own: a campfire, a burning
@@ -17918,7 +17925,7 @@ drawCorpse = (function (orig) {
 updateFx = (function (orig) { return function (dt) { orig(dt); try { if (state === 'play') wfxStep(dt); } catch (e) {} }; })(updateFx);
 
 // ---------- which renderer is drawing: shown and switchable from the pause screen ----------
-const GPU_PREF = 'swordDragonGpu', GAME_BUILD = 'v16'; // GAME_BUILD: shown on the renderer badges, so a player can tell a cached old copy from the new one
+const GPU_PREF = 'swordDragonGpu', GAME_BUILD = 'v17'; // GAME_BUILD: shown on the renderer badges, so a player can tell a cached old copy from the new one
 function gpuPref() { try { return typeof localStorage === 'undefined' || localStorage.getItem(GPU_PREF) !== 'off'; } catch (e) { return true; } }
 function gpuWhy() {
   if (!gpu.ok) return 'no WebGL2 here' + (gpu.why ? ' (' + gpu.why + ')' : '');

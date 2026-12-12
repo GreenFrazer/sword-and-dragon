@@ -107,6 +107,7 @@ function govJudge(m) {
 function govFrame(ms) {
   govInit();
   if (gov.mode !== 'auto' || state !== 'play') return;
+  if (typeof gpu !== 'undefined' && gpu.trial) return; // the GPU's path trial is timing this rung: hold it still
   if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return;
   if (!(ms > 3 && ms < 120)) return; // hitches, tab switches and the first frame say nothing about load
   gov.t += ms / 1000; gov.sum += ms; gov.n++; if (ms > GOV_MISS) gov.miss = (gov.miss || 0) + 1;

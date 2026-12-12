@@ -300,7 +300,7 @@ function gpuFrame() {
 // up for the bloom and the focus blur, and one layer comes back (bloom, tilt bands, coloured firelight,
 // embers, the wyrm's flame). Haze, refraction, the lens split and relief light need the whole frame and
 // are left out there. The copy back is cheap in Safari (about 1-2 ms).
-const GPU_SPLIT_MS = 3, GPU_UP_N = 30;
+const GPU_SPLIT_MS = 3, GPU_UP_N = 20, GPU_SPLIT_KEY = 'swordDragonSplit'; // the trial's verdict, per device
 function gpuUpNote(ms, px) {
   if (gpu.splitSet || state !== 'play' || !(ms < 400)) return;
   gpu.upS = (gpu.upS || 0) + ms / (px / 1e6); gpu.upN = (gpu.upN || 0) + 1;
@@ -319,6 +319,7 @@ function gpuTrialFrame(ms) {
   if (T.ph === 0) { T.ph = 1; T.n = 0; gpu.split = true; return; }
   const full = T.sum[0] / GPU_TRIAL_N, split = T.sum[1] / GPU_TRIAL_N;
   gpu.split = split < full * 0.9; gpu.trialMs = [full, split]; gpu.trial = null;
+  try { localStorage.setItem(GPU_SPLIT_KEY, gpu.split ? '1' : '0'); } catch (e) {}
   try { gpuBtnSync(); } catch (e) {}
 }
 update = (function (orig) {
@@ -503,4 +504,9 @@ function gpuSkyLate() { const g = gpu.sky; gpu.sky = null; if (g) { try { g(); }
 (function () {
   try { gpu.ok = gpuMake(); } catch (e) { gpu.ok = false; gpu.why = 'threw'; }
   if (gpu.ok) gpuLadder(true);
+  if (gpu.ok) { // a verdict from an earlier session stands; a device the Governor left on the canvas gets one try of the GPU first
+    let v = null; try { v = localStorage.getItem(GPU_SPLIT_KEY); } catch (e) {}
+    if (v === '1' || v === '0') { gpu.split = v === '1'; gpu.splitSet = true; }
+    else { try { govInit(); if (gov.mode === 'auto' && !GOV_LV[gov.lv].gl) { gov.lv = GOV_LV.length - 2; gov.ceil = 0; } } catch (e) {} }
+  }
 })();

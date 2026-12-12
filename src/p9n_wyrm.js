@@ -270,7 +270,10 @@ function gpuWhy() {
   if (!gpu.ok) return 'no WebGL2 here' + (gpu.why ? ' (' + gpu.why + ')' : '');
   if (gpu.off) return 'switched off';
   if (gpu.dead) return gpu.why || 'GPU lost';
-  if (!govLevel().gl) return 'quality ' + govLevel().n + ' draws on the canvas';
+  if (!govLevel().gl) { // say what the governor measured when it stepped down, and how big the frame is
+    const steps = gov && gov.log ? gov.log.filter(l => /^slow/.test(l.why)).slice(-3).map(l => GOV_LV[l.from].n + ' ' + l.why.slice(5) + 'ms') : [];
+    return 'quality ' + govLevel().n + ' draws on the canvas' + (steps.length ? ' · stepped down: ' + steps.join(', ') : gov && gov.mode === 'auto' ? ' · remembered from an earlier session' : '') + ' · ' + canvas.width + '×' + canvas.height;
+  }
   return '';
 }
 function gpuBtnSync() {

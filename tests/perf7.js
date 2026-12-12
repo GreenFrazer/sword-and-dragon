@@ -141,6 +141,9 @@ run('govCycle()'); ok(run('gov.mode') === 'low' && run('gov.lv') === 4 && !run('
 run('govCycle()'); ok(run('gov.mode') === 'auto' && run('gov.lv') === 0, 'QUALITY → AUTO starts from the top');
 run('govSet(2,"test");bloomTick=0'); const bt = run('(()=>{const r=[];for(let i=0;i<4;i++){bloomPass();r.push(bloomTick)}return r.join("")})()');
 ok(bt === '1010', 'SWIFT refreshes the bloom every other frame (' + bt + ')'); run('govSet(0,"test")');
+ok(run('gpu.ok') === false && run('gpuOn()') === false && run('GOV_LV.every(l => !l.gl)'), 'without WebGL2 the GPU compositor stays off and the canvas ladder is kept');
+run('gpuLadder(true)'); ok(run('GOV_LV.slice(0,3).every(l => l.gl && l.haze && l.tilt && l.bloom === 1)') && run('GOV_LV[0].dpr') === 2 && run('GOV_LV[2].dpr') === 1.25 && !run('GOV_LV[3].gl'), 'the GPU ladder keeps every effect on its top three rungs, then drops to canvas');
+run('gpuLadder(false)'); ok(run('GOV_LV[1].n') === 'FINE' && run('GOV_LV[1].haze') === 0 && run('GOV_LV[3].dpr') === 1.5 && !run('GOV_LV[0].gl'), 'a lost context puts the canvas ladder back exactly');
 run('canvas.width=1800;canvas.height=1200');
 
 // ---- 7. still frames: no world behind a full-screen page ----

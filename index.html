@@ -18408,7 +18408,7 @@ function voBtnSync() { const b = $('vo-btn'); if (b) b.textContent = { on: '💬
 // time went inside a frame: simulation, drawing the world, the post passes (GPU: upload and copy back
 // on their own), the HUD, and the rest (the browser's own work and waiting on the graphics chip).
 // It saves nothing: the quality and renderer the player chose are put back afterwards. Local only.
-var bench = null;
+var bench = null, benchHold = false;
 function benchWrap(name, key) {
   const f = window[name]; if (typeof f !== 'function') return;
   window[name] = function () { if (!bench || !bench.cur) return f.apply(this, arguments);
@@ -18444,11 +18444,13 @@ function benchRun() {
     try { localStorage.removeItem('swordDragonSaga'); } catch (e) {}
     meta.voices = 'off'; startGame(); await wait(1500);
     startWave(3); await wait(2500);
+    benchHold = true; // Safari losing focus (a screenshot, another window) pauses the game: not during the bench
     for (const [g, lv] of plan) {
+      if (state !== 'play') { state = 'play'; for (const id of ['pause-modal', 'upgrade-modal', 'merchant-modal']) { const m = $(id); if (m) m.style.display = 'none'; } }
       benchSet(g, lv); player.invuln = 1e9; player.hp = player.maxHp; introT = 0;
       say(table() + '\n\nmeasuring ' + (g === 2 ? 'GPU split ' : g ? 'GPU ' : 'canvas ') + GOV_LV[lv].n + '…');
       await wait(900);
-      const cur = { sim: 0, world: 0, post: 0, hud: 0, busy: 0 }, iv = [];
+      const cur = { sim: 0, world: 0, post: 0, hud: 0, busy: 0, off: 0, hid: 0 }, iv = [];
       bench = { cur, iv }; gpuProf = { up: 0, cp: 0, n: 0 };
       await wait(3500);
       const n = Math.max(1, iv.length), st = benchStats(iv), pr = gpuProf; bench = null; gpuProf = null;
@@ -18456,8 +18458,10 @@ function benchRun() {
       const rest = st.avg - cur.busy / n;
       rows.push((g === 2 ? 'GPU split' : g ? 'GPU      ' : 'canvas   ') + '  ' + GOV_LV[lv].n.padEnd(5) + '  ' + (canvas.width + '×' + canvas.height).padEnd(10) +
         st.avg.toFixed(1).padStart(5) + st.p50.toFixed(1).padStart(6) + st.p95.toFixed(1).padStart(6) + (Math.round(st.over * 100) + '%').padStart(6) + ' |' +
-        f(cur.sim) + f(cur.world - cur.post) + f(cur.post) + (g ? ' (' + (pr.up / n).toFixed(1).padStart(4) + (pr.cp / n).toFixed(1).padStart(5) + ')' : '   ·    · ') + f(cur.hud) + rest.toFixed(1).padStart(6));
+        (cur.off || cur.hid ? ' !' : '  ') + f(cur.sim).slice(1) + f(cur.world - cur.post) + f(cur.post) + (g ? ' (' + (pr.up / n).toFixed(1).padStart(4) + (pr.cp / n).toFixed(1).padStart(5) + ')' : '   ·    · ') + f(cur.hud) + rest.toFixed(1).padStart(6));
     }
+    benchHold = false;
+    if (rows.some(r => / !/.test(r))) rows.push('', '! the game left play or the window was hidden during that row: its numbers are not a fight');
     // The probe: one still frame drawn again and again with one layer switched off at a time, timed to
     // the end of the browser's own drawing (a one-pixel read waits for it), on the canvas at LOW.
     say(table() + '\n\nprobing what the browser is slow to draw…');
@@ -18493,11 +18497,13 @@ function benchRun() {
   })();
 }
 if (typeof location !== 'undefined' && /(^|#)bench\b/.test(location.hash || '') && typeof document !== 'undefined' && document.body) {
+  togglePause = (function (orig) { return function () { if (benchHold) return; return orig.apply(this, arguments); }; })(togglePause);
   benchWrap('stepSimulation', 'sim'); benchWrap('render', 'world'); benchWrap('bloomPass', 'post'); benchWrap('updateHUD', 'hud');
   update = (function (orig) {
     let prev = 0;
     return function (now) {
       if (bench && prev && typeof now === 'number') bench.iv.push(now - prev);
+      if (bench && bench.cur) { if (state !== 'play') bench.cur.off++; if (document.hidden) bench.cur.hid++; }
       if (typeof now === 'number') prev = now;
       if (!bench || !bench.cur) return orig.apply(this, arguments);
       const t = performance.now(); try { return orig.apply(this, arguments); } finally { bench.cur.busy += performance.now() - t; }

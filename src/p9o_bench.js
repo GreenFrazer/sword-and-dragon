@@ -37,7 +37,7 @@ function benchRun() {
   (async () => {
     say(head[0] + '\n\nmeasuring the display…');
     const iv = []; bench = { iv }; await wait(1200); bench = null;
-    refresh = benchStats(iv.slice(5)).p50; head.push('display: a frame every ' + refresh.toFixed(1) + ' ms on the title (' + Math.round(1000 / refresh) + ' Hz)');
+    refresh = benchStats(iv.slice(5)).p50; head.push('title screen: a frame every ' + refresh.toFixed(1) + ' ms (' + Math.round(1000 / refresh) + ' fps) while the page starts up');
     try { localStorage.removeItem('swordDragonSaga'); } catch (e) {}
     meta.voices = 'off'; startGame(); await wait(1500);
     startWave(3); await wait(2500);
@@ -55,6 +55,34 @@ function benchRun() {
         st.avg.toFixed(1).padStart(5) + st.p50.toFixed(1).padStart(6) + st.p95.toFixed(1).padStart(6) + (Math.round(st.over * 100) + '%').padStart(6) + ' |' +
         f(cur.sim) + f(cur.world - cur.post) + f(cur.post) + (g ? ' (' + (pr.up / n).toFixed(1).padStart(4) + (pr.cp / n).toFixed(1).padStart(5) + ')' : '   ·    · ') + f(cur.hud) + rest.toFixed(1).padStart(6));
     }
+    // The probe: one still frame drawn again and again with one layer switched off at a time, timed to
+    // the end of the browser's own drawing (a one-pixel read waits for it), on the canvas at LOW.
+    say(table() + '\n\nprobing what the browser is slow to draw…');
+    benchSet(0, 4); await wait(600);
+    const upd = update; update = function () {}; await wait(100);
+    const st0 = state; state = 'play';
+    const flush = () => ctx.getImageData(0, 0, 1, 1);
+    const time = n => { flush(); const t = performance.now(); for (let i = 0; i < n; i++) { render(); flush(); } return (performance.now() - t) / n; };
+    const off = (names, fn) => { const k = {}; for (const nm of names) if (typeof window[nm] === 'function') { k[nm] = window[nm]; window[nm] = function () {}; } try { return fn(); } finally { for (const nm in k) window[nm] = k[nm]; } };
+    const sb = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur');
+    const probes = [
+      ['nothing (whole frame)', []], ['lighting (the dark)', ['lightingPass']], ['fire shadows', ['drawLightShadows']], ['sun shadows', ['drawSunShadows']],
+      ['grass', ['drawGrass']], ['falling leaves', ['drawLeaves']], ['trees', ['drawTree', 'drawTreeBody']], ['heroes and foes', ['drawHumanoid']],
+      ['the wyrm', ['drawDragon']], ['sky layer (grade, fog)', ['drawSkyLayer']], ['colour grade', ['colorGrade']], ['ponds and puddles', ['drawPonds']],
+      ['glows', ['drawGlow']], ['minimap', ['drawMinimap']], ['houses and props', ['drawHouse', 'drawProp']], ['ground effects', ['drawArtsGround']],
+    ];
+    const base = time(12), lines = ['', 'canvas LOW ' + canvas.width + '×' + canvas.height + ': a whole frame, drawn to the end, takes ' + base.toFixed(1) + ' ms. Switching off:'];
+    for (const [label, names] of probes.slice(1)) { const t = off(names, () => time(8)); lines.push('  ' + label.padEnd(24) + ('-' + Math.max(0, base - t).toFixed(1)).padStart(7) + ' ms'); }
+    if (sb && sb.set) { Object.defineProperty(CanvasRenderingContext2D.prototype, 'shadowBlur', { configurable: true, get: sb.get, set() {} }); const t = time(8); Object.defineProperty(CanvasRenderingContext2D.prototype, 'shadowBlur', sb); lines.push('  ' + 'blurred shadows'.padEnd(24) + ('-' + Math.max(0, base - t).toFixed(1)).padStart(7) + ' ms'); }
+    // the GPU hand-over on its own, after the frame is already drawn
+    if (gpu.ok) { benchSet(1, 3); await wait(300); const gl = gpu.gl; render(); flush();
+      const F = gpu.tex.frame; let up = 0, cp = 0;
+      for (let i = 0; i < 8; i++) { ctx.fillStyle = 'rgba(' + i + ',0,0,0.01)'; ctx.fillRect(0, 0, 2, 2); flush();
+        let t = performance.now(); gl.bindTexture(gl.TEXTURE_2D, F.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, canvas); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); up += performance.now() - t;
+        t = performance.now(); ctx.drawImage(gpu.cv, 0, 0); flush(); cp += performance.now() - t; }
+      lines.push('', 'GPU LEAN ' + canvas.width + '×' + canvas.height + ', frame already drawn: sending it to the graphics chip ' + (up / 8).toFixed(1) + ' ms, bringing it back ' + (cp / 8).toFixed(1) + ' ms'); }
+    state = st0; update = upd; requestAnimationFrame(update);
+    rows.push.apply(rows, lines);
     gpu.off = keep.off; gpu.dead = keep.dead; gpuLadder(!gpu.dead); gov.mode = keep.mode; govSet(keep.lv, 'bench'); resizeCanvas();
     say(table() + '\n\nms per frame. world = drawing the scene; post = bloom, tilt, light (GPU: up = sending the frame to the\ngraphics chip, copy = bringing it back); rest = the browser\'s own work and waiting on the graphics chip.\nDone: nothing was saved. Reload without #bench to play.');
     try { console.log('[bench]\n' + table()); } catch (e) {}

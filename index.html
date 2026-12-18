@@ -4195,6 +4195,80 @@ function drawClothCape(ent, col, edge, sideFlip) {
   const h = R[CAPE_N - 1]; ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(h.lx - ox, h.ly - oy); ctx.lineTo(h.rx - ox, h.ry - oy); ctx.stroke(); // gold hem
   return true;
 }
+// ---- the hero's knightly kit: secondary motion (head lag, plume, footfall dust) and plate, tabard, helm, pauldrons ----
+var heroFx = null;
+const PLUME_N = 7, PLUME_L = 3.3;
+function heroSec(ent, sf) {
+  if (!heroFx || Math.hypot(ent.x - heroFx.x, ent.y - heroFx.y) > 160 || time < heroFx.t) {
+    heroFx = { t: time, x: ent.x, y: ent.y, vx: 0, vy: 0, hx: 0, hy: 0, hvx: 0, hvy: 0, sg: 0, pl: [] };
+    for (let i = 0; i < PLUME_N; i++) heroFx.pl.push({ x: ent.x, y: ent.y - 58 - i * PLUME_L, lx: ent.x, ly: ent.y - 58 - i * PLUME_L });
+  }
+  const H = heroFx, dt = Math.min(0.034, time - H.t);
+  if (dt <= 0) return H;
+  const vx = (ent.x - H.x) / dt, vy = (ent.y - H.y) / dt, ax = (vx - H.vx) / dt, ay = (vy - H.vy) / dt, sp = Math.hypot(vx, vy);
+  H.t = time; H.x = ent.x; H.y = ent.y; H.vx = vx; H.vy = vy;
+  // head: a damped spring that lags behind pushes and stops (overshoot reads as weight)
+  H.hvx += (-420 * H.hx - 17 * H.hvx - ax * 0.0011 * 420) * dt; H.hvy += (-420 * H.hy - 17 * H.hvy - ay * 0.0011 * 420) * dt;
+  H.hx = Math.max(-4.5, Math.min(4.5, H.hx + H.hvx * dt)); H.hy = Math.max(-3.5, Math.min(3.5, H.hy + H.hvy * dt));
+  // plume: verlet chain on the helm socket, springing back to a swept-back rest pose
+  const ax0 = ent.x + H.hx, ay0 = ent.y - 58 + H.hy, rx = -sf * 0.62, ry = -0.78, rl = Math.hypot(rx, ry), P = H.pl;
+  for (let i = 1; i < PLUME_N; i++) {
+    const q = P[i], tx = ax0 + rx / rl * PLUME_L * i, ty = ay0 + ry / rl * PLUME_L * i, fl = Math.sin(time * 11 + i) * 0.35 * (0.2 + Math.min(1, sp / 300));
+    const nx = q.x + (q.x - q.lx) * 0.9 + (tx - q.x) * 0.1 + fl, ny = q.y + (q.y - q.ly) * 0.9 + (ty - q.y) * 0.1 + 0.18;
+    q.lx = q.x; q.ly = q.y; q.x = nx; q.y = ny;
+  }
+  for (let it = 0; it < 3; it++) {
+    P[0].x = ax0; P[0].y = ay0;
+    for (let i = 1; i < PLUME_N; i++) { const a = P[i - 1], b = P[i], ux = b.x - a.x, uy = b.y - a.y, d = Math.hypot(ux, uy) || 1, f = (d - PLUME_L) / d; if (i === 1) { b.x -= ux * f; b.y -= uy * f; } else { b.x -= ux * f * 0.5; b.y -= uy * f * 0.5; a.x += ux * f * 0.5; a.y += uy * f * 0.5; } }
+  }
+  // footfall dust: a puff each time a boot lands while running
+  const sg = Math.sin(ent.walkPhase || 0) >= 0 ? 1 : -1;
+  if (sg !== H.sg) { if (H.sg && sp > 150 && !ent.mount && state === 'play' && particles.length < MAXP) for (let k = 0; k < 2; k++) { const l = rand(0.3, 0.5); particles.push({ x: ent.x + rand(-6, 6), y: ent.y + 2, vx: rand(-26, 26) - vx * 0.1, vy: rand(-22, -4), life: l, maxLife: l, color: 'rgba(206,188,150,0.8)', size: rand(2.5, 4.5), kind: 'dot', g: 0 }); } H.sg = sg; }
+  return H;
+}
+function heroStatic(ent, sf) { // title muster and afterimages: the plume at rest, nothing simulated
+  const pl = [], rx = -sf * 0.62, ry = -0.78, rl = Math.hypot(rx, ry);
+  for (let i = 0; i < PLUME_N; i++) pl.push({ x: ent.x + rx / rl * PLUME_L * i + (i * i) * -sf * 0.18, y: ent.y - 58 + ry / rl * PLUME_L * i + i * i * 0.12 });
+  return { hx: 0, hy: 0, pl };
+}
+function heroMetal(base) { return figGrad('pad', base); }
+function heroPlume(ent, col, edge, H) {
+  const P = H.pl, ox = ent.x, oy = ent.y, L = [], R = [];
+  for (let i = 0; i < PLUME_N; i++) {
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(PLUME_N - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, w = 0.9 + 3.6 * Math.sin(Math.min(1, (i + 0.4) / (PLUME_N - 0.5)) * Math.PI * 0.85);
+    L.push([P[i].x - ox + (-dy / d) * w, P[i].y - oy + (dx / d) * w]); R.push([P[i].x - ox - (-dy / d) * w, P[i].y - oy - (dx / d) * w]);
+  }
+  ctx.fillStyle = col; ctx.strokeStyle = edge; ctx.lineWidth = 1.2; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]); for (let i = 1; i < PLUME_N; i++) ctx.lineTo(L[i][0], L[i][1]); for (let i = PLUME_N - 1; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = figSh(col, 0.4); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(P[0].x - ox, P[0].y - oy); for (let i = 1; i < PLUME_N; i++) ctx.lineTo(P[i].x - ox, P[i].y - oy); ctx.stroke();
+}
+function heroPlate(tcol, sideFlip, flashing, ink, line) {
+  // steel cuirass over the tunic: ridge, gold rim, a gorget at the neck
+  ctx.fillStyle = flashing ? '#fff' : heroMetal('#c3ccd6'); ctx.strokeStyle = line('#7b8794'); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-10.5, -36.5); ctx.quadraticCurveTo(-11.8, -27, -7.5, -19.5); ctx.lineTo(7.5, -19.5); ctx.quadraticCurveTo(11.8, -27, 10.5, -36.5); ctx.quadraticCurveTo(0, -39.5, -10.5, -36.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (flashing) return;
+  ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-0.5 + sideFlip * 0.8, -36); ctx.quadraticCurveTo(-1.5, -28, -0.5, -21); ctx.stroke();
+  ctx.strokeStyle = 'rgba(30,40,55,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sideFlip * 3.2 + 1, -35); ctx.quadraticCurveTo(sideFlip * 5.6, -28, sideFlip * 4.2, -21); ctx.stroke();
+  ctx.strokeStyle = '#f2c34a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-7.2, -20); ctx.lineTo(7.2, -20); ctx.stroke();
+  ctx.fillStyle = '#f2c34a'; for (const rx of [-8, 8]) { ctx.beginPath(); ctx.arc(rx, -33.5, 0.9, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = heroMetal('#aeb8c4'); ctx.strokeStyle = 'rgba(40,50,62,0.8)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(0, -37.8, 6.2, 2.4, 0, 0, TAU); ctx.fill(); ctx.stroke();
+}
+function heroTabard(capeCol, sway, flashing, line) {
+  const w0 = 5.6, y0 = -14, y1 = -2 + Math.abs(sway) * 0.25;
+  ctx.fillStyle = flashing ? '#fff' : figGrad('cape', capeCol); ctx.strokeStyle = line(capeCol); ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-w0, y0); ctx.lineTo(w0, y0); ctx.lineTo(w0 - 0.8 + sway * 0.25, y1); ctx.lineTo(0 + sway * 0.4, y1 + 2.2); ctx.lineTo(-w0 + 0.8 + sway * 0.25, y1); ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (!flashing) { ctx.strokeStyle = '#f2c34a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, y0 + 1); ctx.lineTo(sway * 0.4, y1 + 1); ctx.stroke(); }
+}
+function heroPauldrons(wsx, wsy, osx, osy, flashing, line) {
+  for (const [x, y] of [[osx, osy - 2.5], [wsx, wsy - 2.5]]) {
+    ctx.fillStyle = flashing ? '#fff' : heroMetal('#c9d1da'); ctx.strokeStyle = line('#7b8794'); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(x, y, 6.2, Math.PI * 0.95, Math.PI * 2.05); ctx.quadraticCurveTo(x + 5, y + 5, x, y + 4.2); ctx.quadraticCurveTo(x - 5, y + 5, x - 6.1, y - 0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (flashing) continue;
+    ctx.strokeStyle = 'rgba(40,50,62,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 4.2, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(x - 0.5, y - 0.5, 5.2, Math.PI * 1.15, Math.PI * 1.55); ctx.stroke();
+    ctx.fillStyle = '#f2c34a'; ctx.beginPath(); ctx.arc(x, y - 2.2, 1.1, 0, TAU); ctx.fill();
+  }
+}
 function drawHumanoid(ent, isPlayer) {
   const type = ent.type, scale = type === 'rare' ? 1.7 : type === 'brute' ? 1.22 : (type === 'bomber' ? 0.9 : 1);
   const ride = isPlayer && ent.mount; // in the saddle: the horse casts the shadow and the legs hang still
@@ -4218,6 +4292,7 @@ function drawHumanoid(ent, isPlayer) {
   const stride = ride ? 0 : Math.sin(ent.walkPhase) * 8;
   const fem = isPlayer ? meta.hero === 'f' : ent.fem;
   const aim = an ? an.vf : ent.facing, sideFlip = Math.cos(aim) >= 0 ? 1 : -1;
+  const HX = isPlayer ? (ent === player ? heroSec(ent, sideFlip) : heroStatic(ent, sideFlip)) : { hx: 0, hy: 0 };
 
   // ---- shaded figure: light from the top left, tinted outlines, a face that turns away when walking up-screen ----
   const tcol = isPlayer ? (fem ? '#d6336c' : '#1c7ed6') : (TYPE_COL[type] || '#c92a2a');
@@ -4265,8 +4340,10 @@ function drawHumanoid(ent, isPlayer) {
     ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(-13, -38, 30, 2); // shoulder sheen
     ctx.restore();
   }
+  if (isPlayer && !away) heroPlate(tcol, sideFlip, flashing, ink, line);
   ctx.fillStyle = ink('#5c3a21'); ctx.fillRect(-11.5, -18, 23, 4.5);
   if (!away) { ctx.fillStyle = ink('#ffd43b'); ctx.fillRect(-2.2, -18.5, 4.4, 5.5); if (!flashing) { ctx.fillStyle = '#5c3a21'; ctx.fillRect(-0.8, -17, 1.6, 2.5); } }
+  if (isPlayer && !away) heroTabard(capeCol, Math.sin(time * 6 + ent.walkPhase) * 3 + Math.max(-6, Math.min(6, -(ent.vx || 0) * 0.02)), flashing, line);
   if (type === 'shield' || type === 'brute') {
     for (const s of [-1, 1]) {
       ctx.fillStyle = flashing ? '#fff' : figGrad('pad', '#868e96'); ctx.strokeStyle = line('#868e96'); ctx.lineWidth = 1.4;
@@ -4295,20 +4372,41 @@ function drawHumanoid(ent, isPlayer) {
       if (!flashing) { ctx.fillStyle = figSh(skinC, -0.3); ctx.beginPath(); ctx.moveTo(ex * 9.5, -47); ctx.lineTo(ex * 16, -51.5); ctx.lineTo(ex * 10, -43.5); ctx.closePath(); ctx.fill(); }
     }
   }
+  if (isPlayer) heroPlume(ent, flashing ? '#fff' : capeCol, line(capeCol), HX);
+  ctx.save(); if (isPlayer) ctx.translate(HX.hx, HX.hy);
   // head: a lit sphere
   ctx.fillStyle = flashing ? '#fff' : figGrad('head', skinC);
   ctx.beginPath(); ctx.arc(0, -44, 10, 0, TAU); ctx.fill(); ctx.strokeStyle = line(skinC); ctx.lineWidth = 1.6; ctx.stroke();
   const ex = front ? 0 : sideFlip * 2.5; // eyes slide towards the way they look
   if (isPlayer) {
     const hc = fem ? hairCol : '#3b2a1a';
-    if (away) { ctx.fillStyle = ink(hc); ctx.beginPath(); ctx.arc(0, -44.5, 10.2, 0, TAU); ctx.fill(); if (fem) { ctx.beginPath(); rrect(-10, -46, 20, 22 + Math.sin(ent.walkPhase) * 1.5, 8); ctx.fill(); } }
-    else { ctx.fillStyle = ink(hc); ctx.beginPath(); ctx.arc(0, -48, 10, Math.PI, TAU); ctx.fill(); }
-    ctx.fillStyle = ink('#fcc419'); ctx.fillRect(-10, -49, 20, 3.5);
-    if (!flashing) { ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(-9, -49, 8, 1.2); }
+    if (away) { ctx.fillStyle = ink(hc); ctx.beginPath(); ctx.arc(0, -44.5, 10.2, 0, TAU); ctx.fill(); if (fem) { ctx.beginPath(); rrect(-10, -46, 20, 22 + Math.sin(ent.walkPhase) * 1.5, 8); ctx.fill(); }
+      ctx.fillStyle = flashing ? '#fff' : figGrad('helm', '#b9c3cf'); ctx.strokeStyle = line('#7b8794'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, -46.5, 10.9, Math.PI * 0.98, TAU * 1.02); ctx.lineTo(10, -42); ctx.lineTo(-10, -42); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = ink('#f2c34a'); ctx.fillRect(-10.8, -49.2, 21.6, 2.6); ctx.beginPath(); ctx.arc(0, -59.4, 2.2, 0, TAU); ctx.fill(); }
+    else {
+      for (const hs of [-1, 1]) { ctx.fillStyle = ink(hc); ctx.beginPath(); ctx.ellipse(hs * 9.3, -45, 2.6, 4.2, hs * 0.15, 0, TAU); ctx.fill(); } // hair at the temples
+      // winged steel helm, gold-rimmed, with a nasal bar
+      for (const hs of [-1, 1]) { ctx.fillStyle = ink('#f2c34a'); ctx.strokeStyle = line('#f2c34a'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hs * 9.5, -50); ctx.quadraticCurveTo(hs * 15, -52, hs * 18.5, -58); ctx.quadraticCurveTo(hs * 15.5, -50.5, hs * 10.5, -46.5); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = flashing ? '#fff' : figGrad('helm', '#b9c3cf'); ctx.strokeStyle = line('#7b8794'); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, -48.6, 10.8, Math.PI, TAU); ctx.lineTo(10.8, -47.2); ctx.lineTo(-10.8, -47.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = ink('#f2c34a'); ctx.fillRect(-10.8, -49.2, 21.6, 2.6);
+      ctx.fillStyle = ink('#f2c34a'); ctx.beginPath(); ctx.arc(0, -59.4, 2.2, 0, TAU); ctx.fill(); // plume socket
+      if (!flashing) { ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(-1.5, -48.6, 8.6, Math.PI * 1.12, Math.PI * 1.52); ctx.stroke(); }
+      if (!away) { ctx.fillStyle = flashing ? '#fff' : figSh('#b9c3cf', -0.05); ctx.fillRect(-1.1 + ex * 0.55, -47.2, 2.2, 5.6); }
+    }
     if (!away) {
-      ctx.fillStyle = '#222'; ctx.fillRect(-4.5 + ex, -45, 2.5, 3.2); ctx.fillRect(2 + ex, -45, 2.5, 3.2);
-      ctx.fillStyle = '#fff'; ctx.fillRect(-4 + ex, -44.6, 1, 1); ctx.fillRect(2.5 + ex, -44.6, 1, 1);
-      ctx.fillStyle = 'rgba(230,110,110,0.35)'; ctx.beginPath(); ctx.arc(-6 + ex, -40.5, 2, 0, TAU); ctx.arc(6 + ex, -40.5, 2, 0, TAU); ctx.fill();
+      const fierce = player.atkTimer > 0 || player.spinTime > 0 || player.dashTime > 0, ir = fem ? '#8e44ad' : '#2f7fc4';
+      for (const es of [-1, 1]) {
+        const cx = es * 3.9 + ex;
+        ctx.fillStyle = flashing ? '#fff' : '#fff'; ctx.beginPath(); ctx.ellipse(cx, -43.4, 2.3, fierce ? 2.1 : 2.7, 0, 0, TAU); ctx.fill();
+        if (!flashing) { ctx.fillStyle = ir; ctx.beginPath(); ctx.ellipse(cx + ex * 0.15, -43.2, 1.45, fierce ? 1.6 : 1.95, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#10151c'; ctx.beginPath(); ctx.arc(cx + ex * 0.2, -43.2, 0.8, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(cx - 0.2, -44.4, 0.9, 0.9); }
+        ctx.strokeStyle = ink('#4a3219'); ctx.lineWidth = 1.3; ctx.lineCap = 'round'; ctx.beginPath();
+        if (fierce) { ctx.moveTo(cx - es * 2.7, -45.6); ctx.lineTo(cx + es * 2.6, -47.4); } else { ctx.moveTo(cx - es * 2.4, -46.5); ctx.lineTo(cx + es * 2.4, -46.9); }
+        ctx.stroke();
+      }
+      if (fierce) { ctx.fillStyle = ink('#5a1d1d'); ctx.beginPath(); ctx.ellipse(ex * 0.7, -39, 2.1, 1.7, 0, 0, TAU); ctx.fill(); }
+      else { ctx.strokeStyle = ink('#7a3b2b'); ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(ex * 0.7, -40.6, 2.1, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
+      if (!flashing) { ctx.fillStyle = 'rgba(230,110,110,0.3)'; ctx.beginPath(); ctx.arc(-6.6 + ex, -40.3, 2, 0, TAU); ctx.arc(6.6 + ex, -40.3, 2, 0, TAU); ctx.fill(); }
     }
   } else {
     const helm = (c) => { ctx.fillStyle = flashing ? '#fff' : figGrad('helm', c); ctx.strokeStyle = line(c); ctx.lineWidth = 1.4; };
@@ -4357,6 +4455,7 @@ function drawHumanoid(ent, isPlayer) {
       }
     }
   }
+  ctx.restore();
   // arms: sleeve to the elbow, then skin, with a shaded hand
   const arm = (x0, y0, x1, y1) => {
     const mx = x0 + (x1 - x0) * 0.5, my = y0 + (y1 - y0) * 0.5;
@@ -4393,6 +4492,7 @@ function drawHumanoid(ent, isPlayer) {
   const wa = aim + swing, wsx = 11 * sideFlip, wsy = -31, whx = wsx + Math.cos(wa) * 15, why = wsy + Math.sin(wa) * 11;
   arm(wsx, wsy, whx, why);
   if (dual) drawBracer(wsx, wsy, whx, why, flashing);
+  if (isPlayer) heroPauldrons(wsx, wsy, osx, osy, flashing, line);
 
   if (type === 'archer' || type === 'ranger' || type === 'elf') {
     ctx.save(); ctx.translate(whx, why); ctx.rotate(aim);
@@ -17973,7 +18073,7 @@ drawCorpse = (function (orig) {
 updateFx = (function (orig) { return function (dt) { orig(dt); try { if (state === 'play') wfxStep(dt); } catch (e) {} }; })(updateFx);
 
 // ---------- which renderer is drawing: shown and switchable from the pause screen ----------
-const GPU_PREF = 'swordDragonGpu', GAME_BUILD = 'v20'; // GAME_BUILD: shown on the renderer badges, so a player can tell a cached old copy from the new one
+const GPU_PREF = 'swordDragonGpu', GAME_BUILD = 'v21'; // GAME_BUILD: shown on the renderer badges, so a player can tell a cached old copy from the new one
 function gpuPref() { try { return typeof localStorage === 'undefined' || localStorage.getItem(GPU_PREF) !== 'off'; } catch (e) { return true; } }
 function gpuWhy() {
   if (!gpu.ok) return 'no WebGL2 here' + (gpu.why ? ' (' + gpu.why + ')' : '');

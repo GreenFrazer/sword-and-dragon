@@ -264,7 +264,7 @@ drawCorpse = (function (orig) {
 updateFx = (function (orig) { return function (dt) { orig(dt); try { if (state === 'play') wfxStep(dt); } catch (e) {} }; })(updateFx);
 
 // ---------- which renderer is drawing: shown and switchable from the pause screen ----------
-const GPU_PREF = 'swordDragonGpu', GAME_BUILD = 'v18'; // GAME_BUILD: shown on the renderer badges, so a player can tell a cached old copy from the new one
+const GPU_PREF = 'swordDragonGpu', GAME_BUILD = 'v20'; // GAME_BUILD: shown on the renderer badges, so a player can tell a cached old copy from the new one
 function gpuPref() { try { return typeof localStorage === 'undefined' || localStorage.getItem(GPU_PREF) !== 'off'; } catch (e) { return true; } }
 function gpuWhy() {
   if (!gpu.ok) return 'no WebGL2 here' + (gpu.why ? ' (' + gpu.why + ')' : '');

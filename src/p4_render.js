@@ -416,6 +416,69 @@ function figGrad(kind, col) {
   else { g = ctx.createLinearGradient(0, -36, 0, -4); g.addColorStop(0, cShade(col, 0.12)); g.addColorStop(1, cShade(col, -0.45)); } // cape
   return figGradCache[key] = g;
 }
+// ---- simulated cloth cape: a verlet ribbon pinned at the shoulders, trailing the hero's real motion ----
+// Two columns (left/right edge) x CAPE_N rows in world space. Inertia drags it behind a run, a dash streams it
+// flat, a stop makes it overshoot and settle, a breeze ripples the hem. Drawn in figure space from drawHumanoid().
+const CAPE_N = 9, CAPE_L = 3.7;
+var capeSim = null;
+function capeReset(ent) {
+  capeSim = { t: time, px: ent.x, py: ent.y, rows: [] };
+  for (let i = 0; i < CAPE_N; i++) { const y = ent.y - 35 + i * CAPE_L; capeSim.rows.push({ lx: ent.x - 10, ly: y, llx: ent.x - 10, lly: y, rx: ent.x + 10, ry: y, rlx: ent.x + 10, rly: y }); }
+}
+function capeStep(ent) {
+  if (!capeSim || Math.hypot(ent.x - capeSim.px, ent.y - capeSim.py) > 160 || time < capeSim.t) capeReset(ent);
+  const dt = Math.min(0.034, time - capeSim.t);
+  if (dt <= 0) return;
+  const dx = ent.x - capeSim.px, dy = ent.y - capeSim.py, vx = dx / dt, vy = dy / dt, sp = Math.hypot(vx, vy);
+  capeSim.t = time; capeSim.px = ent.x; capeSim.py = ent.y;
+  const R = capeSim.rows, g = 760 * dt * dt * (1 - Math.min(0.75, sp / 520)), air = Math.min(1, sp / 300);
+  const w = (typeof windAt === 'function') ? windAt(ent.x, ent.y) : null, wx = w && typeof w === 'object' ? (w.x || 0) : 0;
+  for (let i = 1; i < CAPE_N; i++) {
+    const r = R[i], k = i / CAPE_N, fl = Math.sin(time * 9 + i * 0.9) * 0.5 * (0.3 + air) * k + wx * 0.01 * k;
+    for (const c of ['l', 'r']) {
+      const x = r[c + 'x'], y = r[c + 'y'];
+      let nx = x + (x - r[c + 'lx']) * 0.93 + fl * (c === 'l' ? -1 : 1), ny = y + (y - r[c + 'ly']) * 0.93 + g;
+      r[c + 'lx'] = x; r[c + 'ly'] = y; r[c + 'x'] = nx; r[c + 'y'] = ny;
+    }
+  }
+  for (let it = 0; it < 5; it++) {
+    const ax = ent.x, ay = ent.y - 35;
+    R[0].lx = ax - 9; R[0].ly = ay; R[0].rx = ax + 9; R[0].ry = ay;
+    for (let i = 1; i < CAPE_N; i++) {
+      const a = R[i - 1], b = R[i], wd = 18 + i * 0.9;
+      for (const c of ['l', 'r']) { // down the cloth
+        let ux = b[c + 'x'] - a[c + 'x'], uy = b[c + 'y'] - a[c + 'y'], d = Math.hypot(ux, uy) || 1, f = (d - CAPE_L) / d;
+        if (i === 1) { b[c + 'x'] -= ux * f; b[c + 'y'] -= uy * f; } else { b[c + 'x'] -= ux * f * 0.5; b[c + 'y'] -= uy * f * 0.5; a[c + 'x'] += ux * f * 0.5; a[c + 'y'] += uy * f * 0.5; }
+      }
+      let ux = b.rx - b.lx, uy = b.ry - b.ly, d = Math.hypot(ux, uy) || 1, f = (d - wd) / d * 0.5; // across: keep the cloth its width
+      b.lx += ux * f; b.ly += uy * f; b.rx -= ux * f; b.ry -= uy * f;
+    }
+  }
+}
+function drawClothCape(ent, col, edge, sideFlip) {
+  if (typeof time === 'undefined') return false;
+  capeStep(ent);
+  const R = capeSim.rows, ox = ent.x, oy = ent.y;
+  ctx.fillStyle = figGrad('cape', col);
+  ctx.beginPath(); ctx.moveTo(R[0].lx - ox, R[0].ly - oy);
+  for (let i = 1; i < CAPE_N; i++) ctx.lineTo(R[i].lx - ox, R[i].ly - oy);
+  for (let i = CAPE_N - 1; i >= 0; i--) ctx.lineTo(R[i].rx - ox, R[i].ry - oy);
+  ctx.closePath(); ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.stroke();
+  // folds: shade each band by how far the cloth bends there, so billows read as light and shadow
+  for (let i = 1; i < CAPE_N - 1; i++) {
+    const a = R[i - 1], b = R[i], c = R[i + 1];
+    const bend = ((c.lx + c.rx) - 2 * (b.lx + b.rx) + (a.lx + a.rx)) * 0.5 * sideFlip;
+    const sh = Math.max(-1, Math.min(1, bend / 5));
+    if (Math.abs(sh) < 0.12) continue;
+    ctx.fillStyle = sh > 0 ? 'rgba(0,0,0,' + (sh * 0.28).toFixed(3) + ')' : 'rgba(255,240,220,' + (-sh * 0.2).toFixed(3) + ')';
+    ctx.beginPath(); ctx.moveTo(b.lx - ox, b.ly - oy); ctx.lineTo(c.lx - ox, c.ly - oy); ctx.lineTo(c.rx - ox, c.ry - oy); ctx.lineTo(b.rx - ox, b.ry - oy); ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = figSh(col, -0.25); ctx.lineWidth = 1; ctx.beginPath(); // long folds
+  for (const t of [0.3, 0.5, 0.7]) { ctx.moveTo(R[0].lx + (R[0].rx - R[0].lx) * t - ox, R[0].ly - oy); for (let i = 1; i < CAPE_N; i++) ctx.lineTo(R[i].lx + (R[i].rx - R[i].lx) * t - ox, R[i].ly + (R[i].ry - R[i].ly) * t - oy); }
+  ctx.stroke();
+  const h = R[CAPE_N - 1]; ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(h.lx - ox, h.ly - oy); ctx.lineTo(h.rx - ox, h.ry - oy); ctx.stroke(); // gold hem
+  return true;
+}
 function drawHumanoid(ent, isPlayer) {
   const type = ent.type, scale = type === 'rare' ? 1.7 : type === 'brute' ? 1.22 : (type === 'bomber' ? 0.9 : 1);
   const ride = isPlayer && ent.mount; // in the saddle: the horse casts the shadow and the legs hang still
@@ -455,12 +518,15 @@ function drawHumanoid(ent, isPlayer) {
   const capeCol = (isPlayer && typeof armsCape === 'function' && armsCape()) || (fem ? '#5f3dc4' : '#a61e1e');
   // cape behind the hero (or over the back when walking away)
   if (isPlayer && !away) {
+    if (ent === player && !flashing && drawClothCape(ent, capeCol, line(capeCol), sideFlip)) { /* simulated cloth drawn */ }
+    else {
     const sway = Math.sin(time * 6 + ent.walkPhase) * 3, back = -sideFlip, flow = Math.min(14, Math.hypot(ent.vx || 0, ent.vy || 0) * 0.06);
     ctx.fillStyle = flashing ? '#fff' : figGrad('cape', capeCol);
     ctx.beginPath(); ctx.moveTo(-10, -35); ctx.lineTo(10, -35);
     ctx.quadraticCurveTo(12 + back * (6 + flow) + sway, -20, 8 + back * 12 + sway * 1.5, -6);
     ctx.lineTo(-8 + back * 12 + sway * 1.5, -6); ctx.quadraticCurveTo(-12 + back * 6 + sway, -20, -10, -35); ctx.fill();
     ctx.strokeStyle = line(capeCol); ctx.lineWidth = 1.4; ctx.stroke();
+    }
   }
   // legs & boots
   const legC = isPlayer ? '#2b3a4a' : (goblin ? '#3a2a22' : '#2d1e1e');

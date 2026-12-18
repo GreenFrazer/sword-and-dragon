@@ -96,6 +96,7 @@ function drawWyrm(d, pose) {
     // head in its own frame: snout points along +x, flipped to face left
     const hr = Math.max(-0.5, Math.min(0.5, sa2 * 0.45)) * hfs + dead * 0.5 - rear * 0.4 + lunge * 0.12;
     d._mouth = { x: d.x + hx + hfs * 1.3 * (30 * Math.cos(hr) - 4 * Math.sin(hr)), y: d.y + hy + 1.3 * (30 * Math.sin(hr) + 4 * Math.cos(hr)) }; // the snout, in the world (for the flame)
+    d._eye = { x: d.x + hx + hfs * 1.3 * (6 * Math.cos(hr) + 5 * Math.sin(hr)), y: d.y + hy + 1.3 * (6 * Math.sin(hr) - 5 * Math.cos(hr)), t: time }; // the eye (its trail, p9p_mark.js)
     ctx.save(); ctx.translate(hx, hy); ctx.scale(1.3, 1.3); if (hfs < 0) ctx.scale(-1, 1); ctx.rotate(hr);
     const hfill = fl ? '#fff' : wyrmGrad(sk, 'head');
     // horns, swept back

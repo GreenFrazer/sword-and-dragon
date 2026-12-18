@@ -164,6 +164,16 @@ __ok=true; try{ drawDragon(__w); }catch(e){ __ok=String(e); } __w.aiState='chase
 ok(run('__r1') > 0.8 && run('__l1') > 0.8, 'the wyrm rears back to charge and thrusts its head forward to breathe (' + run('__r1').toFixed(2) + ', ' + run('__l1').toFixed(2) + ')');
 ok(run('__b') > 0.25 && run('__b2') === 0 && run('__ok') === true && !run('wfxGpu()') && !run('wfx.ok'), 'the breath has a clock that ends after it, and without the GPU the flame is drawn on the canvas');
 ok(run('gpuWhy()').indexOf('no WebGL2') === 0 && run('gpuFireDue()') === false, 'without WebGL2 the renderer reads CANVAS with the reason, and no GPU fire is due');
+// the wyrm's mark: clawprints, burnt ground, molten drips, a blast through the wind, all cleared on a new wave
+run(`__st=state;state='play';scorch=[];wyrmBlasts=[];wyrmDrips=[];__w.aiState='chase';__w.enraged=true;__w.flying=false;__w._mstep=null;
+for(let i=0;i<60;i++){time+=1/60;__w.walkPhase=(__w.walkPhase||0)+0.25;markStep(1/60);} __cl=scorch.filter(m=>m.k==='claw').length;
+__w.aiState='breath_fire';__w._brT=0.5;__w._brOut=null;for(let i=0;i<30;i++){time+=1/60;__w._brT+=1/60;markStep(1/60);} __bu=scorch.filter(m=>m.k==='burn').length;
+for(let i=0;i<60;i++){time+=1/60;markStep(1/60);} __dr=scorch.filter(m=>m.k==='drip').length;
+__w._brT=0; wyrmBlasts=[]; __wa=windAt(__w.x+260,__w.y)-windAt(__w.x-260,__w.y); wyrmBlast(__w.x,__w.y,2.4,900); for(let i=0;i<17;i++) markStep(1/60);
+__wb=(windAt(__w.x+260,__w.y)-windAt(__w.x-260,__w.y))*(windDX>=0?1:-1); __mk=true; try{ drawMarks(); drawHeraldGlyph(); }catch(e){ __mk=String(e); } state=__st;`);
+ok(run('__cl') >= 3 && run('__bu') >= 8 && run('__dr') >= 1, 'the wyrm leaves clawprints at its footfalls, burns the ground along its breath and drips molten scale when enraged (' + run('__cl') + ', ' + run('__bu') + ', ' + run('__dr') + ')');
+ok(run('__wb') > 2 && run('__mk') === true, 'a blast ring flings the wind outward on both sides of the wyrm (' + run('__wb').toFixed(2) + ') and the marks draw without the GPU');
+run('startWave(wave)'); ok(run('scorch.length') === 0 && run('wyrmBlasts.length') === 0, 'a new wave clears the marks and blasts');
 run('canvas.width=1800;canvas.height=1200');
 
 // ---- 7. still frames: no world behind a full-screen page ----

@@ -86,10 +86,17 @@ function render() {
     ctx.beginPath(); ctx.ellipse(m.x, m.y, m.r * k, m.r * 0.72 * k, 0, 0, TAU); ctx.stroke();
   }
 
-  // dash afterimages
-  for (const g of ghosts) {
-    ctx.globalAlpha = Math.max(0, g.life / 0.26) * 0.4;
-    drawRider({ ...player, _an: null, ghost: true, x: g.x, y: g.y, facing: g.facing, walkPhase: g.walkPhase, hitFlash: 0, invuln: 0 });
+  // dash afterimages: flat steel silhouettes cooling from white-gold to blue, joined by a streak of light
+  if (ghosts.length) {
+    const op = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < ghosts.length; i++) {
+      const g = ghosts[i], k = Math.max(0, g.life / 0.26), n = ghosts[i + 1];
+      if (n && Math.hypot(n.x - g.x, n.y - g.y) < 80) { ctx.strokeStyle = 'rgba(' + Math.round(120 + 110 * k) + ',' + Math.round(170 + 70 * k) + ',255,' + (0.38 * k).toFixed(3) + ')'; ctx.lineWidth = 3 + 11 * k; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(g.x, g.y - 30); ctx.lineTo(n.x, n.y - 30); ctx.stroke(); }
+      ctx.globalAlpha = k * 0.6; ctx.globalCompositeOperation = 'source-over';
+      drawRider({ ...player, _an: null, ghost: true, hitFlash: 1, ghostTint: k > 0.6 ? '#9cc0ee' : (k > 0.3 ? '#6b98d6' : '#4a74b8'), x: g.x, y: g.y, facing: g.facing, walkPhase: g.walkPhase, invuln: 0 });
+      ctx.globalCompositeOperation = 'lighter';
+    }
+    ctx.globalCompositeOperation = op;
   }
   ctx.globalAlpha = 1;
 
@@ -480,6 +487,7 @@ function drawClothCape(ent, col, edge, sideFlip) {
   return true;
 }
 // ---- the hero's knightly kit: secondary motion (head lag, plume, footfall dust) and plate, tabard, helm, pauldrons ----
+var WHITE = '#fff'; // flat colour of a 'flashing' figure: white for hits, steel for dash afterimages
 var heroFx = null;
 const PLUME_N = 7, PLUME_L = 3.3;
 function heroSec(ent, sf) {
@@ -528,7 +536,7 @@ function heroPlume(ent, col, edge, H) {
 }
 function heroPlate(tcol, sideFlip, flashing, ink, line) {
   // steel cuirass over the tunic: ridge, gold rim, a gorget at the neck
-  ctx.fillStyle = flashing ? '#fff' : heroMetal('#c3ccd6'); ctx.strokeStyle = line('#7b8794'); ctx.lineWidth = 1.5;
+  ctx.fillStyle = flashing ? WHITE : heroMetal('#c3ccd6'); ctx.strokeStyle = line('#7b8794'); ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(-10.5, -36.5); ctx.quadraticCurveTo(-11.8, -27, -7.5, -19.5); ctx.lineTo(7.5, -19.5); ctx.quadraticCurveTo(11.8, -27, 10.5, -36.5); ctx.quadraticCurveTo(0, -39.5, -10.5, -36.5); ctx.closePath(); ctx.fill(); ctx.stroke();
   if (flashing) return;
   ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-0.5 + sideFlip * 0.8, -36); ctx.quadraticCurveTo(-1.5, -28, -0.5, -21); ctx.stroke();
@@ -539,13 +547,13 @@ function heroPlate(tcol, sideFlip, flashing, ink, line) {
 }
 function heroTabard(capeCol, sway, flashing, line) {
   const w0 = 5.6, y0 = -14, y1 = -2 + Math.abs(sway) * 0.25;
-  ctx.fillStyle = flashing ? '#fff' : figGrad('cape', capeCol); ctx.strokeStyle = line(capeCol); ctx.lineWidth = 1.2;
+  ctx.fillStyle = flashing ? WHITE : figGrad('cape', capeCol); ctx.strokeStyle = line(capeCol); ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(-w0, y0); ctx.lineTo(w0, y0); ctx.lineTo(w0 - 0.8 + sway * 0.25, y1); ctx.lineTo(0 + sway * 0.4, y1 + 2.2); ctx.lineTo(-w0 + 0.8 + sway * 0.25, y1); ctx.closePath(); ctx.fill(); ctx.stroke();
   if (!flashing) { ctx.strokeStyle = '#f2c34a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, y0 + 1); ctx.lineTo(sway * 0.4, y1 + 1); ctx.stroke(); }
 }
 function heroPauldrons(wsx, wsy, osx, osy, flashing, line) {
   for (const [x, y] of [[osx, osy - 2.5], [wsx, wsy - 2.5]]) {
-    ctx.fillStyle = flashing ? '#fff' : heroMetal('#c9d1da'); ctx.strokeStyle = line('#7b8794'); ctx.lineWidth = 1.4;
+    ctx.fillStyle = flashing ? WHITE : heroMetal('#c9d1da'); ctx.strokeStyle = line('#7b8794'); ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.arc(x, y, 6.2, Math.PI * 0.95, Math.PI * 2.05); ctx.quadraticCurveTo(x + 5, y + 5, x, y + 4.2); ctx.quadraticCurveTo(x - 5, y + 5, x - 6.1, y - 0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
     if (flashing) continue;
     ctx.strokeStyle = 'rgba(40,50,62,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 4.2, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
@@ -553,21 +561,41 @@ function heroPauldrons(wsx, wsy, osx, osy, flashing, line) {
     ctx.fillStyle = '#f2c34a'; ctx.beginPath(); ctx.arc(x, y - 2.2, 1.1, 0, TAU); ctx.fill();
   }
 }
+// ---- swing anticipation: the arm holds its follow-through, draws back and coils just before the next strike, then snaps ----
+var swingFx = { t: -1, near: false, last: 0, was: 0, dir: 1 };
+function heroSwing() {
+  const S = swingFx;
+  if (S.t !== time) {
+    S.t = time; let near = false;
+    if (!player.mount && player.spinTime <= 0 && player.dashTime <= 0) for (const e of enemies) { if (!e.flying && bodyGap(e, player.x, player.y) < player.range + 46) { near = true; break; } }
+    S.near = near;
+    if (player.atkTimer > 0) { S.was = 1; S.dir = player.atkDir; } else if (S.was) { S.was = 0; S.last = time; }
+  }
+  const cd = player.atkCooldown, ready = Math.max(0, 1 - cd / 0.2); // 0 -> 1 over the last 0.2s before the next strike
+  let w = 0, hold = 0, snap = 0;
+  if (player.atkTimer > 0) snap = Math.max(0, 1 - (1 - player.atkTimer / player.atkDuration) * 3.2);
+  else if (S.near && player.atkDuration > 0) { w = ready * ready * (3 - 2 * ready); hold = 0.85 + 0.45 * w; }
+  else hold = Math.max(0, 1 - (time - S.last) / 0.28);
+  return { w, hold, snap, dir: player.atkTimer > 0 ? player.atkDir : S.dir };
+}
 function drawHumanoid(ent, isPlayer) {
+  WHITE = ent.ghostTint || '#fff';
   const type = ent.type, scale = type === 'rare' ? 1.7 : type === 'brute' ? 1.22 : (type === 'bomber' ? 0.9 : 1);
   const ride = isPlayer && ent.mount; // in the saddle: the horse casts the shadow and the legs hang still
   ctx.save(); ctx.translate(ent.x, ent.y); ctx.scale(scale, scale);
   if (!ride) { ctx.fillStyle = 'rgba(0,0,0,0.34)'; ctx.beginPath(); ctx.ellipse(0, 4, 18, 10, 0, 0, TAU); ctx.fill(); }
+  const SWP = isPlayer && ent === player && !ent.ghost ? heroSwing() : null;
   const an = ent.ghost ? null : charAnim(ent, isPlayer);
   if (an) { // body animation (shadow stays planted on the ground)
     const nm = Math.min(1, an.sp / 240), ph = ent.walkPhase;
     const bob = ride ? 0 : -Math.abs(Math.sin(ph)) * 3.4 * nm, breathe = 1 + 0.02 * Math.sin(time * 2.4 + an.id) * (1 - nm);
     let lunge = 0, lean = Math.max(-1, Math.min(1, an.sx / 240)) * 0.15 + Math.max(-1, Math.min(1, an.sy / 240)) * 0.02;
     if (isPlayer && player.atkTimer > 0) { const pr = 1 - player.atkTimer / player.atkDuration; lunge = Math.sin(Math.min(1, pr) * Math.PI) * 7; lean += Math.cos(ent.facing) * 0.12 * Math.sin(Math.min(1, pr) * Math.PI); }
+    else if (SWP && SWP.w > 0) { lunge = -3.2 * SWP.w; lean -= Math.cos(ent.facing) * 0.13 * SWP.w; }
     else if (!isPlayer && ent.windup > 0) { const pr = 1 - ent.windup / 0.38; lunge = pr < 0.7 ? -pr * 5 : (pr - 0.7) / 0.3 * 12 - 3.5; lean += Math.cos(ent.facing) * (pr < 0.7 ? -0.1 : 0.16); }
     if (isPlayer && player.dashTime > 0) lean = Math.max(-1, Math.min(1, an.sx / 500)) * 0.4;
     const st = an.st + an.sq * 0.35, stride = 1 + 0.03 * Math.cos(ph * 2) * nm;
-    const sxs = (1 - st * 0.6) * (isPlayer && player.dashTime > 0 ? 1.12 : 1), sys = (1 + st) * breathe * stride * (isPlayer && player.dashTime > 0 ? 0.9 : 1);
+    const coil = SWP ? SWP.w : 0, sxs = (1 - st * 0.6) * (isPlayer && player.dashTime > 0 ? 1.12 : 1) * (1 + coil * 0.035), sys = (1 + st) * breathe * stride * (isPlayer && player.dashTime > 0 ? 0.9 : 1) * (1 - coil * 0.045);
     ctx.save(); ctx.translate(Math.cos(ent.facing) * lunge, Math.sin(ent.facing) * lunge * 0.55 + bob); ctx.rotate(lean); ctx.scale(sxs, sys);
   }
   if (ent.elite) drawEliteAura(ent);
@@ -580,10 +608,10 @@ function drawHumanoid(ent, isPlayer) {
 
   // ---- shaded figure: light from the top left, tinted outlines, a face that turns away when walking up-screen ----
   const tcol = isPlayer ? (fem ? '#d6336c' : '#1c7ed6') : (TYPE_COL[type] || '#c92a2a');
-  const skinC = (isPlayer || ent.ally) ? '#ffdbac' : '#94d82d', skin = flashing ? '#fff' : skinC;
+  const skinC = (isPlayer || ent.ally) ? '#ffdbac' : '#94d82d', skin = flashing ? WHITE : skinC;
   const goblin = !isPlayer && !ent.ally && type !== 'herald' && type !== 'merchant';
   const sa = Math.sin(aim), away = sa < -0.5, front = sa > 0.5;
-  const ink = (c) => flashing ? '#fff' : c, line = (c) => flashing ? '#fff' : figSh(c, -0.62);
+  const ink = (c) => flashing ? WHITE : c, line = (c) => flashing ? WHITE : figSh(c, -0.62);
   const tube = (x0, y0, x1, y1, w, c) => {
     ctx.lineCap = 'round';
     ctx.strokeStyle = line(c); ctx.lineWidth = w + 2.2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
@@ -596,7 +624,7 @@ function drawHumanoid(ent, isPlayer) {
     if (ent === player && !flashing && drawClothCape(ent, capeCol, line(capeCol), sideFlip)) { /* simulated cloth drawn */ }
     else {
     const sway = Math.sin(time * 6 + ent.walkPhase) * 3, back = -sideFlip, flow = Math.min(14, Math.hypot(ent.vx || 0, ent.vy || 0) * 0.06);
-    ctx.fillStyle = flashing ? '#fff' : figGrad('cape', capeCol);
+    ctx.fillStyle = flashing ? WHITE : figGrad('cape', capeCol);
     ctx.beginPath(); ctx.moveTo(-10, -35); ctx.lineTo(10, -35);
     ctx.quadraticCurveTo(12 + back * (6 + flow) + sway, -20, 8 + back * 12 + sway * 1.5, -6);
     ctx.lineTo(-8 + back * 12 + sway * 1.5, -6); ctx.quadraticCurveTo(-12 + back * 6 + sway, -20, -10, -35); ctx.fill();
@@ -612,7 +640,7 @@ function drawHumanoid(ent, isPlayer) {
     if (!flashing) { ctx.fillStyle = 'rgba(255,230,190,0.35)'; ctx.beginPath(); ctx.ellipse(bx + sideFlip * 1.6 - 1.5, by - 1.3, 2.2, 1, 0, 0, TAU); ctx.fill(); }
   }
   // torso: broad shoulders, a waist, lit from the top left
-  ctx.fillStyle = flashing ? '#fff' : figGrad('torso', tcol);
+  ctx.fillStyle = flashing ? WHITE : figGrad('torso', tcol);
   ctx.beginPath(); ctx.moveTo(-13, -32); ctx.quadraticCurveTo(-13.5, -37.5, -8, -37.5); ctx.lineTo(8, -37.5); ctx.quadraticCurveTo(13.5, -37.5, 13, -32);
   ctx.lineTo(10.5, -20); ctx.quadraticCurveTo(12.5, -14, 11, -11.5); ctx.lineTo(-11, -11.5); ctx.quadraticCurveTo(-12.5, -14, -10.5, -20); ctx.closePath();
   ctx.fill(); ctx.strokeStyle = line(tcol); ctx.lineWidth = 1.6; ctx.stroke();
@@ -630,7 +658,7 @@ function drawHumanoid(ent, isPlayer) {
   if (isPlayer && !away) heroTabard(capeCol, Math.sin(time * 6 + ent.walkPhase) * 3 + Math.max(-6, Math.min(6, -(ent.vx || 0) * 0.02)), flashing, line);
   if (type === 'shield' || type === 'brute') {
     for (const s of [-1, 1]) {
-      ctx.fillStyle = flashing ? '#fff' : figGrad('pad', '#868e96'); ctx.strokeStyle = line('#868e96'); ctx.lineWidth = 1.4;
+      ctx.fillStyle = flashing ? WHITE : figGrad('pad', '#868e96'); ctx.strokeStyle = line('#868e96'); ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.arc(s * 11.5, -34, 6.5, 0, TAU); ctx.fill(); ctx.stroke();
       if (type === 'brute') { ctx.fillStyle = ink('#e9ecef'); ctx.beginPath(); ctx.moveTo(s * 9.5, -38.5); ctx.lineTo(s * 13, -46); ctx.lineTo(s * 14.5, -38); ctx.closePath(); ctx.fill(); }
     }
@@ -638,14 +666,14 @@ function drawHumanoid(ent, isPlayer) {
   // the hero's cape hangs over the back when walking away
   if (isPlayer && away) {
     const sway = Math.sin(time * 6 + ent.walkPhase) * 2.5;
-    ctx.fillStyle = flashing ? '#fff' : figGrad('cape', capeCol);
+    ctx.fillStyle = flashing ? WHITE : figGrad('cape', capeCol);
     ctx.beginPath(); ctx.moveTo(-11, -36); ctx.lineTo(11, -36); ctx.quadraticCurveTo(14, -20, 12 + sway, -5); ctx.quadraticCurveTo(0, -2 + sway * 0.5, -12 + sway, -5); ctx.quadraticCurveTo(-14, -20, -11, -36); ctx.fill();
     ctx.strokeStyle = line(capeCol); ctx.lineWidth = 1.4; ctx.stroke();
     if (!flashing) { ctx.strokeStyle = figSh(capeCol, -0.3); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-4, -33); ctx.lineTo(-5 + sway * 0.5, -7); ctx.moveTo(4, -33); ctx.lineTo(5 + sway * 0.5, -7); ctx.stroke(); }
     if (!flashing && typeof armsBack === 'function') armsBack(sway);
   }
   // long hair behind the head (female heroes and companions)
-  const hairCol = flashing ? '#fff' : (isPlayer ? '#e6b45e' : (type === 'elf' || type === 'elfblade') ? '#f1e6a6' : (type === 'cleric' ? '#c9a46a' : (type === 'squire' ? '#8a4b2a' : '#3b2a1a')));
+  const hairCol = flashing ? WHITE : (isPlayer ? '#e6b45e' : (type === 'elf' || type === 'elfblade') ? '#f1e6a6' : (type === 'cleric' ? '#c9a46a' : (type === 'squire' ? '#8a4b2a' : '#3b2a1a')));
   if (fem && !away) { ctx.fillStyle = hairCol; ctx.beginPath(); rrect(-11, -52, 22, 30 + Math.sin(ent.walkPhase) * 1.5, 9); ctx.fill(); }
   // goblin ears, behind the head
   if (goblin) {
@@ -656,33 +684,33 @@ function drawHumanoid(ent, isPlayer) {
       if (!flashing) { ctx.fillStyle = figSh(skinC, -0.3); ctx.beginPath(); ctx.moveTo(ex * 9.5, -47); ctx.lineTo(ex * 16, -51.5); ctx.lineTo(ex * 10, -43.5); ctx.closePath(); ctx.fill(); }
     }
   }
-  if (isPlayer) heroPlume(ent, flashing ? '#fff' : capeCol, line(capeCol), HX);
+  if (isPlayer) heroPlume(ent, flashing ? WHITE : capeCol, line(capeCol), HX);
   ctx.save(); if (isPlayer) ctx.translate(HX.hx, HX.hy);
   // head: a lit sphere
-  ctx.fillStyle = flashing ? '#fff' : figGrad('head', skinC);
+  ctx.fillStyle = flashing ? WHITE : figGrad('head', skinC);
   ctx.beginPath(); ctx.arc(0, -44, 10, 0, TAU); ctx.fill(); ctx.strokeStyle = line(skinC); ctx.lineWidth = 1.6; ctx.stroke();
   const ex = front ? 0 : sideFlip * 2.5; // eyes slide towards the way they look
   if (isPlayer) {
     const hc = fem ? hairCol : '#3b2a1a';
     if (away) { ctx.fillStyle = ink(hc); ctx.beginPath(); ctx.arc(0, -44.5, 10.2, 0, TAU); ctx.fill(); if (fem) { ctx.beginPath(); rrect(-10, -46, 20, 22 + Math.sin(ent.walkPhase) * 1.5, 8); ctx.fill(); }
-      ctx.fillStyle = flashing ? '#fff' : figGrad('helm', '#b9c3cf'); ctx.strokeStyle = line('#7b8794'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, -46.5, 10.9, Math.PI * 0.98, TAU * 1.02); ctx.lineTo(10, -42); ctx.lineTo(-10, -42); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = flashing ? WHITE : figGrad('helm', '#b9c3cf'); ctx.strokeStyle = line('#7b8794'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, -46.5, 10.9, Math.PI * 0.98, TAU * 1.02); ctx.lineTo(10, -42); ctx.lineTo(-10, -42); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = ink('#f2c34a'); ctx.fillRect(-10.8, -49.2, 21.6, 2.6); ctx.beginPath(); ctx.arc(0, -59.4, 2.2, 0, TAU); ctx.fill(); }
     else {
       for (const hs of [-1, 1]) { ctx.fillStyle = ink(hc); ctx.beginPath(); ctx.ellipse(hs * 9.3, -45, 2.6, 4.2, hs * 0.15, 0, TAU); ctx.fill(); } // hair at the temples
       // winged steel helm, gold-rimmed, with a nasal bar
       for (const hs of [-1, 1]) { ctx.fillStyle = ink('#f2c34a'); ctx.strokeStyle = line('#f2c34a'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hs * 9.5, -50); ctx.quadraticCurveTo(hs * 15, -52, hs * 18.5, -58); ctx.quadraticCurveTo(hs * 15.5, -50.5, hs * 10.5, -46.5); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-      ctx.fillStyle = flashing ? '#fff' : figGrad('helm', '#b9c3cf'); ctx.strokeStyle = line('#7b8794'); ctx.lineWidth = 1.5;
+      ctx.fillStyle = flashing ? WHITE : figGrad('helm', '#b9c3cf'); ctx.strokeStyle = line('#7b8794'); ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(0, -48.6, 10.8, Math.PI, TAU); ctx.lineTo(10.8, -47.2); ctx.lineTo(-10.8, -47.2); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = ink('#f2c34a'); ctx.fillRect(-10.8, -49.2, 21.6, 2.6);
       ctx.fillStyle = ink('#f2c34a'); ctx.beginPath(); ctx.arc(0, -59.4, 2.2, 0, TAU); ctx.fill(); // plume socket
       if (!flashing) { ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(-1.5, -48.6, 8.6, Math.PI * 1.12, Math.PI * 1.52); ctx.stroke(); }
-      if (!away) { ctx.fillStyle = flashing ? '#fff' : figSh('#b9c3cf', -0.05); ctx.fillRect(-1.1 + ex * 0.55, -47.2, 2.2, 5.6); }
+      if (!away) { ctx.fillStyle = flashing ? WHITE : figSh('#b9c3cf', -0.05); ctx.fillRect(-1.1 + ex * 0.55, -47.2, 2.2, 5.6); }
     }
     if (!away) {
       const fierce = player.atkTimer > 0 || player.spinTime > 0 || player.dashTime > 0, ir = fem ? '#8e44ad' : '#2f7fc4';
       for (const es of [-1, 1]) {
         const cx = es * 3.9 + ex;
-        ctx.fillStyle = flashing ? '#fff' : '#fff'; ctx.beginPath(); ctx.ellipse(cx, -43.4, 2.3, fierce ? 2.1 : 2.7, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = flashing ? WHITE : '#fff'; ctx.beginPath(); ctx.ellipse(cx, -43.4, 2.3, fierce ? 2.1 : 2.7, 0, 0, TAU); ctx.fill();
         if (!flashing) { ctx.fillStyle = ir; ctx.beginPath(); ctx.ellipse(cx + ex * 0.15, -43.2, 1.45, fierce ? 1.6 : 1.95, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#10151c'; ctx.beginPath(); ctx.arc(cx + ex * 0.2, -43.2, 0.8, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(cx - 0.2, -44.4, 0.9, 0.9); }
         ctx.strokeStyle = ink('#4a3219'); ctx.lineWidth = 1.3; ctx.lineCap = 'round'; ctx.beginPath();
         if (fierce) { ctx.moveTo(cx - es * 2.7, -45.6); ctx.lineTo(cx + es * 2.6, -47.4); } else { ctx.moveTo(cx - es * 2.4, -46.5); ctx.lineTo(cx + es * 2.4, -46.9); }
@@ -693,7 +721,7 @@ function drawHumanoid(ent, isPlayer) {
       if (!flashing) { ctx.fillStyle = 'rgba(230,110,110,0.3)'; ctx.beginPath(); ctx.arc(-6.6 + ex, -40.3, 2, 0, TAU); ctx.arc(6.6 + ex, -40.3, 2, 0, TAU); ctx.fill(); }
     }
   } else {
-    const helm = (c) => { ctx.fillStyle = flashing ? '#fff' : figGrad('helm', c); ctx.strokeStyle = line(c); ctx.lineWidth = 1.4; };
+    const helm = (c) => { ctx.fillStyle = flashing ? WHITE : figGrad('helm', c); ctx.strokeStyle = line(c); ctx.lineWidth = 1.4; };
     if (type === 'archer' || type === 'ranger' || type === 'elf' || type === 'elfblade') {
       const hc = ent.ally ? ((type === 'elf' || type === 'elfblade') ? '#5c940d' : '#0b7a5a') : '#1b6b30';
       helm(hc); ctx.beginPath();
@@ -718,7 +746,7 @@ function drawHumanoid(ent, isPlayer) {
     if (type === 'herald') { helm('#7048e8'); ctx.beginPath(); ctx.ellipse(0, -51, 13, 4, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -52, 7.5, Math.PI, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = ink('#ffd43b'); ctx.beginPath(); ctx.ellipse(-sideFlip * 6, -57, 2, 6, -sideFlip * 0.6, 0, TAU); ctx.fill(); }
     if (fem) { ctx.fillStyle = hairCol; ctx.beginPath(); if (away) ctx.arc(0, -44.5, 10.4, 0, TAU); else ctx.arc(0, -46, 10.5, Math.PI * 1.02, TAU * 0.99); ctx.fill(); }
     if (type === 'elf' || type === 'elfblade') { // pointed ears
-      ctx.fillStyle = flashing ? '#fff' : '#ffdbac'; ctx.strokeStyle = line('#ffdbac'); ctx.lineWidth = 1.3;
+      ctx.fillStyle = flashing ? WHITE : '#ffdbac'; ctx.strokeStyle = line('#ffdbac'); ctx.lineWidth = 1.3;
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 9, -48); ctx.lineTo(s * 19, -55); ctx.lineTo(s * 10, -42); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     }
     if (type === 'bomber') { // goggles
@@ -744,7 +772,7 @@ function drawHumanoid(ent, isPlayer) {
   const arm = (x0, y0, x1, y1) => {
     const mx = x0 + (x1 - x0) * 0.5, my = y0 + (y1 - y0) * 0.5;
     tube(mx, my, x1, y1, 4.4, skinC); tube(x0, y0, mx, my, 5.6, tcol);
-    ctx.fillStyle = flashing ? '#fff' : figSh(skinC, -0.05); ctx.strokeStyle = line(skinC); ctx.lineWidth = 1.2;
+    ctx.fillStyle = flashing ? WHITE : figSh(skinC, -0.05); ctx.strokeStyle = line(skinC); ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.arc(x1, y1, 3.2, 0, TAU); ctx.fill(); ctx.stroke();
   };
   // swing: twin daggers alternate hands (atkDir flips every strike), everything else swings the weapon hand
@@ -752,8 +780,12 @@ function drawHumanoid(ent, isPlayer) {
   let swing = 0, offSwing = 0;
   if (isPlayer && player.spinTime > 0) { swing = (player.spinTime / 0.34) * Math.PI * 4; if (dual) offSwing = swing; }
   else if (isPlayer && player.atkTimer > 0) {
-    const arc = (1 - player.atkTimer / player.atkDuration - 0.5) * 2.4 * player.atkDir;
+    const pr = 1 - player.atkTimer / player.atkDuration, ez = 1 - Math.pow(1 - pr, 2.3) + Math.sin(pr * Math.PI) * 0.07, arc = (ez - 0.5) * 2.4 * player.atkDir; // snaps out of the draw-back, eases into the follow-through
     if (dual && player.atkDir < 0) offSwing = arc; else swing = arc;
+  }
+  else if (SWP && (SWP.hold > 0)) { // between strikes: hold the follow-through, draw back before the next
+    const nd = -SWP.dir, wind = -1.2 * nd * SWP.hold;
+    if (dual) { if (nd < 0) offSwing = wind; else swing = wind; } else swing = wind;
   }
   else if (!isPlayer && ent.windup > 0) swing = -0.9 * sideFlip;
   const offA = aim + 0.65 * sideFlip + offSwing, osx = -11 * sideFlip, osy = -31, ohx = osx + Math.cos(offA) * 14, ohy = osy + Math.sin(offA) * 10;
@@ -762,15 +794,15 @@ function drawHumanoid(ent, isPlayer) {
     const bs = bladeStyle();
     ctx.save(); ctx.translate(ohx, ohy); ctx.rotate(offA - 0.35 * sideFlip);
     if (ent === player) bladeSample('off', 6, 31);
-    drawDagger(flashing ? '#fff' : bs.fill, bs.glow); ctx.restore();
+    drawDagger(flashing ? WHITE : bs.fill, bs.glow); ctx.restore();
     drawBracer(osx, osy, ohx, ohy, flashing);
   }
   if (isPlayer && heroShows(ent)) drawHeroShield(ohx, ohy, aim, flashing);
   else if (ent.hasShield) {
     ctx.save(); ctx.translate(ohx + Math.cos(aim) * 6, ohy + Math.sin(aim) * 4);
-    ctx.fillStyle = flashing ? '#fff' : figGrad('shield', '#adb5bd'); ctx.strokeStyle = '#343a40'; ctx.lineWidth = 2.5;
+    ctx.fillStyle = flashing ? WHITE : figGrad('shield', '#adb5bd'); ctx.strokeStyle = '#343a40'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = flashing ? '#fff' : 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 10.5, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
+    ctx.strokeStyle = flashing ? WHITE : 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 10.5, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
     ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, TAU); ctx.fill(); ctx.restore();
   }
   const wa = aim + swing, wsx = 11 * sideFlip, wsy = -31, whx = wsx + Math.cos(wa) * 15, why = wsy + Math.sin(wa) * 11;
@@ -806,14 +838,14 @@ function drawHumanoid(ent, isPlayer) {
     ctx.save(); ctx.translate(whx, why); ctx.rotate(wa);
     const wk = isPlayer ? player.weapon : 'sword';
     const bs = isPlayer ? bladeStyle() : { fill: '#ced4da', glow: null };
-    const bf = flashing ? '#fff' : bs.fill;
+    const bf = flashing ? WHITE : bs.fill;
     if (wk === 'spear') {
       const L = 62 + Math.min(player.swordTier, 12) * 2;
       if (ent === player) bladeSample('main', L - 8, L + 20);
-      ctx.strokeStyle = flashing ? '#fff' : '#7a4a24'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(L, 0); ctx.stroke();
+      ctx.strokeStyle = flashing ? WHITE : '#7a4a24'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(L, 0); ctx.stroke();
       ctx.fillStyle = bf; ctx.strokeStyle = '#343a40'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(L - 4, -6); ctx.lineTo(L + 20, 0); ctx.lineTo(L - 4, 6); ctx.lineTo(L, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = flashing ? '#fff' : '#c1272d'; ctx.fillRect(L - 9, -4, 4, 8);
+      ctx.fillStyle = flashing ? WHITE : '#c1272d'; ctx.fillRect(L - 9, -4, 4, 8);
       if (bs.glow) drawGlow(L + 10, 0, 18, bs.glow, 0.8);
     } else if (wk === 'daggers') {
       if (ent === player) bladeSample('main', 6, 31);
@@ -828,6 +860,7 @@ function drawHumanoid(ent, isPlayer) {
       ctx.strokeStyle = '#343a40'; ctx.lineWidth = 1.2; ctx.stroke();
       if (bs.glow) { drawGlow(4 + bl * 0.6, 0, 26, bs.glow, 0.7); drawGlow(4 + bl, 0, 16, bs.glow, 0.9); }
     }
+    if (SWP && (SWP.w > 0.2 || SWP.snap > 0)) { if (SWP.w > 0.2) drawGlow(30, 0, 12 + 22 * SWP.w, '#ffe9a8', 0.75 * SWP.w); if (SWP.snap > 0) drawGlow(34, 0, 34 * SWP.snap, '#ffffff', 0.9 * SWP.snap); }
     ctx.restore();
   }
   ctx.globalAlpha = 1;
@@ -846,6 +879,7 @@ function drawHumanoid(ent, isPlayer) {
     if (ent.hasShield) { ctx.fillStyle = '#74c0fc'; ctx.fillRect(-bw / 2, -70, bw * ((ent.maxShieldHits - ent.shieldHits) / ent.maxShieldHits), 3); }
     if (ent.stun > 0) { ctx.fillStyle = '#ffd43b'; ctx.font = 'bold 11px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText('STUNNED!', 0, -74); }
   }
+  WHITE = '#fff';
   ctx.restore();
 }
 

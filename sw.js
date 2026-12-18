@@ -3,7 +3,7 @@
 // for again (the HTTP cache revalidates it cheaply), but if the network has not answered within
 // NET_WAIT the cached copy is served at once and the fresh one is stored for the next launch.
 // Offline, the cached copy is served straight away. Only this site's own files are handled.
-const CACHE = 'sword-dragon-v22';
+const CACHE = 'sword-dragon-v23';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
 const NET_WAIT = 2500;
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });

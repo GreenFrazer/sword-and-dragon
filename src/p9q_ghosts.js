@@ -175,3 +175,39 @@ function drawGhostExtras() {
   }
 }
 worldDraw.push(function () { return wisps.length || shade ? [{ y: 99998, f: drawGhostExtras }] : []; });
+
+// ---- voices and codex for the dead ----
+const GH_VO = {
+  wraith: ['Cold... so cold...', 'Join us...', 'Your steel cannot hold me...', 'We were here before your walls...', 'Let me in...'],
+  shadeAsk: ['Please... I cannot rest. Let me fight.', 'I was a villager once. Take me with you.', 'The dead remember. Let me stand beside you.'],
+  shadeJoin: ['At last... a purpose.', 'I will be your shield from beyond.', 'Rest is for later.'],
+  soul: ['Go in peace.', 'Rest now.', 'Another soul freed.'],
+  spectre: ['They shall not pass.', 'Cold hands, warm heart.', 'I remember how to fight.']
+};
+const ghPick = a => a[Math.floor(Math.random() * a.length)];
+function ghSay(who, kind, line, o) { try { if (typeof say === 'function') say(who, kind, line, o || {}); } catch (e) {} }
+var ghWraithSaid = -1;
+spawnEnemy = (function (orig) {
+  return function (type) {
+    const n0 = enemies.length, r = orig.apply(this, arguments);
+    if (type === 'wraith' && enemies.length > n0 && ghWraithSaid !== wave) { ghWraithSaid = wave; ghSay(enemies[enemies.length - 1], 'foe', ghPick(GH_VO.wraith), { name: 'Wraith' }); }
+    return r;
+  };
+})(spawnEnemy);
+stepGhosts = (function (orig) {
+  return function (dt) {
+    const had = !!shade, w0 = wisps.length, s0 = soulsFreed, c0 = companions.length;
+    orig(dt);
+    if (soulsFreed > s0) ghSay(player, 'hero', ghPick(GH_VO.soul), { name: typeof voHero === 'function' ? voHero() : undefined });
+    if (had && !shade && companions.length > c0) { const c = companions[companions.length - 1]; ghSay(c, 'ally', ghPick(GH_VO.shadeJoin), { name: 'Wandering Shade', force: true, pri: 3 }); }
+    if (shade && !shade._said && shade.t > 1.5 && Math.hypot(player.x - shade.x, player.y - shade.y) < 420) { shade._said = true; ghSay({ x: shade.x, y: shade.y - 20, static: true }, 'ally', ghPick(GH_VO.shadeAsk), { name: 'Wandering Shade', force: true, pri: 3 }); }
+  };
+})(stepGhosts);
+codexMovesHtml = (function (orig) {
+  return function () {
+    return orig.apply(this, arguments) + '<details class="cx-tips"><summary>THE DEAD</summary><ul class="tm-tips">' +
+      '<li><b>Wraiths</b> haunt the night from wave 4. They flicker between solid and faded: faded, they take only a fifth of your blows, so strike when they turn solid.</li>' +
+      '<li><b>Souls</b> slain wraiths sometimes loose a wisp. Walk into it for a heal and ultimate charge.</li>' +
+      '<li><b>The Wandering Shade</b> drifts near your town on village waves once you reach wave 5 or free two souls. Walk up to it and it joins free: it rends foes, drains life back to you, wails to stun nearby foes and dodges a third of blows.</li></ul></details>';
+  };
+})(codexMovesHtml);

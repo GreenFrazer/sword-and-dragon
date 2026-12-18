@@ -70,7 +70,7 @@ stepSimulation = (function (orig) {
 })(stepSimulation);
 
 // ---- drawing: a headstone with a planted sword, an ember glow, and the name when you are near ----
-function drawGrave() {
+function drawHeirGrave() {
   const g = grave; if (!g) return;
   const age = time - g.t0, p = 0.5 + 0.5 * Math.sin(time * 2.4), near = Math.hypot(player.x - g.x, player.y - g.y) < 260;
   ctx.save(); ctx.translate(g.x, g.y);
@@ -96,7 +96,7 @@ function drawGrave() {
   }
   ctx.restore();
 }
-drawArtsGround = (function (orig) { return function () { orig.apply(this, arguments); try { drawGrave(); } catch (e) {} }; })(drawArtsGround);
+drawArtsGround = (function (orig) { return function () { orig.apply(this, arguments); try { drawHeirGrave(); } catch (e) {} }; })(drawArtsGround);
 drawMinimap = (function (orig) {
   return function () {
     orig.apply(this, arguments);
